@@ -1,10 +1,11 @@
 # Publishes the Relativistic Navigator with GitHub Pages: the committed single-file page becomes the site's index.
-# One-time setting: Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
+# One-time setting: Settings -> Pages -> Build and deployment -> Source: "GitHub Actions". The repository has no main
+# yet, so claude/dev (the default branch) publishes too; the github-pages environment must allow that branch.
 name: Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, claude/dev]
     paths:
       - 'relativistic-navigator.html'
       - '.github/workflows/pages.yml'
