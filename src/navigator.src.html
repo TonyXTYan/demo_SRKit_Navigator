@@ -176,6 +176,10 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
 #pano { width: 100%; aspect-ratio: 2 / 1; display: block; border-radius: 4px; background: var(--space); }
 #look { width: 100%; aspect-ratio: 1; display: block; border-radius: 4px; background: var(--space); cursor: grab; touch-action: none; }
 #look:active { cursor: grabbing; }
+.look-stage { position: relative; min-width: 0; }
+.look-stage canvas:not(#look) { position: absolute; inset: 0; width: 100% !important; height: 100% !important; pointer-events: none; border-radius: 4px; }
+.look-hud { position: absolute; left: 10px; right: 10px; bottom: 8px; z-index: 1; pointer-events: none;
+  font: 11px var(--font-data); color: var(--space-ink); text-shadow: 0 1px 3px #000; }
 .plane svg { width: 100%; height: auto; display: block; }
 .ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13.5px; }
 .tries { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px 20px; font-size: 13.5px; }
@@ -191,11 +195,25 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
 .vrstage { position: absolute; inset: 0; }
 .vrstage canvas { width: 100% !important; height: 100% !important; display: block; touch-action: none; cursor: grab; }
 .vrbar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-  padding: 10px max(12px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); background: rgba(0,0,0,0.62); }
+  padding: 10px max(12px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); background: rgba(0,0,0,0.62); max-height: 50%; overflow: auto; overscroll-behavior: contain; }
 .vrbar .btn, .vrbar .seg { background: rgba(8,12,16,0.85); }
 .vrbar .btn[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 .vrbar input[type="range"] { flex: 1 1 160px; min-width: 120px; accent-color: var(--seat); }
 .vrbar [hidden] { display: none !important; }
+.vrview-options { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(100% + 8px);
+  width: min(340px, calc(100% - max(12px, env(safe-area-inset-right, 0px)) - max(12px, env(safe-area-inset-left, 0px))));
+  max-height: 55vh; overflow: auto; display: grid; gap: 10px; padding: 14px; border: 1px solid #3c4a58;
+  border-radius: 8px; background: #101820; color: #eef2f6; box-shadow: 0 8px 24px #0009; }
+/* Keep the picker in the top half even when a short viewport forces the bottom controls to scroll. */
+.vr > .vrview-options { top: max(8px, env(safe-area-inset-top, 0px)); bottom: auto; z-index: 3;
+  max-height: calc(50% - max(8px, env(safe-area-inset-top, 0px)) - 4px); overscroll-behavior: contain; }
+.vr[data-ready="false"] .vrbar > :not(#vrexit) { display: none !important; }
+.vrview-options label { display: grid; grid-template-columns: minmax(0, 1fr) minmax(8rem, 1.2fr); gap: 8px; align-items: center; font-size: 14px; }
+.vrview-options select, .vrview-options input[type="number"] { width: 100%; min-width: 0; padding: 6px;
+  border: 1px solid #4a5a6a; border-radius: 4px; background: #18232e; color: inherit; font: inherit; }
+.vrview-options[hidden], .vrview-options [hidden] { display: none !important; }
+#sky-view-options .vrview-options { position: static; width: min(340px, 100%); max-height: none; margin: 8px 0; }
+.vrview-options output { font-family: var(--font-data); font-variant-numeric: tabular-nums; justify-self: end; }
 .vrinfo { position: absolute; top: calc(10px + env(safe-area-inset-top, 0px)); left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
   font-family: var(--font-data); font-size: 12px; color: var(--space-ink); text-shadow: 0 1px 3px #000; pointer-events: none; }
 .vrmsg { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); width: min(520px, calc(100vw - 32px)); background: var(--tip); border: 1px solid var(--rule);
@@ -294,12 +312,19 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
           </select>
         </label>
         <label class="ctl" for="proc"><input type="checkbox" id="proc" checked> Fill the galaxies</label>
+        <label class="ctl" for="mapgalaxy">Galaxy renderer
+          <select id="mapgalaxy">
+            <option value="points">Points</option>
+            <option value="splats">Gaussian splats</option>
+          </select>
+        </label>
         <label class="ctl" for="nmw">Seeded Milky Way
           <select id="nmw">
             <option value="20000">20,000 points</option>
             <option value="60000" selected>60,000 points</option>
             <option value="200000">200,000 points</option>
-            <option value="600000">600,000 points (slow)</option>
+            <option value="600000">600,000 points</option>
+            <option value="1000000">1,000,000 points (heavy)</option>
           </select>
         </label>
         <label class="ctl" for="reach" title="Where a go-flip-burn at the current drive, from where you are and how you are moving now, can bring you to rest">Reach from here
@@ -326,6 +351,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
           </select>
         </label>
         <span class="note" id="nmwnote"></span>
+        <output class="note" id="map-splat-note" aria-live="off" hidden></output>
         <label class="ctl" for="labels">Labels
           <select id="labels">
             <option value="auto" selected>Auto (priority, no overlap)</option>
@@ -459,7 +485,10 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
         <p class="cap" id="panocap"></p>
       </div>
       <div style="display:grid; gap:8px; min-width:0" data-panel="look">
-        <canvas id="look" tabindex="0" aria-label="Look-around view; drag to look, use the buttons or the mouse wheel to zoom"></canvas>
+        <div class="look-stage" id="look-stage">
+          <canvas id="look" tabindex="0" aria-label="Look-around view; drag to look, use the buttons or the mouse wheel to zoom"></canvas>
+          <div class="look-hud" id="look-hud" hidden></div>
+        </div>
         <div class="btnrow">
           <button class="btn" type="button" data-look="ahead">Ahead</button>
           <button class="btn" type="button" data-look="astern">Astern</button>
@@ -469,13 +498,23 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
           <button class="btn" type="button" data-look="out">Zoom out</button>
         </div>
         <p class="cap" id="lookcap"></p>
+        <output class="cap" id="inline-sky-stats" hidden></output>
       </div>
     </div>
     <div class="btnrow">
+      <button class="btn" id="skyview" type="button" aria-expanded="false" aria-controls="vrview-options">View options</button>
       <button class="btn" id="open360" type="button">Open 360° view</button>
       <button class="btn" id="openxr" type="button">Enter VR</button>
       <span class="note" id="xrnote"></span>
       <span class="note">Full screen (or full window) sky sphere: drag to look, pinch or wheel to zoom. Phone gyro and VR headsets (WebXR) work when this page is opened as an ordinary web page over HTTPS; some embedded viewers block motion sensors and XR. "Enter VR" goes straight into a headset. A control panel floats below your view (drag its title bar to move it; Panel − and + resize it): move through ship time, play, keep playing, change speed or frame, and turn the sky so that dead ahead is in front of you. Pinch (or pull the trigger) on a star to see what you are seeing of it, and fly there. The spacetime diagram below has its own 3D view and VR model.</span>
+    </div>
+    <div id="sky-view-options">
+    <div id="vrview-options" class="vrview-options" role="group" aria-label="View options" hidden>
+      <label for="vrsplat">Galaxy renderer <select id="vrsplat"><option value="points">Points</option><option value="splats" selected>Gaussian splats</option></select></label>
+      <label for="vrexposure">Exposure <select id="vrexposure"><option value="auto">Auto</option><option value="manual">Manual</option></select></label>
+      <label for="vrstops" id="vrmanual-exposure" hidden>Exposure (stops) <input type="number" id="vrstops" min="-96" max="8" step="0.1" value="0"></label>
+      <label id="vrauto-exposure">Current exposure <output id="vrev">0.0 stops</output></label>
+    </div>
     </div>
     <p class="cap">The panorama is the whole sky unrolled: dead ahead at the centre, galactic north up. In the 360° view or a VR headset, turning your head only looks around; aberration depends on the ship's velocity, not on where you look. Each filled-galaxy point spreads its light over its real size (about 800 ly near the Sun), so nearby ones blur into the Milky Way band and distant ones stay sharp. Colour is the Doppler-shifted blackbody temperature and brightness includes the D² boost in flux; far ahead both are schematic, because real starlight is shifted out of the visible band altogether.</p>
   </section>
@@ -548,10 +587,10 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   </div>
 </div>
 
-<div class="vr" id="vr" hidden role="dialog" aria-label="360-degree sky view">
+<div class="vr" id="vr" hidden role="dialog" aria-modal="true" aria-label="360-degree sky view" data-ready="false">
   <div class="vrstage" id="vrstage"></div>
   <div class="vrinfo" id="vrinfo"></div>
-  <div class="vrmsg" id="vrmsg" hidden title="Click to dismiss"></div>
+  <div class="vrmsg" id="vrmsg" hidden role="status" title="Click to dismiss"></div>
   <div class="vrbar">
     <button class="btn" id="vrexit" type="button">Exit</button>
     <div class="seg" role="group" aria-label="Sky frame" id="vrframe">
@@ -566,6 +605,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     <button class="btn" id="vrfit" type="button">Fit sky</button>
     <button class="btn" id="vrzin" type="button" aria-label="Zoom in">+</button>
     <button class="btn" id="vrzout" type="button" aria-label="Zoom out">−</button>
+    <button class="btn" id="vrview" type="button" aria-expanded="false" aria-controls="vrview-options">View options</button>
     <button class="btn" id="vrgyro" type="button" aria-pressed="false">Phone gyro</button>
     <button class="btn" id="vrmode" type="button">Spacetime in 3D</button>
     <button class="btn" id="vrxr" type="button">Enter VR</button>

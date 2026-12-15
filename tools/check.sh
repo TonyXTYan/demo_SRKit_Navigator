@@ -15,9 +15,10 @@ python3 -I src/build_nav.py src/navigator.src.html src/stars.json "$tmp/navigato
 step "the committed page is this build";  cmp "$tmp/navigator-check.html" relativistic-navigator.html
 python3 -I src/build_views.py src/navigator.src.html src/stars.json "$tmp/srkit-views-check.js"
 step "the committed views are this build"; cmp "$tmp/srkit-views-check.js" srkit-views.js
-step "parity";                      node test/backend-parity.js; node test/reach-traveller.js
+step "parity";                      node test/backend-parity.js; node test/reach-traveller.js; node test/sky-physics.js
 if [[ "${SKIP_BROWSER:-}" != 1 ]]; then
   step "browser";                   node test/browser-smoke.js
+  step "sky";                       node test/sky-smoke.js
   step "views";                     node test/views-smoke.js
 fi
 printf '\nall checks passed\n'

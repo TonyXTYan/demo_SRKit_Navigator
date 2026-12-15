@@ -5,7 +5,9 @@ Build the page first (the commands are in the Navigator's [README](../README.md)
 ```sh
 node test/backend-parity.js
 node test/reach-traveller.js
+node test/sky-physics.js
 node test/browser-smoke.js
+node test/sky-smoke.js
 node test/views-smoke.js
 ```
 
@@ -25,6 +27,8 @@ construction and its rest-frame flip-and-burn limit. Test-traveller emission
 times are checked with independent monotone bisection in three dimensions,
 including their waiting period before launch.
 
+`sky-physics.js` checks the sky's optics against SRKit: the vertex shader's Doppler factor and aberrated direction, run in float32 as a GPU would, match `optics.observe` from straight ahead to straight behind at rapidities 0.1 to 8, and a Gaussian splat's angular size σ/D matches SRKit's own local magnification of the sky (along and across, since aberration is conformal). So a splat's flux scales as D², like a point star, and its surface brightness as D⁴. It runs the shader's arithmetic in Node, not on a GPU, and fails if the shader lines it transcribes change.
+
 `browser-smoke.js` exercises actual controls, clock states and chart switches
 on desktop and a 390 px viewport. It also opens the single-file build with
 network requests blocked to verify that its embedded physics backend works
@@ -41,3 +45,16 @@ The comparison tolerances accommodate binary64 differences between native
 JavaScript transcendental functions and Rust `libm`, especially null-coordinate
 inversion at high gamma. They are regression tolerances rather than certified
 physical error bounds or a frozen bitwise determinism contract.
+
+`sky-smoke.js` exercises the inline and full-window sky controls independently
+of the backend suite: no-WebGL fallback, unavailable-CDN retry, focus
+containment and restoration, 320 × 240 layout, renderer state, context
+restoration (when `WEBGL_lose_context` is exposed), and a switch to 3D spacetime.
+Set `SRG_THREE` to a local copy of three.js r128 for an offline run.
+
+Use `?benchmark=1` to display rolling animation callback FPS and p95 frame
+interval in 360° and 3D spacetime. Compare matched camera, DPR, scene, and
+exposure with warm shaders. The target is 8.33 ms at 120 Hz. Headless
+SwiftShader and a 60 Hz display cannot certify the target or headset
+performance. Callback intervals aren't GPU timing; confirm on the intended
+display/headset with the performance tools for that platform.
