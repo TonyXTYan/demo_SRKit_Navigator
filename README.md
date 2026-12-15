@@ -2,9 +2,20 @@
 
 A single web page for exploring relativistic travel: plan a ride at constant proper acceleration to a real star, the Galactic centre or Andromeda, and see the clocks, the sky, the maps and the spacetime charts as the traveller would, each drawn from what light has actually reached the ship. It doubles as a shareable explainer, so its text is written for general readers.
 
-The page is [`relativistic-navigator.html`](relativistic-navigator.html): one file, with the engine and the star table embedded. `.github/workflows/pages.yml` publishes it with GitHub Pages from `main`.
+The page is [`relativistic-navigator.html`](relativistic-navigator.html): one file, with the engine and the star table embedded. `.github/workflows/pages.yml` publishes it with GitHub Pages from `main`. Live: https://tonyxtyan.github.io/demo_SRKit_Navigator/.
 
 The Navigator was part of the [SRKit](https://github.com/TonyXTYan/SRKit) repository (in `navigator/`) until 15 December 2026, when it moved here with its history so that SRKit holds only the engine. SRKit is a git submodule in `srkit/`, pinned to one commit: after cloning, run `git submodule update --init`. To move to a newer engine, check out that commit in `srkit/`, rebuild, run the checks and commit the new pin.
+
+## Related repositories
+
+| Repository | Relation | Live |
+|---|---|---|
+| [`TonyXTYan/SRKit`](https://github.com/TonyXTYan/SRKit) | The engine; the submodule `srkit/` here | https://tonyxtyan.github.io/SRKit/ |
+| `TonyXTYan/demo_SRKit_first_person` (private code) | Carries this repository as its submodule `navigator/` and builds its sky from `src/stars.json` | https://tonyxtyan.github.io/demo_SRKit_first_person/ |
+| `TonyXTYan/demo_TeXCast_SRKit` (private code) | The course embeds this page and `srkit-views.js` in its lessons and talk | https://tonyxtyan.github.io/demo_TeXCast_SRKit/ |
+| `TonyXTYan/The-Special-Relativity-Game` (private) | Carries this repository as its submodule `navigator/`; the alphas' star tables are built from `src/stars.json`; its design record is cited here | not public |
+
+A change to `src/stars.json` or to `srkit-views.js` reaches those repositories only when they move their pins.
 
 ## On SRKit
 
