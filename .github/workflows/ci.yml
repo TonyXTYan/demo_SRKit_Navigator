@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  navigator:
+    name: Build, parity and browser checks
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install SRKit's pinned toolchain
+        working-directory: srkit
+        run: rustup show
+      - name: Build, and check the committed page and views against the build
+        run: SKIP_BROWSER=1 tools/check.sh
+      - name: Navigator in a browser
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1
+          npx playwright install --with-deps chromium
+          node test/browser-smoke.js
+      - name: Views in a browser
+        run: VIEWS_SHOTS="$RUNNER_TEMP/views-shots" VIEWS_SHOTS_LOG=1 node test/views-smoke.js
+      - name: Upload the views' screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: views-screenshots
+          path: ${{ runner.temp }}/views-shots
+          if-no-files-found: ignore

@@ -1,5 +1,5 @@
 'use strict';
-// Run from any directory: node navigator/test/reach-traveller.js
+// Run from any directory: node test/reach-traveller.js
 // This compares the compiled WebAssembly path with a preserved independent JS
 // reference. It intentionally never supplies a production physics fallback.
 const assert = require('node:assert/strict');

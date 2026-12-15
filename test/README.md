@@ -3,10 +3,10 @@
 Build the page first (the commands are in the Navigator's [README](../README.md)). Then, from the repository root:
 
 ```sh
-node navigator/test/backend-parity.js
-node navigator/test/reach-traveller.js
-node navigator/test/browser-smoke.js
-node navigator/test/views-smoke.js
+node test/backend-parity.js
+node test/reach-traveller.js
+node test/browser-smoke.js
+node test/views-smoke.js
 ```
 
 The browser test needs Playwright and uses its own Chromium; set `SRG_CHROMIUM` to use another browser, and `NODE_PATH` if Playwright is installed outside the checkout.

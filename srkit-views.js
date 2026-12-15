@@ -1,6 +1,6 @@
-/* srkit-views.js: the Relativistic Navigator's panels as components. Built by navigator/src/build_views.py in
-   the SRKit repository; do not edit. Code: MIT (see LICENSE).
-   The star table embedded here is not under MIT but the Open Database License (ODbL) 1.0; see navigator/STAR-DATA.md.
+/* srkit-views.js: the Relativistic Navigator's panels as components. Built by src/build_views.py in
+   the demo_SRKit_Navigator repository; do not edit. Code: MIT (see LICENSE).
+   The star table embedded here is not under MIT but the Open Database License (ODbL) 1.0; see STAR-DATA.md.
    Contains information from the SIMBAD database, operated at CDS, Strasbourg, France, which is made available under
    the ODbL. Proper names from the IAU Catalog of Star Names (IAU Working Group on Star Names). */
 /* srkit.js: SRKit for JavaScript. Special relativity from closed forms, computed in WebAssembly.

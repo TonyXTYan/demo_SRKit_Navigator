@@ -2,7 +2,9 @@
 
 A single web page for exploring relativistic travel: plan a ride at constant proper acceleration to a real star, the Galactic centre or Andromeda, and see the clocks, the sky, the maps and the spacetime charts as the traveller would, each drawn from what light has actually reached the ship. It doubles as a shareable explainer, so its text is written for general readers.
 
-The page is [`relativistic-navigator.html`](relativistic-navigator.html): one file, with the engine and the star table embedded. It is published from this repository with GitHub Pages (`.github/workflows/pages.yml`) at <https://tonyxtyan.github.io/SRKit/>.
+The page is [`relativistic-navigator.html`](relativistic-navigator.html): one file, with the engine and the star table embedded. `.github/workflows/pages.yml` publishes it with GitHub Pages from `main`.
+
+The Navigator was part of the [SRKit](https://github.com/TonyXTYan/SRKit) repository (in `navigator/`) until 15 December 2026, when it moved here with its history so that SRKit holds only the engine. SRKit is a git submodule in `srkit/`, pinned to one commit: after cloning, run `git submodule update --init`. To move to a newer engine, check out that commit in `srkit/`, rebuild, run the checks and commit the new pin.
 
 ## On SRKit
 
@@ -29,27 +31,27 @@ The page began as a design mockup for *The Special Relativity Game* (`docs/desig
 
 ## Building and checking
 
-From the repository root, with Python 3, Node and the pinned Rust toolchain:
+From the repository root, with Python 3, Node and SRKit's pinned Rust toolchain (`srkit/rust-toolchain.toml`):
 
 ```sh
-python3 -I navigator/src/build_srkit.py
-python3 -I navigator/src/build_nav.py navigator/src/navigator.src.html navigator/src/stars.json \
-  navigator/relativistic-navigator.html --standalone
-node navigator/test/backend-parity.js
-node navigator/test/reach-traveller.js
-node navigator/test/browser-smoke.js        # needs Playwright
-python3 -I navigator/src/build_views.py navigator/src/navigator.src.html navigator/src/stars.json \
-  navigator/srkit-views.js
-node navigator/test/views-smoke.js          # needs Playwright
+python3 -I src/build_srkit.py
+python3 -I src/build_nav.py src/navigator.src.html src/stars.json \
+  relativistic-navigator.html --standalone
+node test/backend-parity.js
+node test/reach-traveller.js
+node test/browser-smoke.js        # needs Playwright
+python3 -I src/build_views.py src/navigator.src.html src/stars.json \
+  srkit-views.js
+node test/views-smoke.js          # needs Playwright
 ```
 
-`tools/check_all.sh --navigator` does the same after the engine's own checks, and fails if the committed page is not what the sources build. Options of `build_nav.py`: without `--standalone` it writes the page body alone, for a viewer that adds its own HTML skeleton; `--stamp VERSION` writes a build stamp for the Debug panel (version, source commit and branch, build time, source hash; commit the source first so that the stamp names the commit).
+`tools/check.sh` does the same, and fails if the committed page is not what the sources build. Options of `build_nav.py`: without `--standalone` it writes the page body alone, for a viewer that adds its own HTML skeleton; `--stamp VERSION` writes a build stamp for the Debug panel (version, source commit and branch, build time, source hash; commit the source first so that the stamp names the commit).
 
 To rebuild the star table from fresh downloads (about 4 MB; the second SIMBAD address is the mirror the script falls back to):
 
 ```sh
-python3 -I navigator/src/build_stars.py fetch /path/to/empty/dir
-python3 -I navigator/src/build_stars.py build /path/to/empty/dir navigator/src/stars.json
+python3 -I src/build_stars.py fetch /path/to/empty/dir
+python3 -I src/build_stars.py build /path/to/empty/dir src/stars.json
 ```
 
 ## Views
@@ -123,11 +125,11 @@ The table under Status records what was checked while the page was a mockup in t
 | Panel toggles | Hiding the chart and sky views cuts a redraw from about 230 ms to 5 ms |
 | Lazy drawing, Debug panel | Checked in headless Chromium: off-screen panels skip seat-time redraws and catch up when scrolled into view; a seat-time change at the top costs about 46 ms instead of 427 ms; the slider keeps the same width at all 61 tested seat times (809.6 px at 1280 px wide, 306 px at 390 px) |
 | Phone gyro, WebXR | Code paths written to the standard APIs, **not yet tried on a real phone or headset** |
-| Physics | The numbers come from `navigation_maps.py` and the navigation rows of the oracle (`oracle/oracle.csv`: SR-74 to SR-79 and SR-88 to SR-110; the status notes above quote them) |
+| Physics | The numbers come from `navigation_maps.py` and the navigation rows of the oracle (SRKit's `oracle/oracle.csv`, in `srkit/`: SR-74 to SR-79 and SR-88 to SR-110; the status notes above quote them) |
 
 ## Credits
 
 - **Star data:** the SIMBAD database, operated at CDS, Strasbourg, France (Wenger et al. 2000, A&AS 143, 9), under the Open Database License 1.0. Star names: the IAU Catalog of Star Names (IAU Working Group on Star Names), CC BY. Details and terms: [`STAR-DATA.md`](STAR-DATA.md). Masses in the table are a placeholder main-sequence fit from luminosity, used only as label priority.
 - **Seeded galaxies:** the Milky Way and Andromeda are procedural component models (described in the game's design document), with landmarks at rounded literature positions.
 - **3D library:** three.js r128 (MIT), loaded from cdnjs at run time for the 360° view.
-- **Code:** MIT, as the rest of this repository; written with Claude Code.
+- **Code:** MIT ([`LICENSE`](LICENSE)); written with Claude Code.

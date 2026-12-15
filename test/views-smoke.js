@@ -6,7 +6,7 @@
 //  - a view draws the same pixels as the same panel in the Navigator page, given the same ride and size;
 //  - on the same ride, a change of chart or scale morphs and ends where a fresh view starts;
 //  - destroy() removes the view.
-// Run after building navigator/srkit-views.js and navigator/relativistic-navigator.html. Needs Playwright, as
+// Run after building srkit-views.js and relativistic-navigator.html. Needs Playwright, as
 // browser-smoke.js does (SRG_CHROMIUM selects a browser executable). With VIEWS_SHOTS=<dir> it saves screenshots.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');

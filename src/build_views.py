@@ -19,14 +19,14 @@ style = re.search(r'<style>\n(.*?)</style>\n', page, re.S)
 markup = re.search(r'</style>\n(.*?)<script type="application/json" id="stars">', page, re.S)
 assert style and markup, 'the page source has its styles, then its markup, then the star table'
 backend, core, views = read('srkit-backend.js'), read('navigator-core.js'), read('views.js')
-version = re.search(r'^version = "([^"]+)"', open(os.path.join(here, '..', '..', 'Cargo.toml'), encoding='utf-8').read(), re.M).group(1)
+version = re.search(r'^version = "([^"]+)"', open(os.path.join(here, '..', 'srkit', 'Cargo.toml'), encoding='utf-8').read(), re.M).group(1)
 stars = open(data, encoding='utf-8').read().strip()
 json.loads(stars)
 assert core.count('/*BUILD_INFO*/null') == 1
 core = core.replace('/*BUILD_INFO*/null', 'null')
-head = ('/* srkit-views.js: the Relativistic Navigator\'s panels as components. Built by navigator/src/build_views.py in\n'
-        '   the SRKit repository; do not edit. Code: MIT (see LICENSE).\n'
-        '   The star table embedded here is not under MIT but the Open Database License (ODbL) 1.0; see navigator/STAR-DATA.md.\n'
+head = ('/* srkit-views.js: the Relativistic Navigator\'s panels as components. Built by src/build_views.py in\n'
+        '   the demo_SRKit_Navigator repository; do not edit. Code: MIT (see LICENSE).\n'
+        '   The star table embedded here is not under MIT but the Open Database License (ODbL) 1.0; see STAR-DATA.md.\n'
         '   Contains information from the SIMBAD database, operated at CDS, Strasbourg, France, which is made available under\n'
         '   the ODbL. Proper names from the IAU Catalog of Star Names (IAU Working Group on Star Names). */\n')
 page_data = ('(function (root) {\n  root.SRKitViewsPage = Object.freeze({ version: ' + json.dumps(version)
