@@ -9,6 +9,7 @@ on:
     paths:
       - 'relativistic-navigator.html'
       - '.github/workflows/pages.yml'
+      - 'tools/sitemap.py'
   workflow_dispatch:
 
 permissions:
@@ -30,6 +31,8 @@ jobs:
           mkdir site
           cp relativistic-navigator.html site/index.html
           cp LICENSE STAR-DATA.md site/
+      - name: sitemap.xml (found through the robots.txt at the domain root, in the TonyXTYan.github.io repo)
+        run: python3 -I tools/sitemap.py site https://tonyxtyan.github.io/demo_SRKit_Navigator/ --lastmod "$(git log -1 --format=%cs)"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
