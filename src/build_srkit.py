@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 here = Path(__file__).resolve().parent
-srkit = here.parents[1] / 'srkit'
+srkit = here.parent / 'srkit'
 if not (srkit / 'tools/build_js.py').is_file():
     sys.exit('srkit/ is empty: run `git submodule update --init` first')
 subprocess.run([sys.executable, '-I', str(srkit / 'tools/build_js.py')], check=True)
