@@ -10,6 +10,7 @@ on:
       - 'relativistic-navigator.html'
       - '.github/workflows/pages.yml'
       - 'tools/sitemap.py'
+      - 'tools/previews_manifest.py'
   workflow_dispatch:
 
 permissions:
@@ -33,6 +34,8 @@ jobs:
           cp LICENSE STAR-DATA.md site/
       - name: sitemap.xml (found through the robots.txt at the domain root, in the TonyXTYan.github.io repo)
         run: python3 -I tools/sitemap.py site https://tonyxtyan.github.io/demo_SRKit_Navigator/ --lastmod "$(git log -1 --format=%cs)"
+      - name: previews.json (this site is public and has no branch previews)
+        run: python3 -I tools/previews_manifest.py site --visibility public
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
