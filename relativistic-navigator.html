@@ -1791,7 +1791,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   // covariance of its seeded cells, plus a small footprint for each cell's extent.
   const MAP_SPLAT_BUDGET = 1800, MAP_SPLAT_PREVIEW_BUDGET = 450;
   const MAP_SPLAT_PROFILE = Float32Array.from({ length: 257 }, (_, i) => Math.exp(-4.5 * i / 256));
-  let mapSplatModel, mapSplatLayers, mapSplatKey, mapSplatCount = 0;
+  let mapSplatModel, mapSplatLayers, mapSplatKey, mapSplatTop, mapSplatCount = 0;
   const mapRasterCache = { source: null, key: null, cv: null, ctx: null };
   function mapGaussianTree(P) {
     const N = P.N, nComp = P.COMPS.length, PX = P.X, PY = P.Y, PZ = P.Z, PS = P.S, PT = P.T, PCP = P.CP;
@@ -1866,6 +1866,114 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     }
     return true;
   }
+  // GPU compositor for the visual map only: CPU projection, culling and Gaussian
+  // deposition are unchanged. Collapse native-size RGB layers into bounded
+  // native-size float targets, and tone-map straight into a canvas (no readPixels on this path).
+  let mapComposite, mapCompositeCPU;
+  function makeMapComposite() {
+    const cv = document.createElement('canvas');
+    const gl = cv.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, failIfMajorPerformanceCaveat: true });
+    if (!gl || !gl.getExtension('EXT_color_buffer_float')) return null;
+    cv.addEventListener('webglcontextlost', () => { mapComposite = null; });
+    opts.signal?.addEventListener('abort', () => gl.getExtension('WEBGL_lose_context')?.loseContext(), { once: true });
+    const makeShader = (type, src) => {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src); gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(sh));
+      return sh;
+    };
+    const v = makeShader(gl.VERTEX_SHADER, `#version 300 es
+      void main() {
+        vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+        gl_Position = vec4(p * 2.0 - 1.0, 0, 1);
+      }`);
+    const f = makeShader(gl.FRAGMENT_SHADER, `#version 300 es
+      precision highp float;
+      uniform sampler2D base, coarse;
+      uniform bool hasCoarse, finalPass;
+      uniform int height;
+      out vec4 color;
+      vec3 at(ivec2 i) {
+        return texelFetch(coarse, clamp(i, ivec2(0), textureSize(coarse,0)-1), 0).rgb;
+      }
+      void main() {
+        ivec2 p = ivec2(gl_FragCoord.xy);
+        if (finalPass) p.y = height - 1 - p.y;
+        vec3 L = texelFetch(base, p, 0).rgb;
+        if (hasCoarse) {
+          vec2 xy = (vec2(p) + 0.5) * 0.5 - 0.5;
+          ivec2 i = ivec2(floor(xy));
+          vec2 w = fract(xy);
+          L += 0.25 * mix(mix(at(i),at(i+ivec2(1,0)),w.x),
+                          mix(at(i+ivec2(0,1)),at(i+ivec2(1)),w.x),w.y);
+        }
+        if (finalPass) {
+          vec3 q = floor(clamp(L, 0.0, 8.0) * 512.0 + 0.5) / 512.0;
+          L = mix(1.0-exp(-q),vec3(1.0),greaterThanEqual(q,vec3(8.0)));
+        }
+        color = vec4(L,1);
+      }`);
+    const prog = gl.createProgram();
+    gl.attachShader(prog, v); gl.attachShader(prog, f); gl.linkProgram(prog);
+    gl.deleteShader(v); gl.deleteShader(f);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+    const u = Object.fromEntries(['base','coarse','hasCoarse','finalPass','height'].map(k => [k,gl.getUniformLocation(prog,k)]));
+    gl.uniform1i(u.base, 0); gl.uniform1i(u.coarse, 1);
+    gl.disable(gl.DITHER);
+    const input = gl.createTexture(), result = Array.from({ length: 8 }, () => gl.createTexture()), fb = gl.createFramebuffer();
+    const limit = Math.min(2048, gl.getParameter(gl.MAX_TEXTURE_SIZE));
+    const bind = (unit, tex) => {
+      gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    };
+    const sizes = new Map();
+    return (ctx, B, P, top) => {
+      if (gl.isContextLost() || B.w > limit || B.h > limit) return false;
+      if (cv.width !== B.w || cv.height !== B.h) { cv.width = B.w; cv.height = B.h; }
+      for (let k = top; k >= 0; k--) {
+        const L = k ? P[k] : B, out = result[k], prev = result[k+1];
+        gl.bindFramebuffer(gl.FRAMEBUFFER, k ? fb : null);
+        // Allocate only when a level size changes; level zero renders directly to canvas.
+        if (k) {
+          bind(1, out);
+          const size = L.w + 'x' + L.h;
+          if (sizes.get(out) !== size) {
+            gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,L.w,L.h,0,gl.RGBA,gl.FLOAT,null);
+            sizes.set(out,size);
+          }
+          gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,out,0);
+          if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) return false;
+        }
+        bind(0,input);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB32F,L.w,L.h,0,gl.RGB,gl.FLOAT,L.buf);
+        bind(1, k < top ? prev : input);
+        gl.viewport(0,0,L.w,L.h);
+        gl.uniform1i(u.hasCoarse,k < top); gl.uniform1i(u.finalPass,k === 0); gl.uniform1i(u.height,L.h);
+        gl.drawArrays(gl.TRIANGLES,0,3);
+      }
+      if (gl.getError() !== gl.NO_ERROR || gl.isContextLost()) { mapComposite = null; return false; }
+      ctx.setTransform(1,0,0,1,0,0);
+      ctx.drawImage(cv,0,0);
+      return true;
+    };
+  }
+  function blitMap(ctx, B) {
+    if (B.splatTop !== null) {
+      if (mapComposite === undefined) {
+        try { mapComposite = makeMapComposite(); } catch (_) { mapComposite = null; }
+      }
+      try { if (mapComposite?.(ctx,B,mapSplatLayers,B.splatTop)) return; } catch (_) { mapComposite = null; }
+      // Preserve cached raw levels so repeated CPU fallbacks never double-add.
+      if (mapCompositeCPU?.[0].w !== B.w || mapCompositeCPU[0].h !== B.h) mapCompositeCPU = makePyr(B.w,B.h);
+      const P = mapCompositeCPU;
+      P[0] = B;
+      for (let k = 1; k <= B.splatTop; k++) P[k].buf.set(mapSplatLayers[k].buf);
+      pyrCollapse(P,false,B.splatTop);
+    }
+    blitBuf(ctx,B);
+  }
   function drawMapGaussians(B, w, dpr, project, heightWeight, linear, key, preview) {
     if (mapSplatModel?.source !== PROC) {
       const roots = mapGaussianTree(PROC);
@@ -1877,7 +1985,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       mapSplatKey = null;
     }
     if (key && key === mapSplatKey) {
-      B.buf.set(mapSplatLayers[0].buf);
+      B.splatTop = mapSplatTop;
       return;
     }
     for (const layer of mapSplatLayers) layer.buf.fill(0);
@@ -1957,8 +2065,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
         count++;
       }
     }
-    pyrCollapse(mapSplatLayers, false, top);
-    B.buf.set(mapSplatLayers[0].buf);
+    B.splatTop = mapSplatTop = top;
     mapSplatCount = count;
     mapSplatKey = key;
   }
@@ -1992,7 +2099,8 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       mapRasterCache.cv?.width === map.width && mapRasterCache.cv?.height === map.height);
     let Bf = null;
     if (!rasterHit) {
-      Bf = mapBuffer(map.width, map.height, !splats);
+      Bf = mapBuffer(map.width, map.height);
+      Bf.splatTop = null;
       if (splats) {
         const linear = !Po && S.radius === 'lin' && S.view !== 'ship';
         const key = baseState ? `${baseState}|${preview ? 1 : 0}` : null;
@@ -2033,7 +2141,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     } else if (rasterKey) {
       if (!mapRasterCache.cv) { mapRasterCache.cv = document.createElement('canvas'); mapRasterCache.ctx = mapRasterCache.cv.getContext('2d'); }
       if (mapRasterCache.cv.width !== map.width || mapRasterCache.cv.height !== map.height) { mapRasterCache.cv.width = map.width; mapRasterCache.cv.height = map.height; }
-      blitBuf(mapRasterCache.ctx, Bf);
+      blitMap(mapRasterCache.ctx, Bf);
       mapRasterCache.source = PROC;
       mapRasterCache.key = rasterKey;
       mctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -2041,7 +2149,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     } else {
       // Transition frames can overwrite the point hit coordinates for the cached raster.
       mapRasterCache.key = null;
-      blitBuf(mctx, Bf);
+      blitMap(mctx, Bf);
     }
     const ctx = mctx; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const col = { ink: css('--space-ink'), muted: css('--space-muted'), grid: 'rgba(150,170,190,0.22)', seat: css('--seat'), home: css('--home'), dest: css('--dest') };

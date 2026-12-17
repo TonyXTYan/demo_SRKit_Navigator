@@ -18,6 +18,7 @@ step "the committed views are this build"; cmp "$tmp/srkit-views-check.js" srkit
 step "parity";                      node test/backend-parity.js; node test/reach-traveller.js; node test/sky-physics.js
 if [[ "${SKIP_BROWSER:-}" != 1 ]]; then
   step "browser";                   node test/browser-smoke.js
+  step "map GPU";                     node test/map-gpu.js
   step "sky";                       node test/sky-smoke.js
   step "views";                     node test/views-smoke.js
 fi
