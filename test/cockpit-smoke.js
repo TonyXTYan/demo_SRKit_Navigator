@@ -53,6 +53,36 @@ const { chromium } = require("playwright");
       ui.render(state);
     });
     const run = (s) => page.evaluate(s);
+    const headings = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 400;
+      canvas.height = 300;
+      const ctx = canvas.getContext("2d");
+      const view = [
+        [1, 0, 0],
+        [0, 0, 1],
+        [0, 1, 0],
+      ];
+      const project = ([x, y, z]) =>
+        y <= 0 ? null : [200 + (100 * x) / y, 150 - (100 * z) / y];
+      const lit = (x, y) => ctx.getImageData(x, y, 1, 1).data[1] > 150;
+      return [
+        [0, 0.8, 0],
+        [0, -0.8, 0],
+        [1, 0, 0],
+        [0, 0, 0],
+      ].map((velocity) => {
+        ctx.clearRect(0, 0, 400, 300);
+        SRKitCockpit.drawHeading(ctx, { velocity, view, project });
+        return [lit(217, 150), lit(200, 150), lit(377, 150)];
+      });
+    });
+    assert.deepEqual(headings, [
+      [true, false, false],
+      [false, true, false],
+      [false, false, true],
+      [false, false, false],
+    ]);
     assert.equal(
       await run('document.querySelector("#speed").textContent'),
       "outside",

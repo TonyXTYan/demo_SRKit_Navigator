@@ -45,6 +45,10 @@ Use the standalone [srkit-cockpit.js](../../srkit-cockpit.js) in a full-window f
 - Supply an `h1` in the guide and a heading with id `opt-title` in settings. To open the guide call `hud.root.getElementById("guide").showModal()`. Settings use buttons with `data-pane` naming section IDs. Call `hud.panel(id)` to show the corresponding section. The host handles pausing and releasing mouse capture.
 - `hud.replay(true)` replaces shortcuts with the seek controls. Update `hud.transport({position, min, max, label, play})` using integer ticks and strings for the clock and button. `hud.playback({paused, rate, ended})` updates pause and rate indicators. Use `hud.replay(false)` to return to live flight.
 
+## Heading overlay
+
+Call `SRKitCockpit.drawHeading(ctx, {velocity, view, project})` after clearing the HUD canvas. Pass local velocity, camera axes in right, up, forward order and a function projecting a unit vector to canvas pixels or null behind the eye. The winged circle marks prograde and the crossed circle marks retrograde. For offscreen prograde the arrow gives the shortest turn and angle from the camera. Set `inset` in pixels to reserve vertical space for instruments or `arrows: false` for stereo. At rest neither marker is drawn.
+
 ## Optional HDR presentation
 
 Create a separate hidden overlay canvas and call `SRKitCockpit.createHDR(canvas, report)` with a status callback. Call `enable(true)` on the result. While `ready` is false render normally in SDR. The presenter requires a high dynamic range display, a hardware WebGPU adapter and extended tone mapping. When ready, render extended sRGB divided by the encoded reference peak `1.055 * peak ** (1/2.4) - 0.055` into the WebGL canvas, then call `present(webglCanvas, peak)` immediately in the frame. Peak is a linear multiplier of SDR white. The copy retains 8-bit source precision and expands into an RGBA16F presentation surface. Give the overlay the same CSS bounds and disable its pointer events. Call `destroy()` to release the device and listener.
