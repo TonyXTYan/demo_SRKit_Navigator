@@ -54,6 +54,10 @@ python3 -I src/build_stars.py fetch /path/to/empty/dir
 python3 -I src/build_stars.py build /path/to/empty/dir src/stars.json
 ```
 
+## Flight cockpit
+
+[`srkit-cockpit.js`](srkit-cockpit.js) provides a standalone first-person interface for simulation and game pages. It includes an attitude ball, host-drawn navigation map, instrument readings, mode and action controls, settings, replay transport, touch controls and an optional WebGPU HDR presenter. See the [integration guide](src/cockpit/README.md) for a minimal example, coordinate conventions and build instructions.
+
 ## Views
 
 `srkit-views.js` puts single panels of the Navigator in other pages: slides, lessons, articles. It is one script (about 1.5 MB, with the engine and the star table inside) and needs nothing else:

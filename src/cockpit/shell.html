@@ -1,0 +1,117 @@
+<div class="shade"></div>
+<header>
+  <span data-slot="brand"></span>
+  <nav class="glass" aria-label="Flight mode">
+    <span data-slot="modes"></span>
+  </nav>
+  <div class="utilities">
+    <button id="fps" data-action="fps" title="View settings (I)">— FPS</button>
+    <div class="glass">
+      <button
+        id="pause"
+        data-action="pause"
+        title="Pause (P)"
+        aria-label="Pause"
+      >
+        <svg><path d="M8 5v14M16 5v14" stroke-width="3" /></svg>
+      </button>
+      <button
+        id="reset"
+        data-action="reset"
+        title="Restart (R)"
+        aria-label="Restart"
+      >
+        <svg><path d="M4 10a8 8 0 1 1 1.4 7M4 4v6h6" /></svg>
+      </button>
+      <button
+        id="settings"
+        data-action="settings"
+        title="View settings (I)"
+        aria-label="View settings"
+        aria-haspopup="dialog"
+      >
+        <svg>
+          <path d="M3 6h4m5 0h9M3 17h10m5 0h3" />
+          <circle cx="9.5" cy="6" r="2.5" />
+          <circle cx="15.5" cy="17" r="2.5" />
+        </svg>
+      </button>
+      <button
+        id="help"
+        data-action="help"
+        title="Flight guide (H)"
+        aria-label="Flight guide"
+      >
+        <svg>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9.5 9a2.5 2.5 0 1 1 4.1 2c-1 .8-1.6 1.2-1.6 2.4m0 3v.2" />
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+<div id="mission"></div>
+<span data-slot="context"></span>
+<div id="reticle"><i></i></div>
+<div id="toast" role="status"></div>
+<div id="compass">
+  <canvas
+    id="ball"
+    width="264"
+    height="264"
+    aria-label="Ship attitude, motion and thrust"
+  ></canvas
+  ><small>ATTITUDE</small>
+</div>
+<section id="readings">
+  <div class="row">
+    <span id="status">Coasting</span><span id="extra"></span
+    ><button id="steering" data-action="steering" title="Switch steering (M)">
+      Coupled
+    </button>
+  </div>
+  <div class="instruments"></div>
+</section>
+<div id="scope">
+  <canvas id="map" width="380" height="264" aria-label="Navigation"></canvas
+  ><small id="mapTitle"></small>
+</div>
+<footer>
+  <span data-slot="shortcuts"></span>
+  <div id="transport" class="glass">
+    <button id="play" data-action="play">Pause</button
+    ><input type="range" id="seek" aria-label="Replay position" step="1" />
+    <output id="playhead" for="seek"></output
+    ><button id="return" data-action="return" title="Return to flight (Y)">
+      Return
+    </button>
+  </div>
+  <div class="glass">
+    <span data-slot="tracking"></span>
+    <button id="rate" data-action="rate" title="Change time scale (])">
+      1×
+    </button>
+    <button
+      id="full"
+      data-action="full"
+      aria-label="Toggle fullscreen"
+      title="Fullscreen (F)"
+    >
+      <svg><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5" /></svg>
+    </button>
+  </div>
+</footer>
+<div id="touch">
+  <div id="stick"><b></b></div>
+  <div>
+    <button data-key="Space">↑</button><button data-key="KeyC">↓</button>
+  </div>
+</div>
+<dialog id="options" aria-labelledby="opt-title">
+  <button class="dismiss" aria-label="Close settings">×</button>
+  <span data-slot="settings"></span>
+</dialog>
+<dialog id="guide">
+  <button id="close" data-action="close" aria-label="Close guide">×</button>
+  <span data-slot="guide"></span>
+</dialog>
