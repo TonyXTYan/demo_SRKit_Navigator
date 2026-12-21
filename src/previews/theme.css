@@ -597,3 +597,326 @@ nav button {
     width: 144px;
   }
 }
+
+/* Vector's three instruments float together, with clocks and Atlas at the edges. */
+#mapBar,
+#openMap,
+#mapInfo {
+  display: none;
+}
+[data-layout="vector"] {
+  --dial: clamp(106px, min(12vw, 19vh), 210px);
+  --base: 94px;
+}
+[data-layout="vector"] #dials {
+  display: flex;
+  position: fixed;
+  bottom: var(--base);
+  left: 50%;
+  transform: translateX(-50%);
+  gap: calc(var(--dial) * 1.2);
+}
+[data-layout="vector"] #dials canvas {
+  width: var(--dial);
+  height: var(--dial);
+  border-radius: 50%;
+  background: radial-gradient(#0d2131dc, #06121ef0);
+  box-shadow:
+    0 0 0 1px #b3eaff33,
+    0 3px 16px #01071099;
+}
+.deck[data-layout="vector"] #compass {
+  display: block;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  bottom: var(--base);
+}
+[data-layout="vector"] #ball {
+  width: var(--dial);
+}
+[data-layout="vector"] #compass small,
+[data-layout="vector"] .instruments div:first-child,
+[data-layout="vector"] .title {
+  display: none;
+}
+.deck[data-layout="vector"] #compass + #readings {
+  left: var(--pad);
+  bottom: calc(var(--base) + var(--dial) * 0.5);
+  transform: translateY(50%);
+}
+[data-layout="vector"] .instruments div {
+  padding: 0 1.4vw;
+}
+[data-layout="vector"] .instruments div:nth-child(2) {
+  border: 0;
+  padding-left: 0;
+}
+[data-layout="vector"] #ship {
+  color: var(--mint);
+}
+[data-layout="vector"] #station {
+  color: var(--gold);
+}
+.deck[data-layout="vector"] #plot {
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  right: var(--pad);
+  background: linear-gradient(145deg, #10263de6, #04101dde);
+  border: 1px solid #abd8ed42;
+  box-shadow: 0 8px 24px #0004;
+  backdrop-filter: blur(15px);
+}
+[data-layout="vector"][data-map="mini"] #plot {
+  bottom: var(--base);
+  height: var(--dial);
+  width: calc(var(--dial) * 1.38);
+  border-radius: 13px;
+  padding: 27px 4px 3px;
+}
+[data-layout="vector"][data-map="mini"] #openMap {
+  display: flex;
+  position: absolute;
+  inset: 0;
+  align-items: flex-start;
+  padding: 8px 12px;
+  font: 11px var(--mono);
+  letter-spacing: 2px;
+  color: var(--mint);
+  border-radius: inherit;
+}
+#openMap span {
+  margin-right: auto;
+  line-height: 16px;
+}
+#openMap svg {
+  width: 16px;
+  height: 16px;
+}
+#openMap kbd {
+  padding: 1px 4px;
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 0;
+}
+[data-layout="vector"][data-map="mini"] #route {
+  display: none;
+}
+[data-layout="vector"][data-map="mini"] #chart {
+  margin: 0;
+  border: 0;
+}
+[data-layout="vector"]:not([data-map="mini"]) #plot {
+  inset: 0 0 0 auto;
+  z-index: 6;
+  width: 50vw;
+  pointer-events: auto;
+  padding: clamp(14px, 2vw, 32px);
+  background: radial-gradient(ellipse at 50% 40%, #11283e, #06111f 85%);
+}
+[data-layout="vector"]:not([data-map="mini"]) :is(#mapBar, #mapInfo) {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+#mapBar div {
+  margin-right: auto;
+  font-size: 21px;
+  font-weight: 650;
+}
+#mapBar small {
+  font-size: 10px;
+  margin-top: 4px;
+}
+#mapBar button,
+#mapPause {
+  background: #13273a;
+  border: 1px solid var(--line);
+  padding: 9px 11px;
+}
+#mapBar button:hover,
+#mapPause:hover {
+  background: #21415e;
+}
+#mapInfo {
+  justify-content: space-between;
+  margin-bottom: 12px;
+  color: #b8d5e6;
+  font: 13px var(--mono);
+}
+[data-layout="vector"]:not([data-map="mini"]) #chart {
+  cursor: crosshair;
+}
+[data-layout="vector"]:not([data-map="mini"]) :is(#reticle, #dials, #compass) {
+  left: 25%;
+}
+[data-layout="vector"]:not([data-map="mini"]) :is(header, footer) {
+  right: calc(50% + var(--pad));
+}
+[data-layout="vector"]:not([data-map="mini"])
+  :is(nav, .shortcuts span, .shortcuts kbd, #readings) {
+  display: none;
+}
+[data-layout="vector"][data-map="split"] {
+  --dial: min(11.5vw, 19vh, 190px);
+}
+[data-layout="vector"][data-map="split"] .shortcuts button {
+  padding: 7px;
+}
+[data-layout="vector"][data-map="split"] .shortcuts button:first-child {
+  margin-left: 0;
+}
+.deck[data-layout="vector"][data-map="full"] #plot {
+  width: 100vw;
+}
+[data-layout="vector"][data-map="full"] :is(header, footer) {
+  display: none;
+}
+[data-map="full"] #route {
+  display: flex;
+  gap: 10px;
+}
+[data-map="full"] #route button {
+  background-color: #ffffff06;
+}
+@media (max-width: 1100px) {
+  [data-layout="vector"] .instruments {
+    display: grid;
+    gap: 8px;
+  }
+  [data-layout="vector"] .instruments div {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0;
+    border: none;
+  }
+  [data-layout="vector"] .instruments label {
+    margin: 0 auto 0 0;
+    font-size: 10px;
+  }
+  [data-layout="vector"] .instruments strong {
+    font-size: 19px;
+  }
+  [data-map="split"] .shortcuts {
+    gap: 2px;
+  }
+  [data-map="split"] .shortcuts svg {
+    display: none;
+  }
+  [data-map="split"] #full {
+    display: none;
+  }
+}
+@media (max-width: 810px), (max-height: 560px) {
+  [data-layout="vector"] #mapSize {
+    display: none;
+  }
+  [data-layout="vector"] #mapBar div {
+    font-size: 18px;
+  }
+  [data-layout="vector"] #mapInfo {
+    font-size: 12px;
+  }
+  [data-layout="vector"] #chart {
+    margin: 9px 0;
+  }
+  [data-layout="vector"] #plot #route button {
+    padding: 8px;
+    gap: 5px;
+  }
+  [data-layout="vector"] #plot #route output {
+    font-size: 11px;
+  }
+  [data-layout="vector"] #plot #route i {
+    display: none;
+  }
+  [data-layout="vector"] #openMap kbd {
+    display: none;
+  }
+}
+@media (max-width: 810px) and (min-height: 561px) {
+  [data-layout="vector"] {
+    --dial: min(26vw, 14vh, 124px);
+    --base: 190px;
+  }
+  .deck[data-layout="vector"] #compass + #readings {
+    bottom: 87px;
+    transform: none;
+  }
+  [data-layout="vector"] .row {
+    margin-bottom: 6px;
+    gap: 9px;
+  }
+  [data-layout="vector"] .instruments label {
+    letter-spacing: 0.7px;
+    font-size: 9px;
+  }
+  [data-layout="vector"][data-map="mini"] #plot {
+    height: 106px;
+    width: min(38vw, 165px);
+    bottom: 73px;
+  }
+  [data-layout="vector"] .instruments {
+    gap: 4px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 640px) {
+  [data-map="full"] #route {
+    display: block;
+  }
+}
+@media (max-height: 560px) {
+  [data-layout="vector"] {
+    --dial: min(12vw, 23vh);
+    --base: 65px;
+  }
+  [data-layout="vector"] #plot #route button {
+    padding: 5px;
+    font-size: 12px;
+  }
+  [data-layout="vector"] #mapInfo {
+    margin: 0 0 4px;
+  }
+  [data-layout="vector"] #mapBar small {
+    display: none;
+  }
+  [data-layout="vector"] #mapPause {
+    padding: 5px;
+  }
+  [data-layout="vector"] #openMap {
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+  [data-layout="vector"] .instruments label {
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+  [data-layout="vector"] .instruments strong {
+    font-size: 16px;
+  }
+}
+@media (max-height: 560px) and (max-width: 639px) {
+  .deck[data-layout="vector"] #compass {
+    display: none;
+  }
+  [data-layout="vector"] #dials {
+    gap: 5px;
+  }
+  [data-layout="vector"] {
+    --dial: min(14vw, 83px);
+  }
+}
+@media (max-height: 560px) and (max-width: 445px) {
+  [data-layout="vector"] #dials {
+    display: none;
+  }
+  [data-layout="vector"] {
+    --dial: 83px;
+  }
+  [data-layout="vector"] .instruments div:first-child {
+    display: flex;
+  }
+}

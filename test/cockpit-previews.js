@@ -10,12 +10,14 @@ const root = path.resolve(__dirname, "..");
 const site = fs.mkdtempSync(path.join(os.tmpdir(), "navigator-previews-"));
 const prefix = "/demo_SRKit_Navigator/";
 const server = http.createServer((req, res) => {
+  const pathname = new URL(req.url, "http://localhost").pathname;
   const file = path.resolve(
     site,
-    req.url.slice(prefix.length) + (req.url.endsWith("/") ? "index.html" : ""),
+    pathname.slice(prefix.length) +
+      (pathname.endsWith("/") ? "index.html" : ""),
   );
   if (
-    !req.url.startsWith(prefix) ||
+    !pathname.startsWith(prefix) ||
     !file.startsWith(site + path.sep) ||
     !fs.existsSync(file)
   )
@@ -70,7 +72,10 @@ async function test() {
           .getAttribute("data-mode"),
         id,
       );
-      await page.locator("#speed").filter({ hasText: "0.643" }).waitFor();
+      await page
+        .locator("#speed")
+        .filter({ hasText: "0.643" })
+        .waitFor({ state: "attached" });
       for (const [width, height] of [
         [1280, 800],
         [844, 390],
@@ -157,6 +162,70 @@ async function test() {
     await key("h");
     await page.locator("#guide").waitFor();
     await key("Escape");
+    // The default entry is Vector. Opening Atlas keeps the same flight, even
+    // across changes in screen orientation and while the pilot has paused.
+    await page.goto(base + "cockpit/");
+    const mode = async (name) => {
+      await page
+        .locator("[data-mode=vector][aria-pressed=true]")
+        .waitFor({ state: "attached" });
+      await page
+        .locator('.deck[data-map="' + name + '"]')
+        .waitFor({ state: "attached" });
+      await page.waitForFunction(() => {
+        const c = document
+          .querySelector("#flight")
+          .shadowRoot.getElementById("chart");
+        return (
+          c.width === c.clientWidth &&
+          c.height === c.clientHeight &&
+          c.height > 48
+        );
+      });
+    };
+    await mode("mini");
+    for (const id of ["velocityDial", "clockDial", "ball", "openMap"])
+      await page.locator("#" + id).waitFor();
+    await page.locator("#openMap").click();
+    await mode("split");
+    assert.equal((await page.locator("#glass").boundingBox()).width, 640);
+    await page.locator("#mapPause").click();
+    await page.locator("#mapPause").filter({ hasText: "Resume" }).waitFor();
+    const frozen = await value("station");
+    await page.locator("#route button").nth(2).click();
+    await page.locator("#mapSize").click();
+    await mode("full");
+    assert.equal((await page.locator("#plot").boundingBox()).width, 1280);
+    await key("Escape");
+    await mode("mini");
+    assert.equal(await page.locator("#target").textContent(), "Meridian");
+    assert.equal(await value("station"), frozen);
+    await key("Shift+m");
+    await mode("full");
+    await key("Shift+m");
+    await mode("split");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mode("full");
+    await page.locator("#closeMap").click();
+    await mode("mini");
+    await key("m");
+    await mode("full");
+    await key("m");
+    await mode("mini");
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await key("m");
+    await mode("split");
+    await key("m");
+    await mode("mini");
+    await key("p");
+    await page.waitForFunction(
+      (t) =>
+        Number(
+          document.querySelector("#flight").shadowRoot.getElementById("station")
+            .textContent,
+        ) > t,
+      frozen,
+    );
     assert.deepEqual(errors, []);
     console.log(
       "Cockpit previews passed on 5 viewport sizes, including mode history, time dilation, throttle, brake and beacons.",

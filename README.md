@@ -158,11 +158,15 @@ Most rows record what was checked while the page was a mockup in the game's repo
 
 ## Cockpit previews
 
-The [preview index](https://tonyxtyan.github.io/previews/) lists three layouts from [the same flight](src/previews/). Vector emphasizes sight lines, Relay uses analog gauges and Atlas puts an XY chart beside the windshield. Choose a layout from the top bar while flying. Drag to steer, hold W to accelerate or B to brake, use N to select a beacon and T to aim. H opens the guide.
+The [preview index](https://tonyxtyan.github.io/previews/) lists three layouts from [the same flight](src/previews/). [Vector](https://tonyxtyan.github.io/demo_SRKit_Navigator/cockpit/) opens by default, with speed and clock rate flanking the attitude ball. Relay uses a physical instrument panel and Atlas keeps a chart beside the windshield.
+
+In Vector, click the Atlas minimap or press M for a split view. Shift+M opens the full map or switches back to split view. On small screens the map fills the display. Click a beacon or its name to select it. M or Esc closes the map. The flight continues while the chart is open unless you pause it.
+
+Choose a layout from the top bar while flying. Drag to steer, hold W to accelerate or B to brake, use N to select a beacon and T to aim. H opens the guide.
 
 All three mount [the shared cockpit](src/cockpit/README.md). This example host integrates spatial four-velocity under a prescribed force in the station frame. It compares proper time and station time without light delay. The star field and planet are illustrative. The baked WebP travels with the repo. To regenerate it, run `python3 src/previews/sky.py` with NumPy, SciPy and ffmpeg available.
 
-To try a Pages build in a temporary folder, run the following from the repository root and open `http://127.0.0.1:8000/cockpit-vector/`.
+To try a Pages build in a temporary folder, run the following from the repository root and open `http://127.0.0.1:8000/cockpit/`.
 
 ```sh
 site=$(mktemp -d)
@@ -171,4 +175,4 @@ python3 -I tools/cockpit_previews.py "$site"
 python3 -m http.server --bind 127.0.0.1 --directory "$site"
 ```
 
-Run `node test/cockpit-previews.js` to check the manifest, three entry points, flight controls and responsive layouts with Playwright.
+Run `node test/cockpit-previews.js` to check the manifest, default and direct entry points, map controls, flight controls and responsive layouts with Playwright.

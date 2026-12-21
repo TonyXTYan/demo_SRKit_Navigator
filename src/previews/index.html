@@ -89,15 +89,51 @@
       <template data-content="context">
         <div id="console"></div>
         <div id="dials">
-          <canvas id="velocityDial" width="400" height="400"></canvas
-          ><canvas id="clockDial" width="400" height="400"></canvas>
+          <canvas
+            id="velocityDial"
+            aria-label="Speed in units of c"
+            width="400"
+            height="400"
+          ></canvas
+          ><canvas
+            id="clockDial"
+            aria-label="Ship clock rate relative to station"
+            width="400"
+            height="400"
+          ></canvas>
         </div>
         <div id="plot">
           <div class="title">Navigation <span> / XY</span></div>
+          <button
+            id="openMap"
+            title="Open navigation map (M)"
+            aria-label="Open navigation map"
+            aria-keyshortcuts="M"
+          >
+            <span>ATLAS</span><kbd>M</kbd>
+            <svg><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6m0 6 7-7" /></svg>
+          </button>
+          <div id="mapBar">
+            <div>Atlas<small>NORTH UP · XY</small></div>
+            <button id="mapSize" title="Change map size (Shift+M)">
+              Full map
+            </button>
+            <button
+              id="closeMap"
+              title="Return to cockpit (Esc)"
+              aria-label="Close map"
+            >
+              <svg><path d="m5 5 14 14M19 5 5 19" /></svg>
+            </button>
+          </div>
           <canvas
             id="chart"
             aria-label="Station frame chart, north up"
           ></canvas>
+          <div id="mapInfo">
+            <span id="mapStatus"></span>
+            <button data-action="pause" id="mapPause">Pause</button>
+          </div>
           <div id="route"></div>
         </div>
       </template>
@@ -131,6 +167,13 @@
           intact.
         </p>
         <p>
+          In Vector, click the Atlas minimap or press M to open the chart.
+          Shift+M switches between split and full screen. Small screens open
+          directly to the full map. Press Escape or M to return. Flight
+          continues with the map open unless paused. Select a beacon on the
+          chart or in the list below it.
+        </p>
+        <p>
           N selects a beacon. T points the nose at it once. The diamond marks
           the target, the green circle your direction of travel. The map shows
           the horizontal plane. Distances are in light-seconds.
@@ -155,6 +198,6 @@
       {{styles}}
     </script>
     <script src="../cockpit-assets/srkit-cockpit.js"></script>
-    <script src="../cockpit-assets/preview.js"></script>
+    <script src="../cockpit-assets/preview.js?v={{version}}"></script>
   </body>
 </html>

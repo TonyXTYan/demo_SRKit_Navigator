@@ -51,6 +51,39 @@
     deck = hud.root.querySelector(".deck");
   const controls = new Set(),
     guide = el("guide");
+  // The chart stays in station coordinates in all three sizes.
+  const compactMap = matchMedia("(max-width: 810px), (max-height: 560px)");
+  let mapMode = "mini";
+  const markers = [];
+  function setMap(mode) {
+    mapMode = compactMap.matches && mode === "split" ? "full" : mode;
+    deck.dataset.map = mapMode;
+    el("mapSize").textContent = mapMode === "split" ? "Full map" : "Split view";
+    resize();
+  }
+  function toggleMap(large = false) {
+    const next = large
+      ? mapMode === "full"
+        ? compactMap.matches
+          ? "mini"
+          : "split"
+        : "full"
+      : mapMode === "mini"
+        ? "split"
+        : "mini";
+    setMap(next);
+    el(mapMode === "mini" ? "openMap" : "closeMap").focus({
+      preventScroll: true,
+    });
+  }
+  el("openMap").onclick = el("closeMap").onclick = () => toggleMap();
+  el("mapSize").onclick = () => toggleMap(true);
+  el("chart").onclick = (e) => {
+    const hit = markers.findIndex(
+      ([x, y]) => Math.hypot(x - e.offsetX, y - e.offsetY) < 21,
+    );
+    if (hit !== -1) select(hit);
+  };
   const targets = beacons.map(({ name }, index) => {
     const b = document.createElement("button");
     b.innerHTML = "<i>◇</i>" + name + "<output></output>";
@@ -71,10 +104,12 @@
     document.title =
       id[0].toUpperCase() + id.slice(1) + " · Navigator cockpit preview";
     if (push) history.pushState(null, "", "../cockpit-" + id + "/");
-    resize();
+    setMap("mini");
   }
   function resize() {
-    width = innerWidth;
+    if (mapMode === "split" && compactMap.matches) return setMap("full");
+    width = mapMode === "split" ? innerWidth / 2 : innerWidth;
+    sky.style.width = glass.style.width = width + "px";
     height = innerHeight;
     dpr = Math.min(devicePixelRatio, 2);
     glass.width = Math.round(width * dpr);
@@ -138,6 +173,14 @@
   window.addEventListener("keydown", (e) => {
     if (guide.open || e.ctrlKey || e.altKey || e.metaKey) return;
 
+    if (
+      layout === "vector" &&
+      (e.code === "KeyM" || (e.code === "Escape" && mapMode !== "mini"))
+    ) {
+      e.preventDefault();
+      if (!e.repeat) toggleMap(e.code === "KeyM" && e.shiftKey);
+      return;
+    }
     if (actions[e.code]) {
       e.preventDefault();
       if (!e.repeat) action(actions[e.code]);
@@ -236,7 +279,7 @@
         thrust: !braking && thrust ? scale(axes[2], thrust) : null,
       },
       navigation:
-        layout === "atlas"
+        layout !== "relay"
           ? null
           : {
               title: "LOCAL RADAR",
@@ -244,12 +287,19 @@
               draw: radar,
             },
     });
-    if (layout === "relay") {
+    if (layout !== "atlas" && mapMode !== "full") {
       dial("velocityDial", "SPEED", speed, speed.toFixed(3) + " c");
       dial("clockDial", "CLOCK RATE", 1 / gamma, (1 / gamma).toFixed(3) + " ×");
     }
-    if (layout === "atlas") chart();
-    windshield(v);
+    if (mapMode !== "mini") {
+      el("mapStatus").textContent =
+        status + " · " + speed.toFixed(3) + " c · " + bearing(yaw);
+      const button = el("mapPause"),
+        text = paused ? "Resume" : "Pause";
+      if (button.textContent !== text) button.textContent = text;
+    }
+    if (layout !== "relay") chart();
+    if (mapMode !== "full") windshield(v);
   }
 
   function line(c, x, y, x2, y2, color, w = 1) {
@@ -330,7 +380,10 @@
     };
     const [x0, x1] = bounds(0),
       [y0, y1] = bounds(1);
-    const z = Math.min((w - 68) / (x1 - x0), (h - 60) / (y1 - y0));
+    const mini = layout === "vector" && mapMode === "mini";
+    const expanded = mapMode !== "mini";
+    const pad = mini ? 13 : expanded ? Math.min(55, w / 5, h / 5) : 30;
+    const z = Math.min((w - 2 * pad) / (x1 - x0), (h - 2 * pad) / (y1 - y0));
     const xy = ([x, y]) => [
       w / 2 + z * (x - (x1 + x0) / 2),
       h / 2 - z * (y - (y1 + y0) / 2),
@@ -338,9 +391,20 @@
     const [cx, cy] = xy(position),
       [tx, ty] = xy(beacons[selected].pos);
     const grid = "#95c9ff28";
-    for (let x = cx % 24; x < w; x += 24) line(c, x, 0, x, h, grid);
-    for (let y = cy % 24; y < h; y += 24) line(c, 0, y, w, y, grid);
-    for (let r = 48; r < w; r += 48) circle(c, cx, cy, r, grid);
+    const spacing = mini ? 18 : expanded ? 42 : 24;
+    for (let x = cx % spacing; x < w; x += spacing) line(c, x, 0, x, h, grid);
+    for (let y = cy % spacing; y < h; y += spacing) line(c, 0, y, w, y, grid);
+    for (let r = spacing * 2; r < Math.hypot(w, h); r += spacing * 2)
+      circle(c, cx, cy, r, grid);
+    if (expanded) {
+      const step = 10 ** Math.floor(Math.log10(96 / z));
+      const distance = Math.floor(96 / z / step) * step;
+      c.fillStyle = "#afd3e4";
+      c.font = "12px monospace";
+      c.textAlign = "left";
+      c.fillText(distance + " ls", 10, h - 18);
+      line(c, 10, h - 10, 10 + distance * z, h - 10, c.fillStyle, 2);
+    }
     c.fillStyle = "#68caff1c";
     c.beginPath();
     c.moveTo(cx, cy);
@@ -361,27 +425,36 @@
     for (const [i, b] of beacons.entries()) {
       const [x, y] = xy(b.pos),
         color = i === selected ? "#ffce81" : "#a6c5f2";
-      circle(c, x, y, 4, color, true);
-      circle(c, x, y, 9, color);
-      c.font = "11px monospace";
+      markers[i] = [x, y];
+      circle(c, x, y, mini ? 3 : 4, color, true);
+      if (!mini || i === selected) circle(c, x, y, mini ? 6 : 9, color);
+      if (mini) continue;
+      c.font = expanded ? "bold 13px monospace" : "11px monospace";
       c.textAlign = x > w - 62 ? "right" : x < 62 ? "left" : "center";
       c.fillStyle = color;
       c.fillText(b.name, x, y - 14);
       targets[i].querySelector("output").textContent =
         length(diff(b.pos, position)).toFixed(1) + " ls";
     }
-    ship(c, cx, cy, yaw, 11, "#83f4ff");
+    ship(c, cx, cy, yaw, mini ? 7 : 11, "#83f4ff");
   }
   function dial(id, label, value, display) {
-    const c = el(id).getContext("2d");
+    const canvas = el(id);
+    // The needle and readout only need repainting when the displayed value or theme changes.
+    const stamp = layout + display;
+    if (canvas.dataset.reading === stamp) return;
+    canvas.dataset.reading = stamp;
+    canvas.setAttribute("aria-label", label + " " + display);
+    const c = canvas.getContext("2d");
     c.clearRect(0, 0, 400, 400);
     c.save();
     c.translate(200, 200);
-    const color = "#ffc384",
+    const vector = layout === "vector";
+    const color = vector && id === "velocityDial" ? "#86f1dc" : "#ffc384",
       sweep = TAU * 0.74;
     c.textAlign = "center";
     c.textBaseline = "middle";
-    c.font = "21px monospace";
+    c.font = vector ? "26px monospace" : "21px monospace";
     for (let i = 0; i <= 50; i++) {
       const a = sweep * (i / 50 - 0.5),
         x = Math.sin(a),
@@ -393,11 +466,11 @@
         180 * y,
         r * x,
         r * y,
-        i / 50 <= value ? color : "#887461",
+        i / 50 <= value ? color : vector ? "#537083" : "#887461",
         i % 5 ? 2 : 4,
       );
-      if (i % 5 === 0) {
-        c.fillStyle = "#f9e6ce";
+      if (i % (vector ? 10 : 5) === 0 && (!vector || (i > 0 && i < 50))) {
+        c.fillStyle = vector ? "#d7e6f2" : "#f9e6ce";
         c.fillText(String(i / 50), 131 * x, 131 * y);
       }
     }
@@ -414,13 +487,17 @@
     c.stroke();
     c.save();
     c.rotate((value - 0.5) * sweep);
-    line(c, 0, 22, 0, -153, "#ff783e", 6);
-    circle(c, 0, 0, 13, "#f8c28b", true);
+    line(c, 0, 22, 0, vector ? -106 : -153, vector ? color : "#ff783e", 6);
+    circle(c, 0, 0, 13, color, true);
     c.restore();
-    c.fillStyle = "#fff2dc";
-    c.font = "bold 34px monospace";
-    c.fillText(display, 0, 73);
-    c.font = "22px monospace";
+    if (vector) {
+      c.fillStyle = "#081725";
+      c.fillRect(-91, 35, 182, 45);
+    }
+    c.fillStyle = vector ? "#f4faff" : "#fff2dc";
+    c.font = vector ? "bold 40px monospace" : "bold 34px monospace";
+    c.fillText(display, 0, vector ? 58 : 73);
+    c.font = vector ? "bold 26px monospace" : "22px monospace";
     c.fillStyle = color;
     c.fillText(label, 0, 128);
     c.restore();
@@ -429,7 +506,8 @@
     const x = width / 2,
       y = height / 2,
       px = (6400 * unit) / TAU;
-    const top = height <= 560 ? 30 : width <= 810 ? 146 : 111;
+    const top =
+      height <= 560 ? 30 : width <= 810 && mapMode !== "split" ? 146 : 111;
     const accent = { vector: "#91ffe9", relay: "#ffc483", atlas: "#93dafa" }[
       layout
     ];

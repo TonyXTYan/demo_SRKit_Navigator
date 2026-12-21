@@ -6,7 +6,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 src = root / 'src/previews'
-layouts = {'Vector': 'Windshield HUD', 'Relay': 'Analog instruments', 'Atlas': 'Navigation chart'}
+layouts = {'Vector': 'Default flight deck', 'Relay': 'Analog instruments', 'Atlas': 'Navigation chart'}
 
 
 def install(site):
@@ -19,6 +19,7 @@ def install(site):
         shutil.copyfile(file, assets / file.name)
     page = (src / 'index.html').read_text(encoding='utf-8').replace(
         '{{styles}}', (src / 'theme.css').read_text(encoding='utf-8'))
+    page = page.replace('{{version}}', sha)
     for name, description in layouts.items():
         path = f'cockpit-{name.lower()}/'
         (site / path).mkdir(exist_ok=True)
@@ -27,6 +28,9 @@ def install(site):
         entry = dict(path=path, label=f'{name} cockpit · {description}', branch=branch,
                      sha=sha, visibility='public')
         data['previews'] = [p for p in data['previews'] if p['path'] != path] + [entry]
+    # Stable entry point for pilots without a specific layout in mind.
+    (site / 'cockpit').mkdir(exist_ok=True)
+    shutil.copyfile(site / 'cockpit-vector/index.html', site / 'cockpit/index.html')
     manifest.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
 
