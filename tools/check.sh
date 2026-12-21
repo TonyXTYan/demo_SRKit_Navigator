@@ -21,6 +21,7 @@ cmp "$tmp/srkit-cockpit-check.js" srkit-cockpit.js
 step "parity";                      node test/backend-parity.js; node test/reach-traveller.js; node test/sky-physics.js
 if [[ "${SKIP_BROWSER:-}" != 1 ]]; then
   step "cockpit";                   node test/cockpit-smoke.js
+  step "cockpit previews";          node test/cockpit-previews.js
   step "browser";                   node test/browser-smoke.js
   step "sky";                       node test/sky-smoke.js
   step "views";                     node test/views-smoke.js

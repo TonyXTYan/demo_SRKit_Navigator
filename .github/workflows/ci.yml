@@ -33,6 +33,7 @@ jobs:
           npx playwright install --with-deps chromium
           node test/browser-smoke.js
           node test/cockpit-smoke.js
+          node test/cockpit-previews.js
       - name: Sky renderers in a browser
         run: node test/sky-smoke.js
       - name: Views in a browser
