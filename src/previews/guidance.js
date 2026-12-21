@@ -54,6 +54,46 @@ const VectorFlight = (() => {
     return integrate(next, zero, dt - duration);
   }
 
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const direction = (yaw, pitch) => [
+    Math.sin(yaw) * Math.cos(pitch),
+    Math.cos(yaw) * Math.cos(pitch),
+    Math.sin(pitch),
+  ];
+  const basis = (a, b) => [
+    direction(a + Math.PI / 2, 0),
+    direction(a, b + Math.PI / 2),
+    direction(a, b),
+  ];
+  // World-up yaw and local pitch are orthogonal angular velocities. Limit
+  // their combined magnitude, including when the nose is near a pole.
+  function slew([yaw, pitch], [az, el], budget) {
+    const dx = wrap(az - yaw);
+    const dy = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, el)) - pitch;
+    const k = Math.min(1, budget / (Math.hypot(dx, dy) || 1));
+    return [wrap(yaw + dx * k), pitch + dy * k];
+  }
+  function driveForce(attitude, keys) {
+    const axes = basis(...attitude);
+    return scale(
+      unit(keys).reduce((f, k, i) => plus(f, axes[i], k), zero),
+      drive,
+    );
+  }
+  // Integrate a turning burn on the moving body axes. Sample at the
+  // midpoint of short intervals and charge the exact elapsed ship time.
+  function pilot(state, attitude, aim, keys, limit, dt) {
+    const count = Math.max(1, Math.ceil(dt * 120));
+    const h = dt / count;
+    for (let i = 0; i < count; i++) {
+      const mid = slew(attitude, aim, (limit * h) / (2 * gamma(state.u)));
+      const next = advance(state, driveForce(mid, keys), h);
+      attitude = slew(attitude, aim, limit * (next.tau - state.tau));
+      state = next;
+    }
+    return { state, attitude, force: driveForce(attitude, keys) };
+  }
+
   function observe({ u, p, t }, target, force = zero) {
     const d = plus(target, p, -1),
       range = norm(d),
@@ -177,6 +217,10 @@ const VectorFlight = (() => {
     return integrate(leg.start, leg.f, t - leg.start.t);
   }
   return {
+    direction,
+    basis,
+    slew,
+    pilot,
     drive,
     brake,
     zero,

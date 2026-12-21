@@ -6,6 +6,52 @@ const norm = (a) => Math.hypot(...a);
 const near = (a, b, tol = 1e-8) =>
   assert.ok(Math.abs(a - b) < tol, a + " differs from " + b);
 
+// Six body-relative directions, a shared drive budget, and proper-time
+// steering across north and on simultaneous pitch + yaw inputs.
+const rad = Math.PI / 180;
+const attitude = [1.2, -0.32];
+for (const i of [0, 1, 2]) {
+  for (const sign of [-1, 1]) {
+    const keys = F.zero.slice();
+    keys[i] = sign;
+    const burn = F.pilot(
+      state(F.zero),
+      attitude,
+      attitude,
+      keys,
+      90 * rad,
+      0.2,
+    );
+    near(F.dot(F.basis(...attitude)[i], burn.force), sign * F.drive);
+    near(norm(burn.state.u), 0.2 * F.drive);
+  }
+}
+const diagonal = F.pilot(
+  state(F.zero),
+  attitude,
+  attitude,
+  [1, -1, 1],
+  90 * rad,
+  0.2,
+);
+near(norm(diagonal.force), F.drive);
+near(norm(diagonal.state.u), F.drive * 0.2);
+near(F.slew([179 * rad, 0], [-177 * rad, 0], 3 * rad)[0], -178 * rad);
+near(norm(F.slew([0, 0], [1, 1], 0.2)), 0.2);
+near(norm(F.slew([0, 0], [1, 1], 0)), 0);
+const moving = state([0, Math.sqrt(3), 0]);
+const turning = F.pilot(moving, [0, 0], [1, 1], [0, 0, 1], 90 * rad, 0.32);
+near(norm(turning.attitude), turning.state.tau * 90 * rad);
+assert.ok(turning.state.tau < 0.16);
+assert.ok(
+  turning.state.u[0] > 0 && turning.state.u[0] < turning.force[0] * 0.32,
+);
+let fine = { state: moving, attitude: [0, 0] };
+for (let i = 0; i < 64; i++)
+  fine = F.pilot(fine.state, fine.attitude, [1, 1], [0, 0, 1], 90 * rad, 0.005);
+near(norm(F.plus(fine.state.u, turning.state.u, -1)), 0, 1e-6);
+near(norm(F.plus(fine.state.p, turning.state.p, -1)), 0, 1e-6);
+
 const start = state([
   Math.sin(-0.061) * Math.cos(-0.032) * 0.84,
   Math.cos(-0.061) * Math.cos(-0.032) * 0.84,
@@ -92,5 +138,5 @@ for (let i = 0; i < 1000; i++) {
   );
 }
 console.log(
-  "Vector guidance passed 1,000 approaches, braking, proper-time and beacon signal checks.",
+  "Vector guidance passed six-axis thrust, rate limits, 1,000 approaches, braking, proper-time and beacon signal checks.",
 );

@@ -169,15 +169,22 @@ The [preview index](https://tonyxtyan.github.io/previews/) lists [Vector](https:
 | Control | Action |
 |---|---|
 | Drag or arrow keys | Steer, releasing an attitude lock. In orbit view, dragging moves the camera independently. |
-| W / S / B | Forward thrust, reverse thrust, brake |
+| W / S, A / D, Space / C | Forward / reverse, left / right, up / down relative to the hull |
+| B | Brake against station-frame velocity |
 | L | Cycle manual, heading hold, prograde, retrograde, target lock and director |
 | M / Shift+M / Esc | Open map, change map size, return to flight. Compact screens use full map only. |
 | V / wheel or + and − | Cycle cockpit, elevated chase and orbit cameras. Adjust exterior distance. |
 | X | Hide the HUD for a cinematic view. X, Esc or double-tapping the sky restores it. |
-| I | Configure Flight, Science and Minimal layouts. Changes are stored locally per layout. |
+| I | Set maximum turn rate and configure Flight, Science and Minimal layouts. Changes are stored locally per layout. |
 | P / R / ] / H | Pause, restart, change time scale, show guide |
 
 On the XY chart the solid lilac line is the flight plan. The dashed cyan line projects the current coast. The blue ring marks closest approach and the red ring marks where immediate braking would end. The amber dot marks the planned braking point. Close markers may coincide at system scale. The forward sector shows the viewing direction. Distances and guidance use all three spatial dimensions.
+
+### Steering and maneuvering jets
+
+Drag in cockpit or chase view to move the cyan aim ring. The dashed line closes as the nose catches up. Dragging can lead the ship by up to 35° so a fast sweep cannot queue a long spin. Arrow keys command a turn only while held. T, attitude holds and Auto obey the same turn limit. The default is **90° per second of ship time**, adjustable from 30° to 180° with I. At γ = 2 and 1× playback a 90° turn takes two station seconds. Pausing freezes the hull while you can still set an aim point or orbit the camera.
+
+Manual thrust follows the actual hull throughout a turn. Combining keys shares one drive budget. Director W and Auto distribute the planned force across the jets, and B can brake without waiting for a flip. The exterior model shows the active nozzles and opposing pairs for turns. These are visual cues for a rate-limited yaw and pitch controller with a level horizon. The model omits rotational inertia, individual jet dynamics and propellant use.
 
 ### Dynamics and scope
 

@@ -209,7 +209,7 @@
             <kbd>N</kbd> <b id="target"></b>
             <svg><path d="M4 8h16l-4-4m4 12H4l4 4" /></svg>
           </button>
-          <span>Drag to steer</span>
+          <span>Drag to steer · WASD · Space / C</span>
         </div>
       </template>
       <template data-content="settings">
@@ -234,6 +234,16 @@
           step=".5"
           value="26"
         />
+        <div class="option">
+          <label for="turnRate">Max turn · per ship second</label>
+          <select id="turnRate">
+            <option value="30">30°/s</option>
+            <option value="60">60°/s</option>
+            <option value="90" selected>90°/s</option>
+            <option value="120">120°/s</option>
+            <option value="180">180°/s</option>
+          </select>
+        </div>
         <button id="cinema" data-action="cinema">Hide HUD · X</button>
         <p>
           Press X or Esc, or double-tap the sky to restore the HUD. Drag in
@@ -256,11 +266,12 @@
         <p>
           <b>Intercept</b> · Select a beacon with N. The lilac bars mark the
           thrust direction. Choose Director in the attitude menu and hold W for
-          the indicated burn. Director cuts forward thrust at the end of the
-          burn. Release to coast. In the last three seconds of the countdown,
-          hold B to arm a timed stop. Keep holding until stopped. Otherwise B
-          brakes immediately. G flies the whole plan. G again, a manual command
-          or a new target cancels automatic flight.
+          the indicated burn. Director distributes thrust across the jets even
+          while turning, then cuts thrust at the end of the burn. Release to
+          coast. In the last three seconds of the countdown, hold B to arm a
+          timed stop. Keep holding until stopped. Otherwise B brakes
+          immediately. G flies the whole plan. G again, a manual command or a
+          new target cancels automatic flight.
         </p>
         <p>
           <b>Approach</b> · Coast miss assumes no thrust. Stop distance assumes
@@ -281,9 +292,14 @@
           saved layouts.
         </p>
         <p>
-          Drag the sky or use the arrow keys to steer. Hold W to accelerate, S
-          for reverse thrust or B to brake. Changing your heading leaves
-          momentum intact.
+          <b>Steer</b> · Drag the sky to move the cyan aim ring. The nose
+          follows at a limited rate. Change the limit in settings (I). Release
+          the arrows to stop turning. Turning alone preserves momentum.
+        </p>
+        <p>
+          <b>Thrust</b> · W / S forward and reverse, A / D left and right, Space
+          / C up and down. Manual thrust follows the hull. Combine directions to
+          split power between axes. B brakes against your velocity.
         </p>
         <p>
           Click the minimap or press M to open the chart. Shift+M switches

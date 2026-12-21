@@ -4,11 +4,7 @@
     rad = TAU / 360;
   const clamp = (v, a, b) => Math.min(b, Math.max(v, a));
   const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-  const direction = (yaw, pitch) => [
-    Math.sin(yaw) * Math.cos(pitch),
-    Math.cos(yaw) * Math.cos(pitch),
-    Math.sin(pitch),
-  ];
+  const { direction, basis } = VectorFlight;
   const azimuth = ([x, y]) => Math.atan2(x, y);
   const elevation = ([x, y, z]) => Math.atan2(z, Math.hypot(x, y));
   const length = (v) => Math.hypot(...v);
@@ -21,7 +17,9 @@
     { name: "Aster", pos: [94, 84, 25] },
     { name: "Meridian", pos: [-100, -52, -16] },
   ];
-  let yaw,
+  let aim,
+    beaconAim,
+    yaw,
     pitch,
     position,
     momentum,
@@ -108,12 +106,20 @@
   el("preset").value = Object.hasOwn(layouts, saved.preset)
     ? saved.preset
     : "Flight";
+  const turnRate = el("turnRate");
+  if ([30, 60, 90, 120, 180].includes(saved.turnRate))
+    turnRate.value = saved.turnRate;
+  turnRate.onchange = () => persist();
   const prefs = () => profiles[el("preset").value];
   function persist() {
     try {
       localStorage.setItem(
         "vector.display.1",
-        JSON.stringify({ profiles, preset: el("preset").value }),
+        JSON.stringify({
+          profiles,
+          turnRate: +turnRate.value,
+          preset: el("preset").value,
+        }),
       );
     } catch {}
   }
@@ -208,21 +214,18 @@
     if (e.timeStamp - tapTime < 340) cinema(false);
     tapTime = e.timeStamp;
   });
-  const basis = (a, b) => [
-    direction(a + Math.PI / 2, 0),
-    direction(a, b + Math.PI / 2),
-    direction(a, b),
-  ];
   function orient(v) {
-    if (length(v) < 1e-10) return;
-    yaw = azimuth(v);
-    pitch = elevation(v);
+    if (length(v) > 1e-10) aim = [azimuth(v), elevation(v)];
   }
   function cancel(manual = false) {
-    if (auto || manual) el("hold").value = "free";
+    if (auto || (manual && el("hold").value !== "free")) {
+      aim = [yaw, pitch];
+      el("hold").value = "free";
+    }
     auto = null;
   }
   el("hold").onchange = () => {
+    aim = [yaw, pitch];
     auto = null;
     el("hold").blur();
   };
@@ -269,11 +272,13 @@
     const instruction = arrived
       ? "At rest"
       : kind === "Burn"
-        ? angle > 1
-          ? "Turn " + angle.toFixed(1) + "° to bars"
-          : auto
-            ? "On course · thrusting"
-            : "Aligned · hold W"
+        ? auto
+          ? "Auto · thrusting"
+          : el("hold").value === "director"
+            ? "Director · hold W"
+            : angle > 1
+              ? "Turn " + angle.toFixed(1) + "° to bars"
+              : "Aligned · hold W"
         : kind === "Coast"
           ? auto
             ? "Auto · coasting"
@@ -368,6 +373,8 @@
   }
   function reset() {
     yaw = pitch = station = proper = 0;
+    aim = [0, 0];
+    beaconAim = false;
     position = [0, 0, 0];
     momentum = scale(direction(-0.061, -0.032), 0.84);
     paused = false;
@@ -397,6 +404,7 @@
       case "lock": {
         const hold = el("hold");
         cancel();
+        aim = [yaw, pitch];
         hold.selectedIndex = (hold.selectedIndex + 1) % hold.options.length;
         break;
       }
@@ -411,8 +419,8 @@
         break;
       case "aim":
         cancel(true);
-        yaw = azimuth(relative());
-        pitch = elevation(relative());
+        orient(relative());
+        beaconAim = true;
         break;
       case "target":
         select((selected + 1) % beacons.length);
@@ -446,6 +454,15 @@
     controls.clear();
     drag = null;
   }
+  // Pointer clicks should leave Space available for lift. Preserve native
+  // activation when a pilot deliberately tabs to a button.
+  deck.addEventListener(
+    "click",
+    (e) => {
+      if (e.detail) e.target.closest("button")?.blur();
+    },
+    true,
+  );
   window.addEventListener("blur", clearInput);
   window.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.altKey || e.metaKey) return;
@@ -472,6 +489,10 @@
       e.preventDefault();
       if (!e.repeat) toggleMap(e.code === "KeyM" && e.shiftKey);
       return;
+    }
+    if (e.code === "Space") {
+      if (e.composedPath()[0]?.matches("button,select,input")) return;
+      e.preventDefault();
     }
     if (actions[e.code]) {
       e.preventDefault();
@@ -507,41 +528,52 @@
       orbitPitch = clamp(orbitPitch + dy, -1.56, 1.56);
     } else {
       cancel(true);
-      yaw = turn(yaw + dx);
-      pitch = clamp(pitch + dy, -1.56, 1.56);
+      // Limit pending mouse travel so a fast sweep cannot queue a long
+      // spin or wrap to the opposite side. A new drag takes over from T.
+      const lead = 35 * rad;
+      const [a, b] = beaconAim ? [yaw, pitch] : aim;
+      beaconAim = false;
+      aim = F.slew(
+        [yaw, pitch],
+        [a + clamp(dx, -Math.PI / 2, Math.PI / 2), b + dy],
+        lead,
+      );
     }
     drag = e;
   };
   glass.onlostpointercapture = () => (drag = null);
   window.onresize = resize;
+  const positive = ["Right", "Up", "Forward"];
+  const negative = ["Left", "Down", "Reverse"];
   function step(seconds) {
     const held = (k) => Number(controls.has(k));
     const turnX = held("ArrowRight") - held("ArrowLeft"),
       turnY = held("ArrowUp") - held("ArrowDown");
     const manualBrake = held("KeyB") || held("brake");
-    const manualThrust = (held("KeyW") || held("power")) - held("KeyS");
-    if (turnX || turnY) cancel(true);
-    if (manualBrake || manualThrust) cancel();
-    if (turnX || turnY) {
-      yaw = turn(yaw + turnX * seconds);
-      pitch = clamp(pitch + turnY * seconds, -Math.PI / 2, Math.PI / 2);
-    }
+    const keys = [
+      held("KeyD") - held("KeyA"),
+      held("Space") - held("KeyC"),
+      (held("KeyW") || held("power")) - held("KeyS"),
+    ];
+    const steering = turnX || turnY;
+    if (steering) cancel(true);
+    if (manualBrake || length(keys)) cancel();
     const hold = el("hold").value;
     const dt = paused ? 0 : seconds * rate;
-    function setAttitude(leg) {
-      if (hold === "director") {
-        if (leg?.kind === "Burn") orient(leg.f);
-        else if (leg?.kind === "Coast") orient(momentum);
-      } else if (hold === "target") orient(relative());
-      else if (hold === "prograde" || hold === "retrograde")
-        orient(scale(momentum, hold === "prograde" ? 1 : -1));
-      axes = basis(yaw, pitch);
-    }
-    setAttitude(route[0]);
-    let force = manualBrake
-      ? scale(F.unit(momentum), -F.brake)
-      : scale(axes[2], F.drive * manualThrust);
-    let next;
+    const limit = +turnRate.value * rad;
+    const start = [yaw, pitch];
+    if (steering || hold !== "free") beaconAim = false;
+    if (steering) {
+      aim = [yaw + turnX, pitch + turnY];
+    } else if (hold === "director") {
+      if (route[0]?.kind === "Burn") orient(route[0].f);
+      else if (route[0]?.kind === "Coast") orient(momentum);
+    } else if (hold === "target") orient(relative());
+    else if (hold === "prograde" || hold === "retrograde")
+      orient(scale(momentum, hold === "prograde" ? 1 : -1));
+
+    let force = manualBrake ? scale(F.unit(momentum), -F.brake) : F.zero;
+    let next, attitude;
     if (auto) {
       next = F.sample(auto, station + dt);
       route = auto.filter((l) => l.end.t > next.t);
@@ -563,7 +595,13 @@
       if (delay <= dt) next = F.advance(next, force, dt - delay, true);
       else force = F.zero;
       route = F.plan(next, target());
-    } else if (hold === "director" && manualThrust > 0 && !manualBrake) {
+    } else if (
+      hold === "director" &&
+      keys[2] > 0 &&
+      !keys[0] &&
+      !keys[1] &&
+      !manualBrake
+    ) {
       // Director limits a held forward command to the requested burn. A
       // single rendered frame may span cutoff and the start of coasting.
       const leg = route[0];
@@ -577,21 +615,35 @@
       }
       route = F.plan(next, target());
     } else {
-      next = F.advance(state(), force, dt, manualBrake);
+      if (!manualBrake && length(keys)) {
+        ({
+          state: next,
+          attitude,
+          force,
+        } = F.pilot(state(), start, aim, keys, limit, dt));
+      } else next = F.advance(state(), force, dt, manualBrake);
       route = F.plan(next, target());
       if (manualBrake && !length(next.u)) force = F.zero;
     }
+    const budget = limit * (next.tau - proper);
+    [yaw, pitch] = attitude || F.slew(start, aim, budget);
+    if (steering) aim = [yaw, pitch]; // release stops keyboard steering immediately
+    axes = basis(yaw, pitch);
+    const rotation =
+      budget > 0
+        ? [turn(yaw - start[0]) / budget, (pitch - start[1]) / budget]
+        : [0, 0];
     ({ p: position, u: momentum, t: station, tau: proper } = next);
     obs = F.observe(next, target(), force);
     const gamma = F.gamma(momentum),
       v = obs.v;
     desired = route[0]?.kind === "Burn" ? F.unit(route[0].f) : null;
-    setAttitude(route[0]);
+
     const armed = manualBrake && !length(force) && route[0]?.kind === "Coast";
     const braking =
       (manualBrake && !armed && length(momentum) > 0) ||
       (auto && route[0]?.kind === "Brake");
-    const thrust = braking || !length(force) ? 0 : auto ? 1 : manualThrust;
+    const thrust = !braking && length(force) > 0;
     viewYaw = camera === "orbit" ? orbitYaw : yaw;
     viewPitch =
       camera === "orbit"
@@ -608,7 +660,11 @@
         axes,
         eye,
         zoom: +el("distance").value,
-        burn: thrust > 0 && !braking,
+        drive: axes.map(
+          (axis) => F.dot(force, axis) / (braking ? F.brake : F.drive),
+        ),
+        rotation,
+        pitch,
         clock: proper,
       });
     }
@@ -617,17 +673,23 @@
       trail.push(position);
       if (trail.length > 256) trail.shift();
     }
+    const manualLabel = keys
+      .map((k, i) => (k ? (k > 0 ? positive : negative)[i] : ""))
+      .filter(Boolean)
+      .join(" + ");
     const status = paused
       ? "Paused"
       : braking
         ? "Braking"
         : thrust
-          ? "Thrust"
+          ? auto || hold === "director"
+            ? "Thrust"
+            : manualLabel
           : gamma === 1
             ? "At rest"
             : "Coasting";
     el("status").textContent = status;
-    el("power").classList.toggle("lit", !!thrust);
+    el("power").classList.toggle("lit", thrust && F.dot(force, axes[2]) > 1e-6);
     el("brake").classList.toggle("lit", !!braking);
     el("extra").textContent = "γ " + gamma.toFixed(3);
     const speed = length(v);
@@ -952,6 +1014,34 @@
         }
     }
     if (!prefs().markers) return;
+    // The windshield remains attached to the hull. Show the commanded
+    // heading ahead of the nose until they merge. Keep orbit independent.
+    const lag = Math.hypot(turn(aim[0] - yaw), aim[1] - pitch);
+    if (camera !== "orbit" && el("hold").value === "free" && lag > 0.4 * rad) {
+      const [nx, ny] = project(axes[2]);
+      const [ax, ay] = project(direction(...aim));
+      const u = clamp(ax, 28, width - 28);
+      const w = clamp(ay, top + 32, Math.max(y, height - 120));
+      const cyan = "#82ebff";
+      g.save();
+      g.setLineDash([4, 5]);
+      line(g, nx, ny, u, w, "#82ebffab", 1.5);
+      g.setLineDash([]);
+      if (camera === "chase") circle(g, nx, ny, 4, cyan, true);
+      if (ax !== u || ay !== w)
+        ship(g, u, w, Math.atan2(ax - u, w - ay), 11, cyan);
+      else circle(g, u, w, 8, cyan);
+      if (lag > 2 * rad) {
+        g.font = "bold 12px monospace";
+        g.fillStyle = cyan;
+        g.fillText(
+          "AIM " + Math.round(lag / rad) + "°",
+          clamp(u, 58, width - 58),
+          w + 22,
+        );
+      }
+      g.restore();
+    }
     const [a, b] = project(relative());
     const bottom = height <= 560 ? 102 : 170;
     const left = 28;

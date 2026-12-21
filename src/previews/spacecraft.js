@@ -35,7 +35,6 @@ function buildSpacecraft(canvas) {
     teal = material(0x087f8b);
   const lit = (color) => new T.MeshBasicMaterial({ color, side: T.DoubleSide });
   const light = lit(0xbcfcff),
-    hot = lit(0x41cfff),
     red = lit(0xff4927);
   function mesh(geo, mat, x = 0, y = 0, z = 0) {
     const obj = new T.Mesh(geo, mat);
@@ -175,7 +174,55 @@ function buildSpacecraft(canvas) {
     box(i * 0.13, 0, 3.37, 0.082, 0.4, 0.12, steel);
     box(i * 0.13, 0, 3.44, 0.05, 0.16, 0.04, i === 0 ? red : black);
   }
+  // Each nozzle points along its exhaust, opposite the applied force.
+  // The fore and aft pods provide translation together and torque in pairs.
   const exhaust = [];
+  const flame = new T.MeshBasicMaterial({
+    color: 0x50cdff,
+    transparent: true,
+    opacity: 0.46,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+  });
+  function nozzle(origin, direction, radius, power, main = false) {
+    const axis = new T.Vector3(...direction);
+    const base = new T.Vector3(...origin);
+    const along = (d) => base.clone().addScaledVector(axis, d);
+    const rotation = new T.Quaternion().setFromUnitVectors(
+      new T.Vector3(0, 1, 0),
+      axis,
+    );
+    function cone(a, b, h, d, material) {
+      const o = mesh(new T.CylinderGeometry(a, b, h, 20), material);
+      o.quaternion.copy(rotation);
+      o.position.copy(along(d));
+      return o;
+    }
+    if (!main) {
+      cone(radius * 1.24, radius * 1.48, 0.21, -0.13, steel);
+      cone(radius * 1.14, radius * 1.14, 0.05, -0.025, gold);
+    }
+    const throat = cone(radius, radius, 0.035, 0, black);
+    const plume = cone(radius * 0.055, radius, 1, 0, flame);
+    const core = cone(radius * 0.05, radius * 0.78, 1, 0, light);
+    const glow = flare(...along(0.09).toArray(), 1, 0x46c4ff);
+    exhaust.push(({ drive, yaw, pitch, roll }, pulse) => {
+      const level = Math.min(1, power(drive, yaw, pitch, roll));
+      const firing = level > 0.001;
+      throat.material = firing ? light : black;
+      core.visible = plume.visible = glow.visible = firing;
+      if (!firing) return;
+      const strength = Math.sqrt(level);
+      const size = (main ? 2.8 : 1.65) * strength * pulse;
+      for (const part of [plume, core]) {
+        const h = part === plume ? size : 0.52 * size;
+        part.scale.y = h;
+        part.position.copy(base).addScaledVector(axis, h / 2 + 0.018);
+      }
+      glow.scale.setScalar((main ? 4.6 : 2.15) * strength);
+      glow.material.opacity = 0.92 * strength;
+    });
+  }
   for (const sign of [-1, 1]) {
     const x = sign * 1.52;
     // Swept lifting body. Offset parallel paths form inset control surfaces.
@@ -326,8 +373,6 @@ function buildSpacecraft(canvas) {
       [3.96, 0.54, black],
       [4.06, 0.51, steel],
       [4.17, 0.48, black],
-      [4.18, 0.415, hot],
-      [4.2, 0.314, light],
     ])
       cylinder(x, 0.08, z, r, r + 0.02, 0.124, m);
     for (let i = 0; i < 12; i++) {
@@ -343,25 +388,43 @@ function buildSpacecraft(canvas) {
       );
       b.rotation.z = a;
     }
-    const plume = cylinder(
-      x,
-      0.08,
-      4.25,
-      0.035,
-      0.38,
-      1,
-      new T.MeshBasicMaterial({
-        color: 0x52cfff,
-        transparent: true,
-        opacity: 0.42,
-        depthWrite: false,
-        blending: T.AdditiveBlending,
-      }),
-    );
-    exhaust.push({ plume, glow: flare(x, 0.08, 4.37, 2.6, 0x44aaff) });
+    nozzle([x, 0.08, 4.24], [0, 0, 1], 0.407, (d) => d[2], true);
+    nozzle([x, 0, -2.08], [0, 0, -1], 0.21, (d) => -d[2]);
+    for (const fore of [-1, 1]) {
+      const z = -1.62 * fore;
+      const front = fore > 0;
+      const height = front ? 0.32 : 0.74;
+      const center = front ? 0.03 : 0.08;
+      // Clear the swept wings with lateral ports on the nose and tips.
+      if (!front) box(sign * 5.43, 0.4, 3.05, 0.26, 0.3, 0.66, steel);
+      nozzle(
+        [sign * (front ? 0.74 : 5.64), front ? 0 : 0.4, -3.05 * fore],
+        [sign, 0, 0],
+        0.124,
+        (d, yaw) => -sign * (d[0] + fore * yaw),
+      );
+      for (const side of [-1, 1])
+        nozzle(
+          [x, center + side * height, z],
+          [0, side, 0],
+          0.129,
+          (d, yaw, pitch, roll) => -side * (d[1] + fore * pitch + sign * roll),
+        );
+    }
   }
   let lastW, lastH;
-  return function draw({ w, h, dpr, axes, eye, zoom, burn, clock }) {
+  return function draw({
+    w,
+    h,
+    dpr,
+    axes,
+    eye,
+    zoom,
+    drive,
+    rotation,
+    pitch,
+    clock,
+  }) {
     if (w !== lastW || h !== lastH || dpr !== renderer.getPixelRatio()) {
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
@@ -382,13 +445,15 @@ function buildSpacecraft(canvas) {
     camera.position.copy(world(eye[2])).multiplyScalar(-radius);
     camera.up.copy(world(eye[1]));
     camera.lookAt(0, 0, 0);
-    for (const { plume, glow } of exhaust) {
-      const size = burn ? 2.7 + 0.12 * Math.cos(clock * 48) : 0.14;
-      plume.scale.y = size;
-      plume.position.z = 4.25 + size / 2;
-      glow.scale.setScalar(burn ? 4.6 : 2.35);
-      glow.material.opacity = burn ? 0.96 : 0.72;
-    }
+    // Project world-up yaw onto body yaw and roll at high pitch.
+    const mix = {
+      drive,
+      yaw: rotation[0] * Math.cos(pitch),
+      pitch: rotation[1],
+      roll: rotation[0] * Math.sin(pitch),
+    };
+    const pulse = 1 + 0.045 * Math.cos(clock * 48);
+    for (const update of exhaust) update(mix, pulse);
     renderer.render(scene, camera);
   };
 }

@@ -263,6 +263,15 @@ async function test() {
       await key("l");
       assert.equal(await page.locator("#hold").inputValue(), setting);
     }
+    await key("r");
+    await page.locator("#camera").click();
+    await page.keyboard.down("Space");
+    await page
+      .locator("#status")
+      .filter({ hasText: "Up" })
+      .waitFor({ state: "attached" });
+    await page.keyboard.up("Space");
+    assert.equal(await page.locator("#view").inputValue(), "chase");
     // Step real animation callbacks in station-time increments without waiting
     // three minutes or assuming an exact rendering cadence in CI.
     await page.addInitScript(() => {
@@ -279,6 +288,65 @@ async function test() {
     const advance = (n) =>
       page.evaluate((count) => window.framesForTest(count), n);
     await advance(3);
+    // Read actual heading from the panorama, independently of the aim ring.
+    const heading = () =>
+      page.evaluate(() => {
+        const sky = document.querySelector("#sky").style;
+        const width = parseFloat(sky.backgroundSize);
+        return (
+          (((innerWidth - width) / 2 - parseFloat(sky.backgroundPositionX)) *
+            360) /
+          width
+        );
+      });
+    await key("r");
+    await key("p");
+    await page.mouse.move(1040, 390);
+    await page.mouse.down();
+    await page.mouse.move(160, 390);
+    await advance(1);
+    assert.ok(Math.abs(await heading()) < 0.01);
+    await key("p");
+    await advance(1);
+    // 90 degrees per proper second at initial gamma ~1.306.
+    assert.ok(Math.abs((await heading()) - 5.51) < 0.05);
+    await advance(8);
+    assert.ok(Math.abs((await heading()) - 35) < 0.01);
+    await page.mouse.move(950, 390);
+    await page.mouse.up();
+    await advance(1);
+    assert.ok(Math.abs((await heading()) - 29.49) < 0.05);
+    await page.locator("#turnRate").evaluate((el) => {
+      el.value = "30";
+      el.dispatchEvent(new Event("change"));
+    });
+    await page.reload();
+    assert.equal(await page.locator("#turnRate").inputValue(), "30");
+    await advance(3);
+    await key("r");
+    await key("t");
+    await advance(1);
+    assert.ok(Math.abs((await heading()) + 1.74) < 0.08);
+    await page.keyboard.down("ArrowRight");
+    await advance(2);
+    await page.keyboard.up("ArrowRight");
+    const stopped = await heading();
+    await advance(3);
+    assert.equal(await heading(), stopped);
+    for (const [code, label] of [
+      ["w", "Forward"],
+      ["s", "Reverse"],
+      ["a", "Left"],
+      ["d", "Right"],
+      ["Space", "Up"],
+      ["c", "Down"],
+    ]) {
+      await page.keyboard.down(code);
+      await advance(1);
+      assert.equal(await page.locator("#status").textContent(), label);
+      await page.keyboard.up(code);
+    }
+    // Run the guided approaches at the slowest turn setting.
     await key("r");
     await key("]");
     await key("]");
