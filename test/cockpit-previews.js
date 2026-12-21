@@ -109,6 +109,19 @@ async function test() {
         [320, 568],
       ]) {
         await page.setViewportSize({ width, height });
+        // Resizing and closing the settings preview are asynchronous. Measure
+        // the full cockpit once the flight renderer has handled both events.
+        await page.waitForFunction(
+          ([w, h]) => {
+            const glass = document.getElementById("glass");
+            return (
+              !document.body.classList.contains("preview") &&
+              glass.width === w &&
+              glass.height === h
+            );
+          },
+          [width, height],
+        );
         const collision = await page.evaluate(() => {
           const scope = document.querySelector("#flight").shadowRoot;
           const boxes = Array.from(
@@ -125,7 +138,7 @@ async function test() {
               r.y < 0 ||
               r.bottom > innerHeight + 1
             )
-              return k + " clipped";
+              return k + " clipped " + JSON.stringify(r);
             for (const [j, s] of boxes)
               if (
                 s !== r &&
@@ -290,6 +303,11 @@ async function test() {
     assert.equal(await page.locator("#preset").inputValue(), "Science");
     assert.equal(await page.locator("#show-tapes").isChecked(), false);
     await key("p");
+    // The new page can finish loading before its first instrument update.
+    await page
+      .locator("#speed")
+      .filter({ hasText: "0.643" })
+      .waitFor({ state: "attached" });
     const speedBefore = await value("speed");
     await key("v");
     await page.locator('[data-camera="chase"]').waitFor({ state: "attached" });
