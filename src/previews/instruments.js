@@ -1,0 +1,552 @@
+"use strict";
+// Vector's saved layouts contain instrument IDs in reading order. The shared
+// attitude ball and map keep their own renderers when moved along the rail.
+function buildInstruments({ el, panel, deck, line, circle, ship }) {
+  const TAU = 2 * Math.PI;
+  const names = {
+    timeDial: "Dual clock",
+    accelDial: "Acceleration",
+    velocityDial: "Speed",
+    compass: "Attitude ball",
+    clockDial: "Clock rate",
+    signalDial: "Doppler",
+    targetDial: "Target",
+    closingDial: "Closing speed",
+    brakeDial: "Brake timer",
+    plot: "Map",
+  };
+  const legacy = {
+    timeDial: "readings",
+    accelDial: "physics",
+    velocityDial: "dials",
+    compass: "compass",
+    clockDial: "dials",
+    signalDial: "physics",
+    plot: "plot",
+  };
+  const stock = {
+    Flight: ["timeDial", "velocityDial", "compass", "clockDial", "plot"],
+    Science: Object.keys(legacy),
+    Tracking: [
+      "timeDial",
+      "velocityDial",
+      "compass",
+      "targetDial",
+      "closingDial",
+      "brakeDial",
+      "plot",
+    ],
+    Minimal: [],
+  };
+  const gauges = [
+    "velocityDial",
+    "accelDial",
+    "clockDial",
+    "signalDial",
+    "closingDial",
+    "brakeDial",
+  ];
+  const styles = ["needle", "arc", "digital"];
+  function profile(name, old) {
+    const map =
+      name === "Science" ? "sky" : name === "Tracking" ? "orbit" : "plan";
+    // Older saves toggled pairs of instruments, so expand those switches once.
+    const instruments = Array.isArray(old?.instruments)
+      ? [...new Set(old.instruments.filter((k) => Object.hasOwn(names, k)))]
+      : old
+        ? Object.keys(legacy).filter((k) =>
+            typeof old[legacy[k]] === "boolean"
+              ? old[legacy[k]]
+              : stock[name].includes(k),
+          )
+        : [...stock[name]];
+    const faces = {};
+    for (const id of gauges)
+      if (styles.includes(old?.faces?.[id])) faces[id] = old.faces[id];
+    return {
+      instruments,
+      faces,
+      map: ["plan", "orbit", "side", "sky"].includes(old?.map) ? old.map : map,
+      style: styles.includes(old?.style)
+        ? old.style
+        : name === "Tracking"
+          ? "arc"
+          : "needle",
+    };
+  }
+  for (const id of Object.keys(names)) {
+    if (el(id)) continue;
+    const canvas = document.createElement("canvas");
+    canvas.id = id;
+    canvas.width = canvas.height = 400;
+    canvas.setAttribute("aria-label", names[id]);
+    panel.append(canvas);
+  }
+  const rows = {};
+  let current;
+  function bind(prefs, save) {
+    const refresh = () => {
+      apply(prefs());
+      save();
+    };
+    el("editPanel").onclick = () =>
+      el("preset").scrollIntoView({ block: "start" });
+    el("dialStyle").onchange = () => {
+      prefs().style = el("dialStyle").value;
+      refresh();
+    };
+    function move(id, at) {
+      const order = prefs().instruments;
+      if (!order.includes(id) || at < 0 || at >= order.length) return;
+      order.splice(order.indexOf(id), 1);
+      order.splice(at, 0, id);
+      refresh();
+    }
+    let dragged;
+    for (const [id, title] of Object.entries(names)) {
+      const row = (rows[id] = document.createElement("div"));
+      row.className = "dialRow";
+      row.innerHTML =
+        '<input type="checkbox" id="show-' +
+        id +
+        '"><label for="show-' +
+        id +
+        '">' +
+        title +
+        "</label>";
+      const toggle = row.firstChild;
+      toggle.onchange = () => {
+        const order = prefs().instruments;
+        if (toggle.checked) order.push(id);
+        else order.splice(order.indexOf(id), 1);
+        refresh();
+        toggle.focus({ preventScroll: true });
+      };
+      if (gauges.includes(id)) {
+        const face = document.createElement("select");
+        face.id = "face-" + id;
+        face.setAttribute("aria-label", title + " face");
+        face.innerHTML =
+          '<option value="">Default</option>' + el("dialStyle").innerHTML;
+        face.onchange = () => {
+          if (face.value) prefs().faces[id] = face.value;
+          else delete prefs().faces[id];
+          refresh();
+        };
+        row.append(face);
+      }
+      for (const delta of [-1, 1]) {
+        const b = document.createElement("button");
+        b.textContent = delta < 0 ? "↑" : "↓";
+        b.title = "Move " + title + (delta < 0 ? " earlier" : " later");
+        b.setAttribute("aria-label", b.title);
+        b.onclick = () => {
+          move(id, prefs().instruments.indexOf(id) + delta);
+          (b.disabled ? toggle : b).focus({ preventScroll: true });
+        };
+        row.append(b);
+      }
+      row.ondragstart = (e) => {
+        dragged = id;
+        e.dataTransfer.setData("text/plain", id);
+        e.dataTransfer.effectAllowed = "move";
+      };
+      row.ondragend = () => {
+        dragged = null;
+      };
+      row.ondragover = (e) => {
+        if (dragged && row.draggable) {
+          e.preventDefault();
+          row.classList.add("drop");
+        }
+      };
+      row.ondragleave = () => row.classList.remove("drop");
+      row.ondrop = (e) => {
+        e.preventDefault();
+        row.classList.remove("drop");
+        if (dragged) move(dragged, prefs().instruments.indexOf(id));
+        dragged = null;
+      };
+    }
+  }
+  function apply(profile) {
+    current = profile;
+    const { instruments: order, faces, style } = profile;
+    panel.style.setProperty("--count", Math.max(1, order.length));
+    panel.style.setProperty(
+      "--cols",
+      Math.max(
+        1,
+        order.length <= 3 ? order.length : Math.ceil(order.length / 2),
+      ),
+    );
+    deck.classList.toggle("twoRows", order.length > 3);
+    deck.classList.toggle("dense", order.length > 5);
+    deck.classList.toggle("hide-plot", !order.includes("plot"));
+    el("dialStyle").value = style;
+    const ids = [
+      ...order,
+      ...Object.keys(names).filter((id) => !order.includes(id)),
+    ];
+    for (const id of ids) {
+      const index = order.indexOf(id),
+        on = index >= 0;
+      const row = rows[id];
+      if (id !== "plot") el(id).hidden = !on;
+      el(id).style.order = index;
+      row.draggable = on;
+      row.firstChild.checked = on;
+      const [before, after] = row.querySelectorAll("button");
+      before.disabled = index <= 0;
+      after.disabled = !on || index === order.length - 1;
+      if (gauges.includes(id)) {
+        const menu = row.querySelector("select");
+        menu.value = faces[id] || "";
+        menu.disabled = !on;
+      }
+      const list = el("dialRows");
+      const at = list.children[ids.indexOf(id)];
+      if (at !== row) list.insertBefore(row, at || null);
+    }
+    if (order.length > 3)
+      panel.style.setProperty("--break", Math.ceil(order.length / 2) - 1);
+  }
+  function draw({
+    speed,
+    gamma,
+    proper,
+    station,
+    obs,
+    axes,
+    offset,
+    name,
+    route,
+  }) {
+    const a = obs.acceleration,
+      d = obs.doppler;
+    for (const id of current.instruments) {
+      switch (id) {
+        case "timeDial":
+          timeDial(proper, station);
+          break;
+        case "velocityDial":
+          dial(id, "SPEED", speed, speed.toFixed(3) + " c", "#86f1dc");
+          break;
+        case "clockDial":
+          dial(
+            id,
+            "CLOCK RATE",
+            1 / gamma,
+            (1 / gamma).toFixed(3) + " ×",
+            "#ffc384",
+          );
+          break;
+        case "accelDial":
+          dial(
+            id,
+            "ACCEL",
+            a / (1 + a),
+            a.toFixed(2) + " c/s",
+            "#cba8ff",
+            "ratio",
+          );
+          break;
+        case "signalDial":
+          dial(
+            id,
+            "DOPPLER",
+            d / (1 + d),
+            d.toFixed(2) + " ×",
+            d >= 1 ? "#81cfff" : "#ff897d",
+            "ratio",
+          );
+          break;
+        case "targetDial":
+          targetDial(axes, offset, name, obs.range);
+          break;
+        case "closingDial": {
+          const v = obs.closing;
+          dial(
+            id,
+            "CLOSING",
+            (v + 1) / 2,
+            (v > 0 ? "+" : "") + v.toFixed(3) + " c",
+            v >= 0 ? "#89dcff" : "#ff9179",
+            "signed",
+          );
+          break;
+        }
+        case "brakeDial": {
+          const leg = route.find((l) => l.kind === "Brake");
+          const brake = leg && leg === route[0];
+          const remaining = leg
+            ? Math.max(0, (brake ? leg.end : leg.start).t - station)
+            : 0;
+          dial(
+            id,
+            !leg ? "AT BEACON" : brake ? "STOP IN" : "BRAKE IN",
+            Math.min(1, remaining / 60),
+            remaining.toFixed(1) + " s",
+            !leg ? "#86f1dc" : remaining <= 3 ? "#ff907e" : "#d2b4ff",
+            "time",
+          );
+          break;
+        }
+      }
+    }
+  }
+  // Nose-relative bearing is unaffected by an independent exterior camera.
+  function targetDial(axes, offset, name, range) {
+    const canvas = el("targetDial");
+    const [x, y, z] = axes.map((a) => VectorFlight.dot(a, offset));
+    const angle = (Math.atan2(Math.hypot(x, y), z) * 360) / TAU;
+    const bearing = Math.atan2(x, y);
+    const at = range < 0.05;
+    const label =
+      name +
+      " · " +
+      range.toFixed(2) +
+      " ls · " +
+      (at ? "In range" : angle.toFixed(1) + "° off nose");
+    const key = label + " · " + bearing.toFixed(3) + " rad";
+    if (canvas.dataset.reading === key) return;
+    canvas.dataset.reading = key;
+    canvas.setAttribute("aria-label", label);
+    const c = canvas.getContext("2d");
+    c.setTransform(1, 0, 0, 1, 200, 200);
+    c.clearRect(-200, -200, 400, 400);
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    const color = at || angle < 0.5 ? "#8cffe2" : z < 0 ? "#ff907e" : "#ffd088";
+    for (let i = 0; i < 60; i++) {
+      const a = (TAU * i) / 60,
+        u = Math.sin(a),
+        v = -Math.cos(a),
+        r = i % 5 ? 178 : 162;
+      line(
+        c,
+        188 * u,
+        188 * v,
+        r * u,
+        r * v,
+        i % 5 ? "#496983" : "#a4c4dc",
+        i % 5 ? 2 : 4,
+      );
+    }
+    circle(c, 0, 0, 149, "#89dbff56");
+    if (!at && angle >= 0.5)
+      ship(
+        c,
+        168 * Math.sin(bearing),
+        -168 * Math.cos(bearing),
+        bearing,
+        26,
+        color,
+      );
+    c.fillStyle = color;
+    c.font = "bold 32px monospace";
+    c.fillText(name.toUpperCase(), 0, -78);
+    c.fillStyle = "#f4faff";
+    c.font = "bold 56px monospace";
+    c.fillText(range.toFixed(range < 10 ? 2 : 1) + " ls", 0, -15, 256);
+    c.fillStyle = color;
+    c.font = "bold 32px monospace";
+    c.fillText(at ? "IN RANGE" : angle.toFixed(1) + "°", 0, 44);
+    c.font = "bold 24px monospace";
+    c.fillText(at ? "TARGET" : z < 0 ? "BEHIND" : "OFF NOSE", 0, 88);
+  }
+  function elapsed(seconds) {
+    const ticks = Math.floor(seconds * 10);
+    const pair = (n) => String(n).padStart(2, "0");
+    const minutes = Math.floor(ticks / 600);
+    const s = pair(Math.floor(ticks / 10) % 60);
+    return minutes < 60
+      ? pair(minutes) + ":" + s + "." + (ticks % 10)
+      : Math.floor(minutes / 60) + ":" + pair(minutes % 60) + ":" + s;
+  }
+  function timeDial(proper, station) {
+    const canvas = el("timeDial");
+    const shipTime = elapsed(proper),
+      stationTime = elapsed(station);
+    const display = "Ship " + shipTime + " · Station " + stationTime;
+    if (canvas.dataset.reading === display) return;
+    canvas.dataset.reading = display;
+    canvas.setAttribute("aria-label", display);
+    const c = canvas.getContext("2d");
+    c.setTransform(1, 0, 0, 1, 200, 200);
+    c.clearRect(-200, -200, 400, 400);
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    for (let i = 0; i < 60; i++) {
+      const a = (i * TAU) / 60,
+        x = Math.sin(a),
+        y = -Math.cos(a);
+      const major = i % 5 === 0;
+      const r = major ? 139 : 146;
+      line(
+        c,
+        154 * x,
+        154 * y,
+        r * x,
+        r * y,
+        major ? "#c3dded" : "#557187",
+        major ? 4 : 2,
+      );
+    }
+    line(c, -92, 0, 92, 0, "#5d7d91aa", 2);
+    for (const [label, time, text, r, color, y] of [
+      ["SHIP", proper, shipTime, 187, "#86f1dc", -52],
+      ["STATION", station, stationTime, 169, "#ffc384", 52],
+    ]) {
+      const a = (TAU * (time % 60)) / 60 - Math.PI / 2;
+      circle(c, 0, 0, r, color + "38");
+      c.beginPath();
+      c.arc(0, 0, r, -Math.PI / 2, a);
+      c.strokeStyle = color;
+      c.lineWidth = 6;
+      c.stroke();
+      circle(c, r * Math.cos(a), r * Math.sin(a), 9, color, true);
+      c.font = "bold 27px monospace";
+      c.fillStyle = color;
+      c.fillText(label, 0, y - 23);
+      c.font = "bold 48px monospace";
+      c.fillStyle = "#f4faff";
+      c.fillText(text, 0, y + 19, 236);
+    }
+  }
+  function dial(id, label, value, display, color, scale = "unit") {
+    const canvas = el(id);
+    const style = current.faces[id] || current.style;
+    const key = [style, label, display, color].join(" ");
+    if (canvas.dataset.reading === key) return;
+    canvas.dataset.reading = key;
+    canvas.setAttribute("aria-label", label + " " + display);
+    const c = canvas.getContext("2d");
+    c.clearRect(0, 0, 400, 400);
+    c.save();
+    c.translate(200, 200);
+
+    const sweep = TAU * 0.74;
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    if (style !== "needle") {
+      const start = -Math.PI / 2 - sweep / 2;
+      const end = start + sweep * value;
+      const origin = scale === "signed" ? -Math.PI / 2 : start;
+      if (style === "arc") {
+        c.lineCap = "round";
+        for (const [a, b, tint, thickness] of [
+          [start, start + sweep, "#65849b56", 21],
+          [origin, end, color, 21],
+        ]) {
+          c.beginPath();
+          c.arc(0, 0, 166, a, b, b < a);
+          c.strokeStyle = tint;
+          c.lineWidth = thickness;
+          c.stroke();
+        }
+        circle(c, 166 * Math.cos(end), 166 * Math.sin(end), 8, "#fff", true);
+        for (let i = 0; i <= 20; i++) {
+          const a = start + (sweep * i) / 20,
+            x = Math.cos(a),
+            y = Math.sin(a);
+          line(
+            c,
+            x * 140,
+            y * 140,
+            x * (i % 5 ? 134 : 121),
+            y * (i % 5 ? 134 : 121),
+            "#95b1c4",
+            3,
+          );
+        }
+        c.fillStyle = color;
+        c.font = "bold 29px monospace";
+        c.fillText(label, 0, 116, 211);
+        c.fillStyle = "#f4faff";
+        c.font = "bold 61px monospace";
+        c.fillText(display, 0, 1, 252);
+      } else {
+        circle(c, 0, 0, 178, color + "66");
+        c.fillStyle = color;
+        c.font = "bold 30px monospace";
+        c.fillText(label, 0, -87, 228);
+        c.font = "bold 80px monospace";
+        c.fillText(display, 0, -5, 298);
+        for (let i = 0; i < 28; i++) {
+          const t = (i + 0.5) / 28;
+          c.fillStyle =
+            t >= Math.min(value, scale === "signed" ? 0.5 : 0) &&
+            t <= Math.max(value, scale === "signed" ? 0.5 : 0)
+              ? color
+              : "#3b5365";
+          c.fillRect(-125 + 9 * i, 68, 6, 23);
+        }
+        if (scale === "signed") line(c, 0, 62, 0, 97, "#ffffff", 3);
+      }
+      c.restore();
+      return;
+    }
+    c.font = "26px monospace";
+    for (let i = 0; i <= 50; i++) {
+      const a = sweep * (i / 50 - 0.5),
+        x = Math.sin(a),
+        y = -Math.cos(a),
+        r = i % 5 ? 166 : 152;
+      line(
+        c,
+        180 * x,
+        180 * y,
+        r * x,
+        r * y,
+        i / 50 <= value ? color : "#537083",
+        i % 5 ? 2 : 4,
+      );
+    }
+    const ticks = {
+      unit: [0.2, 0.4, 0.6, 0.8],
+      ratio: [0.25, 0.5, 1, 2, 4],
+      signed: [-0.8, -0.4, 0, 0.4, 0.8],
+      time: [10, 20, 30, 40, 50],
+    };
+    for (const n of ticks[scale]) {
+      const t =
+        scale === "ratio"
+          ? n / (1 + n)
+          : scale === "signed"
+            ? (1 + n) / 2
+            : scale === "time"
+              ? n / 60
+              : n;
+      const a = sweep * (t - 0.5);
+      c.fillStyle = "#d7e6f2";
+      c.fillText(String(n), 130 * Math.sin(a), -130 * Math.cos(a));
+    }
+    c.beginPath();
+    c.arc(
+      0,
+      0,
+      189,
+      -Math.PI / 2 - sweep / 2,
+      -Math.PI / 2 + sweep * (value - 0.5),
+    );
+    c.strokeStyle = color;
+    c.lineWidth = 6;
+    c.stroke();
+    c.save();
+    c.rotate((value - 0.5) * sweep);
+    line(c, 0, 22, 0, -106, color, 6);
+    circle(c, 0, 0, 13, color, true);
+    c.restore();
+    c.fillStyle = "#081725";
+    c.fillRect(-102, 35, 204, 45);
+    c.fillStyle = "#f4faff";
+    c.font = "bold 40px monospace";
+    c.fillText(display, 0, 58, 202);
+    c.font = "bold 26px monospace";
+    c.fillStyle = color;
+    c.fillText(label, 0, 128);
+    c.restore();
+  }
+  return { profile, apply, bind, draw };
+}

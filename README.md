@@ -162,6 +162,23 @@ The [preview index](https://tonyxtyan.github.io/previews/) lists [Vector](https:
 
 Press **I** to preview changes while the flight clock is frozen. The scene updates as you change cameras, distance, hull, layout or individual instruments. Choosing a ship or moving the distance slider in cockpit view opens the chase camera. Press I again or Esc to return to flight. Layout and hardware preferences are saved on this device. The former Vector, Relay and Atlas preview URLs redirect here.
 
+### Maps and custom dials
+
+Press **I → Map & instruments**. Choose **Tracking** for a first look at the 3D map and target dials. The gold pointer shows which way to turn in the ship frame. It turns coral for targets behind the ship. The readout shows range and the angle away from the nose. Closing speed is positive on approach. The timer assumes you follow the director and counts station seconds to the next planned brake, then to the end of that braking leg. Its scale tops out at 60 seconds. The number continues above 60.
+
+Check any of the ten instruments and drag the enabled rows into reading order or use the up and down buttons. Small portrait screens wrap long rows. Choose **Needle**, **Arc** or **Digital** as the default face for the six numeric gauges. Each gauge can override that choice. The dual clock, target, ball and map have dedicated faces. Each layout remembers the map, instruments, order, styles and overlays independently. Reset affects only the current layout.
+
+Press **K** to cycle projections, or use the menu on the expanded map. **M** works even with the minimap hidden.
+
+| Map | How to read it |
+|---|---|
+| Plan | The original north-up XY view. The sector shows the camera heading. |
+| Orbit | Drag to rotate a 3D orthographic view. Stems join beacons to the horizontal plane through the ship. The arrow button resets rotation. |
+| Elevation | Right is ahead along the horizontal heading. Up is station +Z. Lateral separation is hidden. Both this and Orbit show signed ΔZ in light-seconds. |
+| Star chart | The nose is in the center, 90° off axis is halfway to the rim, and the rim is aft. Tap a star to see its catalog name, distance in light-years and spectral type when available. The three local beacons remain the flight destinations. |
+
+Science opens the star chart by default. Its azimuthal equidistant projection uses the [Navigator catalog](STAR-DATA.md) through magnitude 5 on the expanded chart and 2.8 on the minimap. It treats stars as fixed directions with galactic longitude 0° on +Y, 90° on +X and the north galactic pole on +Z. The chart omits aberration, parallax and proper motion. The illustrated windshield is independent of the catalog. Contains information from the SIMBAD database, operated at CDS, Strasbourg, France, which is made available under the ODbL. Proper names from the IAU Catalog of Star Names.
+
 ### First rendezvous
 
 1. Press N or select a beacon on the map. T points the nose at it once. Turning does not change momentum. In the opening scene, aiming at Kestrel and coasting misses by about 31.6 light-seconds.
@@ -177,12 +194,13 @@ Press **I** to preview changes while the flight clock is frozen. The scene updat
 | B | Brake against station-frame velocity |
 | L | Cycle manual, heading hold, prograde, retrograde, target lock and director |
 | M / Shift+M / Esc | Open map, change map size, return to flight. Compact screens use full map only. |
+| K | Cycle Plan, Orbit, Elevation and Star chart |
 | V / wheel or + and − | Cycle cockpit, elevated chase and orbit cameras. Adjust exterior distance. |
 | X | Hide the HUD for a cinematic view. X, Esc or double-tapping the sky restores it. |
-| I | Set spacecraft and individual limits per hull. Configure the Flight, Science and Minimal layouts. |
+| I | Set spacecraft and individual limits per hull. Customize Flight, Tracking, Science and Minimal layouts. |
 | P / R / ] / H | Pause, restart, change time scale, show guide |
 
-On the XY chart the solid lilac line is the flight plan. The dashed cyan line projects the current coast. The blue ring marks closest approach and the red ring marks where immediate braking would end. The amber dot marks the planned braking point. Close markers may coincide at system scale. The forward sector shows the viewing direction. Distances and guidance use all three spatial dimensions.
+On the three distance maps the solid lilac line is the flight plan. The dashed cyan line projects the current coast. The blue ring marks closest approach and the red ring marks where immediate braking would end. The amber dot marks the planned braking point. Close markers may coincide at system scale. Distances and guidance use all three spatial dimensions.
 
 ### Steering and maneuvering jets
 

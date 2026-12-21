@@ -156,40 +156,7 @@
           </button>
         </div>
         <div id="notice" role="status"></div>
-        <div id="panel">
-          <canvas
-            id="timeDial"
-            width="400"
-            height="400"
-            aria-label="Elapsed ship and station time"
-          ></canvas>
-          <canvas
-            id="accelDial"
-            width="400"
-            height="400"
-            aria-label="Proper acceleration"
-          ></canvas>
-          <canvas
-            id="signalDial"
-            width="400"
-            height="400"
-            aria-label="Received beacon frequency ratio"
-          ></canvas>
-          <div id="dials">
-            <canvas
-              id="velocityDial"
-              aria-label="Speed in units of c"
-              width="400"
-              height="400"
-            ></canvas
-            ><canvas
-              id="clockDial"
-              aria-label="Ship clock rate relative to station"
-              width="400"
-              height="400"
-            ></canvas>
-          </div>
-        </div>
+        <div id="panel" aria-label="Flight instruments"></div>
         <div id="plot">
           <button
             id="openMap"
@@ -201,7 +168,24 @@
             <svg><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6m0 6 7-7" /></svg>
           </button>
           <div id="mapBar">
-            <div>Navigation<small>NORTH UP · XY</small></div>
+            <div>Navigation<small id="mapHint"></small></div>
+            <select
+              id="projection"
+              aria-label="Map style"
+              title="Cycle map (K)"
+            >
+              <option value="plan">Plan · XY</option>
+              <option value="orbit">Orbit · 3D</option>
+              <option value="side">Elevation</option>
+              <option value="sky">Star chart</option>
+            </select>
+            <button
+              id="recenter"
+              title="Reset 3D rotation"
+              aria-label="Reset 3D rotation"
+            >
+              ↺
+            </button>
             <button id="mapSize" title="Change map size (Shift+M)">
               Full map
             </button>
@@ -217,6 +201,15 @@
             id="chart"
             aria-label="Station frame chart, north up"
           ></canvas>
+          <div id="starInfo">
+            <output id="starPick"></output>
+            <a
+              href="../cockpit-assets/STAR-DATA.md"
+              target="_blank"
+              rel="noopener"
+              >SIMBAD · CDS, Strasbourg · ODbL / IAU</a
+            >
+          </div>
           <div id="mapKey">
             <span>Flight plan</span><span>Coast</span><span>Stop now</span>
           </div>
@@ -251,6 +244,7 @@
       <template data-content="settings">
         <h1 id="opt-title">Flight display</h1>
         <p id="previewHint">Live preview · Flight time is frozen</p>
+        <button id="editPanel">Map &amp; instruments ↓</button>
         <div class="option">
           <label for="view">Camera · V</label>
           <select id="view">
@@ -317,10 +311,29 @@
           <label for="preset">HUD layout</label>
           <select id="preset">
             <option value="Flight">Flight</option>
+            <option value="Tracking">Tracking</option>
             <option value="Science">Science</option>
             <option value="Minimal">Minimal</option>
           </select>
         </div>
+        <div class="option">
+          <label for="mapStyle">Map style · K</label>
+          <select id="mapStyle"></select>
+        </div>
+        <div class="option">
+          <label for="dialStyle">Dial style</label>
+          <select id="dialStyle">
+            <option value="needle">Needle</option>
+            <option value="arc">Arc</option>
+            <option value="digital">Digital</option>
+          </select>
+        </div>
+        <p>
+          Drag a dial or use the arrows to change its position. Choose a
+          different face for individual gauges.
+        </p>
+        <div id="dialRows"></div>
+        <h2>Flight overlays</h2>
         <div id="switches"></div>
         <p>Each layout saves your changes on this device.</p>
         <button id="defaults">Reset this layout</button>
@@ -382,10 +395,33 @@
         </p>
         <p>
           N selects a beacon. T points the nose at it once. The diamond marks
-          the target, the green circle your direction of travel. The map shows
-          the horizontal plane. The amber dot marks the planned start of
-          braking. Red shows the endpoint of braking immediately. The blue ring
-          marks closest approach while coasting. Distances are in light-seconds.
+          the target, the green circle your direction of travel. On distance
+          maps, the amber dot marks the planned start of braking. Red shows the
+          endpoint of braking immediately. The blue ring marks closest approach
+          while coasting. Distances are in light-seconds.
+        </p>
+        <p>
+          <b>Maps</b> · K cycles views. Plan looks down on XY. Drag Orbit to
+          rotate the grid. Dashed stems measure height above or below the ship’s
+          plane. Elevation shows height against distance along the horizontal
+          heading. The star chart looks down the nose. Its middle ring is 90°
+          off axis and the rim is directly behind. Tap a star to inspect its
+          catalog data.
+        </p>
+        <p>
+          The star chart shows catalog directions, with galactic longitude 0°
+          along +Y and 90° along +X. The windshield sky is illustrative.
+          Contains information from the SIMBAD database, operated at CDS,
+          Strasbourg, France, which is made available under the ODbL. Star names
+          from the IAU.
+        </p>
+        <p>
+          <b>Tracking</b> · Select Tracking in I. The target dial points in the
+          direction to turn, with the angle from the nose and the range.
+          Positive closing speed means approaching. Brake in counts station
+          seconds to the first planned braking leg, assuming you follow the
+          director. During braking it shows the planned time to stop. The gauge
+          fills at 60 seconds. The number always shows the full countdown.
         </p>
         <p>
           <b>Instruments</b> · Press I to preview changes while flight time is
@@ -421,6 +457,8 @@
     <script src="../cockpit-assets/three-r128.min.js"></script>
     <script src="../cockpit-assets/sky.js?v={{version}}"></script>
     <script src="../cockpit-assets/spacecraft.js?v={{version}}"></script>
+    <script src="../cockpit-assets/charts.js?v={{version}}"></script>
+    <script src="../cockpit-assets/instruments.js?v={{version}}"></script>
     <script src="../cockpit-assets/preview.js?v={{version}}"></script>
   </body>
 </html>

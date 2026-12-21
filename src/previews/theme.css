@@ -209,7 +209,7 @@ footer {
   --base: 94px;
   --space: min(1.5vw, 24px);
 }
-.vector:not(.hide-physics) {
+.vector.dense {
   --dial: min(11.9vw, 18.5vh, 194px);
 }
 #panel {
@@ -222,35 +222,14 @@ footer {
   justify-content: center;
   gap: var(--space);
 }
-.vector #dials {
-  display: contents;
+#panel {
+  --face: min(var(--dial), calc(97vw / var(--count) - var(--space)));
 }
-#timeDial {
-  order: 1;
-}
-#accelDial {
-  order: 2;
-}
-#velocityDial {
-  order: 3;
-}
-#compass {
-  order: 4;
-}
-#clockDial {
-  order: 5;
-}
-#signalDial {
-  order: 6;
-}
-#plot {
-  order: 7;
-}
-#panel
-  :is(#timeDial, #accelDial, #velocityDial, #clockDial, #signalDial, #ball),
+#panel > canvas,
+#panel #ball,
 .vector[data-map="mini"] #panel #plot {
-  width: var(--dial);
-  height: var(--dial);
+  width: var(--face);
+  height: var(--face);
   border-radius: 50%;
   background: radial-gradient(circle at 45% 35%, #11283ee8, #06121af7 80%);
   box-shadow:
@@ -280,10 +259,6 @@ footer {
 .vector #status {
   white-space: nowrap;
 }
-.vector.hide-physics :is(#accelDial, #signalDial),
-.vector.hide-readings #timeDial {
-  display: none;
-}
 .deck.vector #plot {
   display: flex;
   flex-direction: column;
@@ -301,8 +276,8 @@ footer {
   justify-content: center;
   align-items: flex-end;
   gap: 3px;
-  padding: 0 0 calc(var(--dial) * 0.105);
-  font: 600 clamp(9px, calc(var(--dial) * 0.065), 13px) var(--mono);
+  padding: 0 0 calc(var(--face) * 0.105);
+  font: 600 clamp(9px, calc(var(--face) * 0.065), 13px) var(--mono);
   letter-spacing: 1px;
   color: var(--mint);
   border-radius: inherit;
@@ -378,10 +353,11 @@ footer {
 }
 .vector[data-map="split"] #panel {
   right: 50vw;
+  --face: min(var(--dial), calc(49vw / var(--count) - var(--space)));
   --dial: min(10.4vw, 18vh, 184px);
   --space: 1vw;
 }
-.vector[data-map="split"]:not(.hide-physics) #panel {
+.vector[data-map="split"].dense #panel {
   --dial: min(7.2vw, 18vh, 156px);
 }
 .vector[data-map="split"] .shortcuts button {
@@ -453,7 +429,7 @@ footer {
     --dial: min(16vw, 23vh);
     --base: 58px;
   }
-  .deck.vector:not(.hide-physics) {
+  .deck.vector.dense {
     --dial: min(12vw, 23vh);
   }
   .vector #plot #route button {
@@ -479,7 +455,7 @@ footer {
 .vector #reticle {
   display: none;
 }
-.vector[data-camera="cockpit"]:not(.hide-markers) #reticle {
+.vector[data-camera="cockpit"]:not(.hide-markers, [data-map="full"]) #reticle {
   display: grid;
 }
 #flightControls {
@@ -600,7 +576,9 @@ footer {
 #mapKey {
   display: none;
 }
-.vector:not([data-map="mini"]):not(.hide-trajectory) #mapKey {
+.vector:not([data-map="mini"]):not(.hide-trajectory)
+  #plot:not([data-style="sky"])
+  #mapKey {
   display: flex;
   gap: 15px;
   justify-content: center;
@@ -620,8 +598,6 @@ footer {
 .vector.hide-director #director,
 .vector.hide-targetReadings #targetReadings,
 .vector.hide-relativity #relativity,
-.vector.hide-dials #dials,
-.deck.vector.hide-compass #compass,
 .deck.vector.hide-plot[data-map="mini"] #plot {
   display: none;
 }
@@ -927,38 +903,16 @@ footer {
     flex-wrap: wrap;
     row-gap: var(--row-gap);
   }
-  #panel::after {
+  .vector #panel {
+    --face: min(var(--dial), calc(99vw / var(--cols) - var(--space)));
+  }
+  .twoRows #panel::after {
     content: "";
-    order: 6;
+    order: var(--break);
     width: 100%;
     height: 0;
   }
-  #panel :is(#velocityDial, #compass, #clockDial) {
-    order: 2;
-  }
-  #panel #compass {
-    order: 3;
-  }
-  #panel #clockDial {
-    order: 4;
-  }
-  #panel #timeDial {
-    order: 7;
-  }
-  #panel #accelDial {
-    order: 8;
-  }
-  #panel #signalDial {
-    order: 9;
-  }
-  #panel #plot {
-    order: 10;
-  }
-  .vector:not(.hide-physics) #panel :is(#signalDial, #accelDial, #timeDial),
-  .vector:not(.hide-physics)[data-map="mini"] #panel #plot {
-    --dial: min(22vw, 12.5vh, 115px);
-  }
-  .vector #flightControls {
+  .vector.twoRows #flightControls {
     bottom: calc(var(--base) + 2 * var(--dial) + var(--row-gap) * 2 + 10px);
   }
   .vector #readings #extra {
@@ -976,5 +930,132 @@ footer {
 @media (max-width: 510px) and (max-height: 560px) {
   .vector #shipName {
     display: none;
+  }
+}
+
+#projection,
+#editPanel {
+  color: var(--mint);
+  border: 1px solid #8cf1d83d;
+  border-radius: 8px;
+  background: #0c2430;
+  font: 500 13px system-ui;
+  padding: 8px;
+  cursor: pointer;
+}
+#editPanel {
+  margin-bottom: 8px;
+}
+#plot:not([data-style="orbit"]) #recenter,
+#starInfo {
+  display: none;
+}
+#plot[data-style="orbit"] #chart {
+  touch-action: none;
+  cursor: grab;
+}
+#plot[data-style="orbit"] #chart:active {
+  cursor: grabbing;
+}
+#mapBar #recenter {
+  font: 20px/1 system-ui;
+  padding: 7px;
+}
+.vector:not([data-map="mini"]) #plot[data-style="sky"] #starInfo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 5px 12px;
+  font: 12px var(--mono);
+  margin-bottom: 10px;
+  color: var(--mint);
+}
+#starInfo a {
+  color: #a8c4d5;
+  font: 11px system-ui;
+}
+#options h2 {
+  font: 600 15px system-ui;
+  color: #b7d8ea;
+  margin: 20px 0 12px;
+}
+#options #preset {
+  scroll-margin-top: 30px;
+}
+.dialRow {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  padding: 5px 0;
+  background: #0b1827;
+}
+.dialRow[draggable="true"] {
+  cursor: grab;
+}
+.dialRow.drop {
+  box-shadow: inset 0 0 0 1px var(--mint);
+}
+.dialRow label {
+  flex: 1;
+  font: 13px system-ui;
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+  color: #e2f2ff;
+}
+.dialRow:not([draggable="true"]) label {
+  color: #9cafc4;
+}
+#options .dialRow select {
+  font: 12px system-ui;
+  padding: 6px 3px;
+}
+#options .dialRow button {
+  background: #162d40;
+  font: 16px system-ui;
+  padding: 4px;
+  width: 31px;
+  color: var(--mint);
+}
+#options .dialRow button:disabled {
+  opacity: 0.3;
+}
+#options .dialRow input {
+  margin: 2px;
+}
+@media (max-width: 1050px) {
+  .vector #mapBar {
+    gap: 6px;
+  }
+  .vector #mapBar div {
+    font-size: 16px;
+  }
+  .vector #mapBar small {
+    letter-spacing: 0;
+    font-size: 9px;
+  }
+}
+@media (max-width: 540px), (min-width: 811px) and (max-width: 1000px) {
+  .vector #mapBar div {
+    font-size: 14px;
+  }
+  .vector #mapBar button {
+    padding: 7px;
+  }
+  #projection {
+    font-size: 12px;
+    padding: 6px 3px;
+  }
+  .vector #mapBar small {
+    max-width: 112px;
+  }
+}
+@media (max-width: 360px), (min-width: 721px) and (max-width: 760px) {
+  #options .dialRow label {
+    font-size: 11px;
+  }
+  #options .dialRow button {
+    width: 26px;
   }
 }

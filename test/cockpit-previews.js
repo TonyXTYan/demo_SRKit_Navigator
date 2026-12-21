@@ -26,6 +26,7 @@ const server = http.createServer((req, res) => {
     "Content-Type",
     {
       ".js": "application/javascript",
+      ".json": "application/json",
       ".html": "text/html",
       ".webp": "image/webp",
     }[path.extname(file)],
@@ -395,6 +396,97 @@ async function test() {
     assert.equal(migrated.pioneer.roll, 120);
     assert.equal(migrated.argosy.right, 200);
     assert.equal(migrated.argosy.pitch, 90);
+    // Change maps and instruments on a paused flight. The chart and the
+    // tracker follow the same selected beacon across all four projections.
+    await key("r");
+    await key("p");
+    await key("i");
+    await page.locator("#editPanel").click();
+    await page.locator("#preset").selectOption("Tracking");
+    await page.locator('#targetDial[aria-label*="Kestrel"]').waitFor();
+    assert.equal(await page.locator("#mapStyle").inputValue(), "orbit");
+    await page.locator('#brakeDial[aria-label*="BRAKE IN"]').waitFor();
+    await page.locator('#closingDial[aria-label*="CLOSING +"]').waitFor();
+    const xOf = async (id) => (await page.locator("#" + id).boundingBox()).x;
+    assert.ok((await xOf("targetDial")) > (await xOf("compass")));
+    await page.getByRole("button", { name: "Move Target earlier" }).click();
+    assert.ok((await xOf("targetDial")) < (await xOf("compass")));
+    const dual = page.locator(".dialRow:has(#show-timeDial)");
+    const speedRow = page.locator(".dialRow:has(#show-velocityDial)");
+    await dual.dragTo(speedRow);
+    assert.ok((await xOf("velocityDial")) < (await xOf("timeDial")));
+    await page.locator("#dialStyle").selectOption("digital");
+    await page.locator("#face-velocityDial").selectOption("needle");
+    await page.locator('#velocityDial[data-reading^="needle"]').waitFor();
+    await page.locator('#closingDial[data-reading^="digital"]').waitFor();
+    for (const id of ["signalDial", "accelDial", "clockDial"])
+      await page.locator("#show-" + id).check();
+    await key("i");
+    await checkLayout();
+    await page.reload();
+    await page.locator('#closingDial[data-reading^="digital"]').waitFor();
+    assert.ok((await xOf("targetDial")) < (await xOf("compass")));
+    assert.equal(
+      await page.locator("#face-velocityDial").inputValue(),
+      "needle",
+    );
+    await key("p");
+    await key("m");
+    await mode("split");
+    const chart = page.locator("#chart");
+    const firstMap = await chart.screenshot();
+    const box = await chart.boundingBox();
+    await page.mouse.move(box.x + 100, box.y + 90);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 240, box.y + 160);
+    await page.mouse.up();
+    assert.ok(!firstMap.equals(await chart.screenshot()));
+    await page.locator("#recenter").click();
+    assert.ok(firstMap.equals(await chart.screenshot()));
+    await key("k");
+    assert.equal(await page.locator("#projection").inputValue(), "side");
+    await page.locator("#route button").last().click();
+    await page.locator('#targetDial[aria-label*="Meridian"]').waitFor();
+    await page.locator('#closingDial[aria-label*="CLOSING -"]').waitFor();
+    await page.locator("#projection").selectOption("sky");
+    await page.locator("#starPick").filter({ hasText: "Tap a star" }).waitFor();
+    // Inspect Arcturus using its catalog longitude and latitude at zero bank.
+    const star = JSON.parse(
+      fs.readFileSync(path.join(root, "src/stars.json")),
+    ).stars.find((row) => row[6] === "Arcturus");
+    const [l, b] = star.slice(0, 2).map((deg) => (deg * Math.PI) / 180);
+    const right = Math.sin(l) * Math.cos(b),
+      up = Math.sin(b);
+    const field = await chart.boundingBox();
+    const radius =
+      ((Math.min(field.width, field.height) / 2 - 22) *
+        Math.acos(Math.cos(l) * Math.cos(b))) /
+      Math.PI;
+    await chart.click({
+      position: {
+        x: field.width / 2 + (radius * right) / Math.hypot(right, up),
+        y: field.height / 2 - (radius * up) / Math.hypot(right, up),
+      },
+    });
+    await page.locator("#starPick").filter({ hasText: "Arcturus" }).waitFor();
+    assert.equal(await page.locator("#target").textContent(), "Meridian");
+    await key("Escape");
+    await key("i");
+    await page.locator("#defaults").click();
+    assert.equal(await page.locator("#mapStyle").inputValue(), "orbit");
+    assert.equal(await page.locator("#dialStyle").inputValue(), "arc");
+    assert.equal(await page.locator("#signalDial").isVisible(), false);
+    await page.locator("#preset").selectOption("Minimal");
+    await page.locator("#ball").waitFor({ state: "hidden" });
+    assert.equal(await page.locator("#plot").isVisible(), false);
+    await key("i");
+    await key("m");
+    await mode("split");
+    await key("m");
+    await key("i");
+    await page.locator("#preset").selectOption("Science");
+    assert.equal(await page.locator("#show-tapes").isChecked(), false);
+    await key("i");
     // Step real animation callbacks in station-time increments without waiting
     // three minutes or assuming an exact rendering cadence in CI.
     await page.addInitScript(() => {
@@ -547,7 +639,7 @@ async function test() {
     assert.equal(await value("speed"), 0);
     assert.deepEqual(errors, []);
     console.log(
-      "Cockpit previews passed on 5 viewport sizes, including legacy links, time dilation, throttle, brake and beacons.",
+      "Cockpit previews passed on 5 viewport sizes, including maps, star picking, custom dials, time dilation, throttle, brake and beacons.",
     );
   } finally {
     await browser.close();
