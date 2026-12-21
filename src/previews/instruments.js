@@ -6,6 +6,8 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
   const names = {
     timeDial: "Dual clock",
     accelDial: "Acceleration",
+    fuelDial: "Fuel",
+    thrustDial: "Thrust",
     velocityDial: "Speed",
     compass: "Attitude ball",
     clockDial: "Clock rate",
@@ -25,7 +27,15 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     plot: "plot",
   };
   const stock = {
-    Flight: ["timeDial", "velocityDial", "compass", "clockDial", "plot"],
+    Flight: [
+      "timeDial",
+      "fuelDial",
+      "velocityDial",
+      "compass",
+      "clockDial",
+      "thrustDial",
+      "plot",
+    ],
     Science: Object.keys(legacy),
     Tracking: [
       "timeDial",
@@ -41,6 +51,8 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
   const gauges = [
     "velocityDial",
     "accelDial",
+    "fuelDial",
+    "thrustDial",
     "clockDial",
     "signalDial",
     "closingDial",
@@ -60,12 +72,24 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
               : stock[name].includes(k),
           )
         : [...stock[name]];
+    // Upgrade the old stock Flight row without rearranging a custom panel.
+    if (
+      name === "Flight" &&
+      !old?.speedScale &&
+      instruments.join() === "timeDial,velocityDial,compass,clockDial,plot"
+    )
+      instruments.splice(0, instruments.length, ...stock.Flight);
     const faces = {};
     for (const id of gauges)
       if (styles.includes(old?.faces?.[id])) faces[id] = old.faces[id];
     return {
       instruments,
       faces,
+      reference: ["launch", "saved"].includes(old?.reference)
+        ? old.reference
+        : "station",
+      speedScale: old?.speedScale === "linear" ? "linear" : "rapid",
+      clockScale: old?.clockScale === "linear" ? "linear" : "log",
       map: ["plan", "orbit", "side", "sky"].includes(old?.map) ? old.map : map,
       style: styles.includes(old?.style)
         ? old.style
@@ -91,6 +115,11 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     };
     el("editPanel").onclick = () =>
       el("preset").scrollIntoView({ block: "start" });
+    for (const key of ["reference", "speedScale", "clockScale"])
+      el(key).onchange = () => {
+        prefs()[key] = el(key).value;
+        refresh();
+      };
     el("dialStyle").onchange = () => {
       prefs().style = el("dialStyle").value;
       refresh();
@@ -183,6 +212,8 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     deck.classList.toggle("twoRows", order.length > 3);
     deck.classList.toggle("dense", order.length > 5);
     deck.classList.toggle("hide-plot", !order.includes("plot"));
+    for (const key of ["reference", "speedScale", "clockScale"])
+      el(key).value = profile[key];
     el("dialStyle").value = style;
     const ids = [
       ...order,
@@ -213,6 +244,11 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
   }
   function draw({
     speed,
+    readout,
+    speedText,
+    frameName,
+    rapidity,
+    maxThrust,
     gamma,
     proper,
     station,
@@ -230,15 +266,52 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
           timeDial(proper, station);
           break;
         case "velocityDial":
-          dial(id, "SPEED", speed, speed.toFixed(3) + " c", "#86f1dc");
+          dial(
+            id,
+            "SPEED",
+            current.speedScale === "rapid" ? Math.tanh(rapidity / 2) : speed,
+            readout + " c",
+            "#86f1dc",
+            current.speedScale === "rapid" ? "rapid" : "unit",
+            frameName.toUpperCase(),
+          );
           break;
         case "clockDial":
           dial(
             id,
             "CLOCK RATE",
-            1 / gamma,
+            current.clockScale === "log" ? logRate(1 / gamma) : 1 / gamma,
             (1 / gamma).toFixed(3) + " ×",
             "#ffc384",
+            current.clockScale === "log" ? "log" : "unit",
+            frameName.toUpperCase(),
+          );
+          break;
+        case "fuelDial":
+          dial(
+            id,
+            "FUEL",
+            obs.fuel,
+            (100 * obs.fuel).toFixed(1) + "%",
+            !obs.stopPoint || !obs.fuel
+              ? "#ff8879"
+              : obs.fuel < 0.15
+                ? "#ffd289"
+                : "#86f1dc",
+            "percent",
+            obs.fuelTonnes.toFixed(2) + " t",
+            Math.min(1, obs.stopFuel),
+          );
+          break;
+        case "thrustDial":
+          dial(
+            id,
+            "THRUST",
+            maxThrust ? obs.thrust / maxThrust : 0,
+            VectorFlight.teranewtons(obs.thrust).toFixed(2) + " TN",
+            "#91ccff",
+            "percent",
+            "MAX " + VectorFlight.teranewtons(maxThrust).toFixed(2),
           );
           break;
         case "accelDial":
@@ -270,13 +343,17 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
             id,
             "CLOSING",
             (v + 1) / 2,
-            (v > 0 ? "+" : "") + v.toFixed(3) + " c",
+            (v > 0 ? "+" : "") + speedText(v) + " c",
             v >= 0 ? "#89dcff" : "#ff9179",
             "signed",
           );
           break;
         }
         case "brakeDial": {
+          if (!route.length && !obs.arrived) {
+            dial(id, "NO PLAN", 0, "FUEL", "#ff8879", "time");
+            break;
+          }
           const leg = route.find((l) => l.kind === "Brake");
           const brake = leg && leg === route[0];
           const remaining = leg
@@ -414,13 +491,32 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
       c.fillText(text, 0, y + 19, 236);
     }
   }
-  function dial(id, label, value, display, color, scale = "unit") {
+  const logRate = (x) => Math.log1p(99 * x) / Math.log(100);
+  function dial(
+    id,
+    label,
+    value,
+    display,
+    color,
+    scale = "unit",
+    detail = "",
+    mark = 0,
+  ) {
     const canvas = el(id);
     const style = current.faces[id] || current.style;
-    const key = [style, label, display, color].join(" ");
+    const key = [
+      style,
+      label,
+      display,
+      detail,
+      color,
+      scale,
+      value.toFixed(4),
+      mark.toFixed(4),
+    ].join(" ");
     if (canvas.dataset.reading === key) return;
     canvas.dataset.reading = key;
-    canvas.setAttribute("aria-label", label + " " + display);
+    canvas.setAttribute("aria-label", label + " " + display + " " + detail);
     const c = canvas.getContext("2d");
     c.clearRect(0, 0, 400, 400);
     c.save();
@@ -429,6 +525,24 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     const sweep = TAU * 0.74;
     c.textAlign = "center";
     c.textBaseline = "middle";
+    if (detail) {
+      c.font = "bold 26px monospace";
+      c.fillStyle = "#bbe1f6";
+      c.fillText(
+        detail,
+        0,
+        style === "needle" ? 98 : style === "arc" ? 54 : 119,
+        200,
+      );
+    }
+    if (mark > 0) {
+      const a = (mark - 0.5) * sweep;
+      const x = Math.sin(a),
+        y = -Math.cos(a);
+      if (style === "digital")
+        line(c, 250 * (mark - 0.5), 52, 250 * (mark - 0.5), 65, "#ffb447", 6);
+      else line(c, 144 * x, 144 * y, 197 * x, 197 * y, "#ffb447", 9);
+    }
     if (style !== "needle") {
       const start = -Math.PI / 2 - sweep / 2;
       const end = start + sweep * value;
@@ -505,22 +619,45 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     }
     const ticks = {
       unit: [0.2, 0.4, 0.6, 0.8],
+      rapid: [0.3, 0.6, 0.8, 0.95, 0.99],
+      log: [0.01, 0.03, 0.1, 0.3, 0.6],
+      percent: [20, 40, 60, 80],
       ratio: [0.25, 0.5, 1, 2, 4],
       signed: [-0.8, -0.4, 0, 0.4, 0.8],
       time: [10, 20, 30, 40, 50],
     };
     for (const n of ticks[scale]) {
       const t =
-        scale === "ratio"
-          ? n / (1 + n)
-          : scale === "signed"
-            ? (1 + n) / 2
-            : scale === "time"
-              ? n / 60
-              : n;
+        scale === "rapid"
+          ? Math.tanh(Math.atanh(n) / 2)
+          : scale === "log"
+            ? logRate(n)
+            : scale === "percent"
+              ? n / 100
+              : scale === "ratio"
+                ? n / (1 + n)
+                : scale === "signed"
+                  ? (1 + n) / 2
+                  : scale === "time"
+                    ? n / 60
+                    : n;
       const a = sweep * (t - 0.5);
+      line(
+        c,
+        151 * Math.sin(a),
+        -151 * Math.cos(a),
+        180 * Math.sin(a),
+        -180 * Math.cos(a),
+        t <= value ? color : "#9eb6cc",
+        4,
+      );
       c.fillStyle = "#d7e6f2";
-      c.fillText(String(n), 130 * Math.sin(a), -130 * Math.cos(a));
+      c.fillText(
+        String(n).replace(/^0\./, "."),
+        128 * Math.sin(a),
+        -128 * Math.cos(a),
+        54,
+      );
     }
     c.beginPath();
     c.arc(
@@ -536,6 +673,7 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     c.save();
     c.rotate((value - 0.5) * sweep);
     line(c, 0, 22, 0, -106, color, 6);
+    circle(c, 0, -157, 7, color, true);
     circle(c, 0, 0, 13, color, true);
     c.restore();
     c.fillStyle = "#081725";
@@ -545,7 +683,7 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     c.fillText(display, 0, 58, 202);
     c.font = "bold 26px monospace";
     c.fillStyle = color;
-    c.fillText(label, 0, 128);
+    c.fillText(label, 0, detail ? 137 : 128);
     c.restore();
   }
   return { profile, apply, bind, draw };

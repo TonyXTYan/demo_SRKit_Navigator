@@ -158,7 +158,7 @@ Most rows record what was checked while the page was a mockup in the game's repo
 
 ## Vector cockpit
 
-The [preview index](https://tonyxtyan.github.io/previews/) lists [Vector](https://tonyxtyan.github.io/demo_SRKit_Navigator/cockpit/) as the single cockpit. In **Flight**, speed and clock rate flank the attitude ball. The outer dials show elapsed ship and station time on the left and a north-up minimap on the right. The two clock arcs sweep once per minute on their own clocks. Click the map to expand it. **Science** adds proper acceleration and the selected beacon’s Doppler factor. Both needles use a compressed scale with 1 at the top. Blue means faster received ticks and red means slower ticks.
+The [preview index](https://tonyxtyan.github.io/previews/) lists [Vector](https://tonyxtyan.github.io/demo_SRKit_Navigator/cockpit/) as the single cockpit. In **Flight**, speed and clock rate flank the attitude ball. Fuel and thrust sit beside them. The outer dials show elapsed ship and station time on the left and a north-up minimap on the right. The two clock arcs sweep once per minute on their own clocks. Click the map to expand it. **Science** adds proper acceleration and the selected beacon’s Doppler factor. Both needles use a compressed scale with 1 at the top. Blue means faster received ticks and red means slower ticks.
 
 Press **I** to preview changes while the flight clock is frozen. The scene updates as you change cameras, distance, hull, layout or individual instruments. Choosing a ship or moving the distance slider in cockpit view opens the chase camera. Press I again or Esc to return to flight. Layout and hardware preferences are saved on this device. The former Vector, Relay and Atlas preview URLs redirect here.
 
@@ -166,7 +166,11 @@ Press **I** to preview changes while the flight clock is frozen. The scene updat
 
 Press **I → Map & instruments**. Choose **Tracking** for a first look at the 3D map and target dials. The gold pointer shows which way to turn in the ship frame. It turns coral for targets behind the ship. The readout shows range and the angle away from the nose. Closing speed is positive on approach. The timer assumes you follow the director and counts station seconds to the next planned brake, then to the end of that braking leg. Its scale tops out at 60 seconds. The number continues above 60.
 
-Check any of the ten instruments and drag the enabled rows into reading order or use the up and down buttons. Small portrait screens wrap long rows. Choose **Needle**, **Arc** or **Digital** as the default face for the six numeric gauges. Each gauge can override that choice. The dual clock, target, ball and map have dedicated faces. Each layout remembers the map, instruments, order, styles and overlays independently. Reset affects only the current layout.
+Check any of the twelve instruments and drag the enabled rows into reading order or use the up and down buttons. Small portrait screens wrap long rows. Choose **Needle**, **Arc** or **Digital** as the default face for the eight numeric gauges. Each gauge can override that choice. The dual clock, target, ball and map have dedicated faces. Each layout remembers the map, instruments, order, styles and overlays independently. Reset affects only the current layout.
+
+**Speed & clock frame** changes the speed dial, speed tape, γ and clock rate. Choose Station (all beacons are stationary), Launch (the initial velocity), or **Capture current velocity** to create a coasting reference. Capture sets the relative speed to zero and the rate to 1× at that instant. The reference persists across restarts until replaced. The selected frame is saved per layout. The calculator boosts the ship four-velocity into that frame. At relative speed β the clock rate is √(1 − β²). The two elapsed clocks, beacon readings, map, direction markers, braking and flight plan keep their station-frame conventions.
+
+The default speed sweep is tanh(atanh(β)/2), which spreads out the region near c. For a clock rate x the default sweep is log(1 + 99x) / log(100), giving slow clocks more space. The numbers still show speed in c and the clock ratio. Choose **Linear** independently for either dial.
 
 Press **K** to cycle projections, or use the menu on the expanded map. **M** works even with the minimap hidden.
 
@@ -215,15 +219,25 @@ Each hull has its own demo tuning. Turn rates are degrees per ship second. Thrus
 | Halo · explorer | 60 / 60 / 30 | 100 / 100 | 75 / 75 | 75 / 75 |
 | Vector · spaceplane | 120 / 60 / 180 | 150 / 75 | 75 / 75 | 125 / 100 |
 
-Switching hulls preserves position, momentum, attitude and clocks. Jet plumes indicate translation and rotation commands. The ratings are gameplay choices. The controller omits rotational inertia, propellant consumption and individual jet dynamics.
+Switching hulls preserves position, velocity, attitude, clocks and fuel. Jet plumes indicate translation and rotation commands. The ratings are gameplay choices. The controller omits rotational inertia, fuel cost for turning and individual jet dynamics.
 
 In **I → Individual limits**, set each turn rate from 30 to 180°/s and each thrust limit from 50 to 200%. At γ = 2 and 1× playback, a 90° turn at 90°/s takes two station seconds. T, attitude holds and Auto use the same limits. The main rate selector sets all three rotation axes together. Restore defaults resets just the selected ship. On first load, the previous all-90°/s, all-100% profile is treated as stock. Other saved profiles retain their custom tuning.
 
-The axes share one normalized budget for rotation and another for manual thrust. A diagonal input divides power between axes. Guided thrust uses the lowest directional limit so a scheduled burn stays feasible through any turn. B brakes against velocity at twice that rating. The planner updates the route and stop markers after a hardware change.
+The axes share one normalized budget for rotation and another for manual thrust. A diagonal input divides power between axes. Guided thrust uses the lowest directional limit so a scheduled burn stays feasible through any turn. B brakes against station velocity at that same conservative rating. **I → Max thrust** scales every direction from 10% to 100%, including Auto, Director and B. The planner updates the route and stop markers after a hardware or thrust change.
+
+### Fuel and stopping
+
+Every hull starts at 50 tonnes with 49 tonnes of fuel. These demo masses make the change in proper acceleration easy to see. The Flight fuel dial shows the percentage and tonnes left. The amber tick shows the minimum fuel level for a stop at the current speed. Below it, the dial turns red, the stop marker disappears and Auto cannot promise a rendezvous. A partial braking burn can still slow the ship until the tank runs dry. Coasting uses no fuel. R restarts with a full tank.
+
+The thrust dial shows actual force in teranewtons (TN) and the current maximum for the command. At idle it shows the forward limit. At full power Pioneer can apply 10.12 TN forward and 6.75 TN for braking. Add **Acceleration** to see the proper acceleration rise during a constant-thrust burn. For example, 6.75 TN produces about 0.45 c/s at 50 t and 0.90 c/s at 25 t. A beacon rendezvous can consume most of the tank.
 
 ### Dynamics and scope
 
-Vector mounts [the shared cockpit](src/cockpit/README.md). The [flight model](src/previews/guidance.js) assumes fixed beacons in a flat station frame with c = 1. It integrates position and proper time exactly for each leg of constant station force per rest mass. At 100% power the drive changes spatial four-velocity at 0.45 per second. Pioneer’s stock brake removes it at 0.9 per second, stopping after a distance of (γ − 1) / 0.9. Argosy needs twice that distance at the same speed. The director solves for a burn direction that accounts for sideways travel during acceleration. It tries several cruise momenta, checks braking clearance, and can stop and depart again if necessary. This yields a feasible route without optimizing travel time. ETA is the planned duration in station seconds.
+Vector mounts [the shared cockpit](src/cockpit/README.md). The [flight model](src/previews/guidance.js) assumes fixed beacons in a flat station frame with c = 1. It models ideal photon exhaust. In these units proper thrust T gives proper acceleration T/m and dm/dτ = −T. The maximum remaining straight-line change in rapidity is log(m / dry mass). Stopping requires at least as much as the station rapidity asinh(|u|), where u is spatial four-velocity.
+
+The controller specifies the direction of change of u in station axes, with thrust magnitude limited in the instantaneous rest frame. During a fixed-direction burn, u perpendicular to the command stays constant. With b = √(1 + |u_perp|²), write u_parallel = b sinh(η). The burn changes η by log(m_initial / m_final) / b. The model integrates position and time analytically over that interval and solves for the mass at the requested station time. Turning thrust uses short midpoint steps.
+
+The director solves for a burn direction that accounts for sideways travel during acceleration. It tries several cruise momenta, checks braking clearance, and can stop and depart again if necessary. This yields a feasible route without optimizing travel time. ETA is the planned duration in station seconds.
 
 The **Science** layout includes rapidity, proper acceleration, Doppler and the received beacon clock. For station time t, range r and unit direction n from pilot to beacon, the timestamp is t − r and the received tick rate relative to pilot time is γ(1 + v·n). Negative times are signals emitted before the flight began. The ship and station clocks compare elapsed times without signal delay.
 

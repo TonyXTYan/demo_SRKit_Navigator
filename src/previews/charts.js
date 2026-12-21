@@ -443,8 +443,7 @@ function buildCharts({ el, beacons, select, line, circle, ship }) {
             circle(c, ...prev, 5, "#ffc579", true);
         }
         if (!mini) {
-          const [sx, sy] = xy(obs.stopPoint);
-          circle(c, sx, sy, 6, "#ff8e73");
+          if (obs.stopPoint) circle(c, ...xy(obs.stopPoint), 6, "#ff8e73");
           if (obs.closestTime > 0) circle(c, ...xy(obs.nearest), 4, "#89e8fc");
         }
       }

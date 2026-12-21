@@ -163,6 +163,28 @@ async function test() {
     const key = (k) => page.keyboard.press(k);
     const value = async (id) =>
       Number(await page.locator("#" + id).textContent());
+    await key("i");
+    await page.locator('#fuelDial[aria-label*="100.0%"]').waitFor();
+    await page.locator('#thrustDial[aria-label*="MAX 10.12"]').waitFor();
+    await page.locator("#throttle").selectOption("50");
+    await page.locator('#thrustDial[aria-label*="MAX 5.06"]').waitFor();
+    await page.locator("#stopping").filter({ hasText: "1.1 ls" }).waitFor();
+    await page.locator("#throttle").selectOption("100");
+    await page.locator("#reference").selectOption("launch");
+    await page.locator('#velocityDial[aria-label*="0.000 c LAUNCH"]').waitFor();
+    await page.locator('#clockDial[aria-label*="1.000 × LAUNCH"]').waitFor();
+    await page.locator("#speedScale").selectOption("linear");
+    await page.locator("#clockScale").selectOption("linear");
+    await page.locator('#clockDial[data-reading*="unit"]').waitFor();
+    await page.locator("#capture").click();
+    await page
+      .locator('#velocityDial[aria-label*="0.000 c CAPTURE"]')
+      .waitFor();
+    assert.equal(await page.locator("#relativeSpeed").textContent(), "0.643 c");
+    await page.locator("#defaults").click();
+    await page.locator('#velocityDial[data-reading*="rapid"]').waitFor();
+    await page.locator('#clockDial[data-reading*="log"]').waitFor();
+    await key("i");
     await key("m");
     await page.locator("#route button").nth(1).click();
     await key("Escape");
@@ -174,6 +196,14 @@ async function test() {
           document.querySelector("#flight").shadowRoot.getElementById("speed")
             .textContent,
         ) > 0.68,
+    );
+    assert.doesNotMatch(
+      await page.locator("#fuelDial").getAttribute("aria-label"),
+      /100.0%/,
+    );
+    assert.match(
+      await page.locator("#thrustDial").getAttribute("aria-label"),
+      /10.12 TN/,
     );
     await page.keyboard.up("w");
     await key("p");
@@ -325,10 +355,10 @@ async function test() {
     );
     assert.equal(await value("speed"), speedBefore);
     for (const [name, yaw, roll, forward, stop] of [
-      ["argosy", 30, 60, 125, 0.68],
-      ["halo", 60, 30, 100, 0.453],
-      ["vector", 60, 180, 150, 0.453],
-      ["pioneer", 90, 120, 150, 0.34],
+      ["argosy", 30, 60, 125, 1.1],
+      ["halo", 60, 30, 100, 0.717],
+      ["vector", 60, 180, 150, 0.717],
+      ["pioneer", 90, 120, 150, 0.538],
     ]) {
       await key("j");
       assert.equal(await page.locator("#model").inputValue(), name);
@@ -437,7 +467,13 @@ async function test() {
     await page.locator("#face-velocityDial").selectOption("needle");
     await page.locator('#velocityDial[data-reading^="needle"]').waitFor();
     await page.locator('#closingDial[data-reading^="digital"]').waitFor();
-    for (const id of ["signalDial", "accelDial", "clockDial"])
+    for (const id of [
+      "signalDial",
+      "accelDial",
+      "clockDial",
+      "fuelDial",
+      "thrustDial",
+    ])
       await page.locator("#show-" + id).check();
     await key("i");
     await checkLayout();
@@ -608,6 +644,35 @@ async function test() {
       assert.equal(await page.locator("#status").textContent(), label);
       await page.keyboard.up(code);
     }
+    // Empty tanks cut off the jets. Even B cannot change momentum for free.
+    await setLimit("preset", "Flight");
+    await key("r");
+    await key("]");
+    await key("]");
+    await page.keyboard.down("w");
+    await advance(12);
+    assert.equal(await page.locator("#cue").textContent(), "Cannot stop");
+    await advance(16);
+    assert.equal(await page.locator("#status").textContent(), "Tank empty");
+    assert.match(
+      await page.locator("#thrustDial").getAttribute("aria-label"),
+      /0.00 TN MAX 0.00/,
+    );
+    await page.keyboard.up("w");
+    const exhausted = await value("speed");
+    assert.ok(exhausted > 0.9995 && exhausted < 1);
+    await page.keyboard.down("b");
+    await advance(4);
+    await page.keyboard.up("b");
+    assert.equal(await value("speed"), exhausted);
+    await key("g");
+    await advance(2);
+    assert.equal(
+      await page.locator("#auto").getAttribute("aria-pressed"),
+      "false",
+    );
+    assert.equal(await page.locator("#eta").textContent(), "—");
+    await setLimit("preset", "Science");
     // Run the guided approaches at the slowest turn setting.
     await key("r");
     await key("]");
@@ -631,7 +696,7 @@ async function test() {
     await advance(20);
     assert.match(await page.locator("#cue").textContent(), /Brake in/);
     for (let i = 0; i < 10; i++) await advance(49);
-    await advance(3);
+    await advance(5);
     assert.equal(await page.locator("#cue").textContent(), "Braking");
     await advance(20);
     assert.equal(await page.locator("#cue").textContent(), "At beacon");
@@ -648,6 +713,7 @@ async function test() {
     assert.ok(parseFloat(await page.locator("#miss").textContent()) < 0.001);
     // Arm before the braking event, spanning the planned cutoff within a frame.
     for (let i = 0; i < 10; i++) await advance(48);
+    await advance(5);
     await page.keyboard.down("b");
     await advance(1);
     assert.match(await page.locator("#cue").textContent(), /Armed/);

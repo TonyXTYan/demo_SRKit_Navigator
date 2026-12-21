@@ -29,7 +29,8 @@ for (const i of [0, 1, 2]) {
     keys[i] = sign;
     const burn = F.pilot(state(F.zero), attitude, straight, keys, 0.2);
     near(F.dot(attitude[i], burn.force), sign * F.drive);
-    near(norm(burn.state.u), 0.2 * F.drive);
+    near(Math.asinh(norm(burn.state.u)), -Math.log(burn.state.mass));
+    near(burn.state.mass, 1 - F.drive * burn.state.tau);
     const gain = (sign < 0 ? [0.75, 0.5, 1] : [1.5, 1.25, 2])[i];
     const manual = tuned.pilot(state(F.zero), attitude, straight, keys, 0.2);
     near(F.dot(attitude[i], manual.force), sign * F.drive * gain);
@@ -39,7 +40,7 @@ near(tuned.drive, F.drive / 2);
 near(tuned.brake, F.brake / 2);
 const diagonal = F.pilot(state(F.zero), attitude, straight, [1, -1, 1], 0.2);
 near(norm(diagonal.force), F.drive);
-near(norm(diagonal.state.u), F.drive * 0.2);
+near(diagonal.state.mass, 1 - F.drive * diagonal.state.tau);
 const north = F.slew(
   F.basis(179 * rad, 0),
   { aim: F.direction(-177 * rad, 0) },
@@ -102,25 +103,57 @@ near(norm(F.plus(trip[2].end.p, beacon, -1)), 0, 1e-6);
 assert.equal(F.plan(state([0, 0, 0]), F.zero).length, 0);
 assert.equal(F.plan(state([20, 0, 0]), [1, 0, 0])[0].kind, "Brake");
 
-// Independently integrate velocity and proper time by midpoint quadrature.
-for (const f of [
-  [0.45, 0, 0],
-  [0, 0.45, 0],
-  [0, 0, -0.45],
-]) {
+// Independent midpoint integration in proper time for a noncollinear burn.
+// T/m = sqrt(1+|u_transverse|^2) * d(eta)/d(tau).
+for (const axis of [0, 1, 2]) {
+  const f = F.zero.slice();
+  f[axis] = axis === 2 ? -0.45 : 0.45;
   const s = state([2, -3, 4]),
     exact = F.advance(s, f, 7);
-  let sum = [0, 0, 0],
-    tau = 0;
+  const transverse = s.u.slice();
+  transverse[axis] = 0;
+  const b = F.gamma(transverse),
+    eta = Math.asinh(s.u[axis] / b);
+  const h = exact.tau / 20000;
+  let p = F.zero,
+    t = 0;
   for (let i = 0; i < 20000; i++) {
-    const u = F.plus(s.u, f, ((i + 0.5) * 7) / 20000);
-    const dtau = 7 / 20000 / F.gamma(u);
-    sum = F.plus(sum, u, dtau);
-    tau += dtau;
+    const mass = 1 - (i + 0.5) * h * Math.abs(f[axis]);
+    const u = s.u.slice();
+    u[axis] = b * Math.sinh(eta - (Math.sign(f[axis]) * Math.log(mass)) / b);
+    p = F.plus(p, u, h);
+    t += F.gamma(u) * h;
   }
-  near(tau, exact.tau);
-  near(norm(F.plus(sum, exact.p, -1)), 0);
+  near(t, 7);
+  near(norm(F.plus(p, exact.p, -1)), 0);
+  near(exact.mass, 1 - 0.45 * exact.tau);
 }
+const limited = F.configure({ throttle: 25, forward: 200 });
+near(limited.drive, 0.45 / 4);
+near(limited.brake, limited.drive);
+near(limited.capacity(2, 1), 0.9 / 4);
+near(limited.observe(start, beacon).stopping, 4 * opening.stopping);
+const thin = { ...start, mass: 0.5 };
+near(F.observe(thin, beacon, [0.45, 0, 0]).acceleration, 0.9);
+near(F.observe(thin, beacon).stopping, opening.stopping / 2);
+const dry = F.advance(start, [0.45, 0, 0], 100);
+near(dry.mass, F.dry);
+assert.equal(F.observe(dry, beacon, [0.45, 0, 0]).acceleration, 0);
+assert.equal(F.observe(dry, beacon).stopPoint, undefined);
+assert.deepEqual(F.advance(dry, F.zero, 10, true), F.advance(dry, F.zero, 10));
+assert.deepEqual(F.plan(dry, beacon), []);
+near(F.relative(start.u, start.u).speed, 0);
+near(F.relative([0.75, 0, 0], [-0.75, 0, 0]).speed, 1.2 / 1.36);
+near(F.relative([0.75, 0, 0], [0, 0.75, 0]).gamma, 1.25 ** 2);
+const threshold = { ...start, mass: F.dry * Math.exp(opening.rapidity) };
+const barely = F.advance(threshold, F.zero, 20, true);
+near(barely.mass, F.dry);
+near(norm(barely.u), 0);
+const low = { ...threshold, mass: threshold.mass * 0.9 };
+const depleted = F.advance(low, F.zero, 20, true);
+near(depleted.mass, F.dry);
+near(Math.asinh(norm(depleted.u)), -Math.log(0.9));
+assert.equal(F.plan(low, beacon).length, 0);
 for (const speed of [0.1, 0.5, 0.99, 0.99999]) {
   const s = state([speed / Math.sqrt(1 - speed ** 2), 0, 0]);
   const approach = F.observe(s, [100, 0, 0], [0.45, 0, 0]);
@@ -128,20 +161,24 @@ for (const speed of [0.1, 0.5, 0.99, 0.99999]) {
   near(approach.acceleration, 0.45);
   near(approach.rapidity, Math.atanh(speed));
   near(F.observe(s, [-100, 0, 0]).doppler, 1 / approach.doppler);
-  near(
-    F.observe(s, [0, 100, 0], [0, 0.45, 0]).acceleration,
-    0.45 * F.gamma(s.u),
-  );
+  near(F.observe(s, [0, 100, 0], [0, 0.45, 0]).acceleration, 0.45);
   const stopped = F.advance(s, F.zero, 1e3, true);
-  near(stopped.p[0], approach.stopping);
-  assert.deepEqual(stopped.u, F.zero);
+  if (approach.stopFuel <= 1) {
+    near(stopped.p[0], approach.stopping);
+    near(stopped.mass, Math.exp(-approach.rapidity));
+    assert.deepEqual(stopped.u, F.zero);
+  } else {
+    assert.equal(approach.stopping, Infinity);
+    assert.ok(stopped.u[0] > 0);
+    near(stopped.mass, F.dry);
+  }
 }
 let seed = 36;
 const random = () =>
   ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32) * 2 - 1;
 const vector = (k) => Array.from({ length: 3 }, () => k * random());
 for (let i = 0; i < 1000; i++) {
-  const s = state(vector(i % 3 === 0 ? 35 : 1));
+  const s = state(vector(i % 3 === 0 ? 12 : 1));
   const target = vector(i % 4 === 0 ? 0.4 : 160);
   const legs = F.plan(s, target);
   const last = legs.at(-1).end;
@@ -150,10 +187,17 @@ for (let i = 0; i < 1000; i++) {
   assert.ok(last.tau > 0 && last.tau <= last.t);
   for (const l of legs) {
     assert.ok(l.start.t < l.end.t);
+    assert.ok(norm(l.f) <= F.drive + 1e-10);
+    assert.ok(l.end.mass >= F.dry && l.end.mass <= (l.start.mass ?? 1));
+    near(
+      l.end.mass,
+      (l.start.mass ?? 1) - norm(l.f) * (l.end.tau - l.start.tau),
+    );
     const mid = F.sample(legs, (l.end.t + l.start.t) / 2);
     const x = F.advance(mid, l.f, l.end.t - mid.t, l.kind === "Brake");
     near(norm(F.plus(x.p, l.end.p, -1)), 0, 1e-6);
     near(x.tau, l.end.tau, 1e-6);
+    near(x.mass, l.end.mass);
     near(norm(F.plus(x.u, l.end.u, -1)), 0, 1e-6);
   }
   const o = F.observe(s, target);

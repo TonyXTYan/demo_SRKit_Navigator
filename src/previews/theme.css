@@ -843,6 +843,7 @@ footer {
   padding: 6px 3px;
   margin-top: 4px;
 }
+#capture,
 #balance {
   color: var(--tint);
   background: #172435;
@@ -858,6 +859,8 @@ footer {
   color: var(--mint);
   margin: 0 0 15px;
 }
+#options #engineInfo,
+#options #frameInfo,
 #options #tuning {
   font: 12px var(--mono);
   color: #bbd4ee;

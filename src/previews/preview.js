@@ -22,6 +22,7 @@
     pitch,
     position,
     momentum,
+    mass,
     station,
     proper,
     paused,
@@ -48,7 +49,13 @@
     guide = el("guide");
   let F = VectorFlight;
   const renderSky = buildSky(sky);
-  const state = () => ({ p: position, u: momentum, t: station, tau: proper });
+  const state = () => ({
+    p: position,
+    u: momentum,
+    mass,
+    t: station,
+    tau: proper,
+  });
   const target = () => beacons[selected].pos;
   let auto = null,
     route = [],
@@ -153,6 +160,27 @@
       down: 100,
     },
   };
+  const launch = scale(direction(-0.061, -0.032), 0.84);
+  const captured = saved.captured;
+  let reference =
+    Array.isArray(captured) &&
+    captured.length === 3 &&
+    captured.every(Number.isFinite) &&
+    length(captured) < 100
+      ? captured
+      : null;
+  el("reference").querySelector('[value="saved"]').disabled = !reference;
+  el("capture").onclick = () => {
+    reference = [...momentum];
+    el("reference").querySelector('[value="saved"]').disabled = false;
+    prefs().reference = "saved";
+    el("reference").value = "saved";
+    persist();
+  };
+  const throttle = el("throttle");
+  if (Array.from(throttle.options).some((o) => o.value === saved.throttle))
+    throttle.value = saved.throttle;
+  throttle.onchange = tune;
   const hardware = {};
   const rates = [30, 60, 90, 120, 180];
   const levels = [50, 75, 100, 125, 150, 200];
@@ -176,7 +204,7 @@
   }
   function tune() {
     const spec = hardware[model.value];
-    F = VectorFlight.configure(spec);
+    F = VectorFlight.configure({ ...spec, throttle: +throttle.value });
     const name = model.selectedOptions[0].text.split(" · ")[0];
     const isStock = Object.keys(spec).every(
       (k) => spec[k] === defaults[model.value][k],
@@ -197,12 +225,11 @@
       : "custom";
     for (const key of Object.keys(spec)) el("limit-" + key).value = spec[key];
     el("available").textContent =
-      "Guided thrust uses the weakest direction (" +
-      Math.min(...translations.map((k) => spec[k])) +
-      "%). Braking uses twice that power.";
+      "Guidance and braking use the weakest direction at any attitude. Max thrust scales all six limits.";
     if (position) {
       route = F.plan(state(), target());
-      if (auto) auto = route.length ? route : null;
+      if (auto && !route.length) cancel();
+      else if (auto) auto = route;
     }
     persist();
   }
@@ -246,6 +273,8 @@
           profiles,
           hardware,
           hardwareVersion: 2,
+          throttle: throttle.value,
+          captured: reference,
           model: model.value,
           steerMode: steerMode.value,
           preset: el("preset").value,
@@ -254,6 +283,8 @@
     } catch {}
   }
   function applyLayout() {
+    if (prefs().reference === "saved" && !reference)
+      prefs().reference = "station";
     instruments.apply(prefs());
     updateMap();
 
@@ -371,7 +402,11 @@
     }
     const legs = F.plan(state(), target());
     if (!legs.length) {
-      notify("At " + beacons[selected].name);
+      notify(
+        F.observe(state(), target()).arrived
+          ? "At " + beacons[selected].name
+          : "Insufficient fuel for rendezvous",
+      );
       return;
     }
     clearInput();
@@ -379,6 +414,14 @@
     el("hold").value = "director";
   }
   const format = (x) => (x >= 1000 ? x.toFixed(0) : x.toFixed(x < 1 ? 3 : 1));
+  // Keep subluminal readings below 1 even in an opposing captured frame.
+  const speedText = (beta) =>
+    beta.toFixed(
+      Math.max(
+        3,
+        Math.ceil(-Math.log10(Math.max(1e-12, 2 * (1 - Math.abs(beta))))),
+      ),
+    );
   const duration = (t) =>
     t > 60
       ? Math.floor(t / 60) + "m " + Math.floor(t % 60) + "s"
@@ -391,7 +434,8 @@
       kind = leg?.kind;
     const time = leg ? leg.end.t - station : 0;
     const warning = kind === "Brake" || (kind === "Coast" && time <= 3);
-    const arrived = !leg;
+    const arrived = obs.arrived;
+    const blocked = !leg && !arrived;
     const angle = desired
       ? Math.acos(clamp(F.dot(axes[2], desired), -1, 1)) / rad
       : 0;
@@ -425,21 +469,46 @@
           : obs.margin < -0.05 && obs.closing > 0
             ? "Overshoot · recover"
             : "Full stop · " + duration(time);
-    show("instruction", instruction);
+    if (blocked)
+      cue = !obs.fuel
+        ? "Tank empty"
+        : !obs.stopPoint
+          ? "Cannot stop"
+          : "No fuel for plan";
+    show(
+      "instruction",
+      blocked
+        ? !obs.fuel
+          ? "Coasting · R to reset"
+          : !obs.stopPoint
+            ? "Insufficient brake fuel"
+            : "R to restart"
+        : instruction,
+    );
     show("cue", cue);
-    el("director").classList.toggle("warn", warning);
+    el("director").classList.toggle("warn", warning || blocked);
     el("auto").setAttribute("aria-pressed", String(!!auto));
     show("auto", auto ? "Auto on" : "Auto");
     show("miss", format(obs.miss) + " ls");
-    show("stopping", format(obs.stopping) + " ls");
+    show(
+      "stopping",
+      obs.stopPoint ? format(obs.stopping) + " ls" : "Out of reach",
+    );
     show("destination", beacons[selected].name + " · Station");
     show("range", format(obs.range) + " ls");
-    show("relativeSpeed", obs.speed.toFixed(3) + " c");
+    show("relativeSpeed", speedText(obs.speed) + " c");
     show(
       "closing",
-      (obs.closing > 0 ? "+" : "") + obs.closing.toFixed(3) + " c",
+      (obs.closing > 0 ? "+" : "") + speedText(obs.closing) + " c",
     );
-    show("eta", arrived ? "Arrived" : duration(route.at(-1).end.t - station));
+    show(
+      "eta",
+      blocked
+        ? "—"
+        : arrived
+          ? "Arrived"
+          : duration(route.at(-1).end.t - station),
+    );
     show("doppler", obs.doppler.toFixed(3) + " ×");
     el("doppler").style.color = obs.doppler >= 1 ? "#84cfff" : "#ff937b";
     show("seenClock", obs.observed.toFixed(2) + " s");
@@ -540,7 +609,8 @@
     aim = axes[2];
     beaconAim = false;
     position = [0, 0, 0];
-    momentum = scale(direction(-0.061, -0.032), 0.84);
+    momentum = launch;
+    mass = 1;
     paused = false;
     rate = 1;
     trail = [position];
@@ -848,15 +918,47 @@
     if (steering) aim = axes[2];
     yaw = azimuth(axes[2]);
     pitch = elevation(axes[2]);
-    ({ p: position, u: momentum, t: station, tau: proper } = next);
+    ({ p: position, u: momentum, mass, t: station, tau: proper } = next);
+    if (!F.fuel(next)) force = F.zero;
     obs = F.observe(next, target(), force);
-    const gamma = F.gamma(momentum),
-      v = obs.v;
+    const v = obs.v;
+    const frame = prefs().reference;
+    const ref =
+      frame === "launch" ? launch : frame === "saved" ? reference : F.zero;
+    const { speed, gamma, rapidity } = F.relative(momentum, ref);
+    const frameName = {
+      station: "Station",
+      launch: "Launch",
+      saved: "Capture",
+    }[frame];
+    if (options.open) {
+      const tn = (f) => F.teranewtons(obs.fuel ? f : 0).toFixed(2) + " TN";
+      show(
+        "engineInfo",
+        (F.wetTonnes * mass).toFixed(2) +
+          " t total · " +
+          obs.fuelTonnes.toFixed(2) +
+          " t fuel · " +
+          tn(F.capacity(2, 1)) +
+          " forward · " +
+          tn(F.drive) +
+          " braking",
+      );
+      show(
+        "frameInfo",
+        frameName +
+          " · " +
+          (length(ref) / F.gamma(ref)).toFixed(4) +
+          " c in station frame · Ship speed " +
+          speedText(speed) +
+          " c",
+      );
+    }
     desired = route[0]?.kind === "Burn" ? F.unit(route[0].f) : null;
 
     const armed = manualBrake && !length(force) && route[0]?.kind === "Coast";
     const braking =
-      (manualBrake && !armed && length(momentum) > 0) ||
+      (manualBrake && !armed && length(force) > 0) ||
       (auto && route[0]?.kind === "Brake");
     const thrust = !braking && length(force) > 0;
     eye =
@@ -876,7 +978,7 @@
         zoom: +el("distance").value,
         drive: axes.map((axis, i) => {
           const component = F.dot(force, axis);
-          return component / (F.capacity(i, component) * (braking ? 2 : 1));
+          return component / F.capacity(i, component);
         }),
         rotation,
         model: model.value,
@@ -894,22 +996,34 @@
       .join(" + ");
     const status = paused
       ? "Paused"
-      : braking
-        ? "Braking"
-        : thrust
-          ? auto || hold === "director"
-            ? "Thrust"
-            : manualLabel
-          : gamma === 1
-            ? "At rest"
-            : "Coasting";
+      : !obs.fuel
+        ? "Tank empty"
+        : braking
+          ? "Braking"
+          : thrust
+            ? auto || hold === "director"
+              ? "Thrust"
+              : manualLabel
+            : !obs.speed
+              ? "At rest"
+              : "Coasting";
     el("status").textContent = status;
     el("power").classList.toggle("lit", thrust && F.dot(force, axes[2]) > 1e-6);
     el("brake").classList.toggle("lit", !!braking);
-    el("extra").textContent = "γ " + gamma.toFixed(3);
-    const speed = length(v);
+    el("extra").textContent =
+      (frame === "station" ? "" : frameName + " · ") + "γ " + gamma.toFixed(3);
+    const readout = speedText(speed);
+    const guided =
+      auto ||
+      manualBrake ||
+      (hold === "director" && keys[2] > 0 && !keys[0] && !keys[1]);
+    const maxThrust = !obs.fuel
+      ? 0
+      : guided
+        ? F.drive
+        : obs.thrust || F.capacity(2, 1);
     hud.render({
-      values: [speed.toFixed(3), proper.toFixed(1), station.toFixed(1)],
+      values: [readout, proper.toFixed(1), station.toFixed(1)],
       attitude: prefs().instruments.includes("compass") && {
         axes,
         velocity: v,
@@ -920,6 +1034,11 @@
     if (mapMode !== "full" && !cinematic)
       instruments.draw({
         speed,
+        readout,
+        speedText,
+        frameName,
+        rapidity,
+        maxThrust,
         gamma,
         proper,
         station,
@@ -931,7 +1050,7 @@
       });
     if (mapMode !== "mini") {
       el("mapStatus").textContent =
-        status + " · " + speed.toFixed(3) + " c · " + bearing(yaw);
+        status + " · " + speedText(obs.speed) + " c · " + bearing(yaw);
       const button = el("mapPause"),
         text = paused ? "Resume" : "Pause";
       if (button.textContent !== text) button.textContent = text;
@@ -957,7 +1076,7 @@
         selected,
         targets,
       });
-    if (mapMode !== "full") windshield(v);
+    if (mapMode !== "full") windshield(v, speed, readout, frameName);
   }
 
   function line(c, x, y, x2, y2, color, w = 1) {
@@ -993,7 +1112,7 @@
     c.fill();
     c.restore();
   }
-  function windshield(v) {
+  function windshield(v, speed, readout, frameName) {
     const x = width / 2,
       y = height / 2,
       px = (6400 * unit) / TAU;
@@ -1056,8 +1175,8 @@
     ) {
       const tapeBottom =
         mapMode === "mini" ? el("flightControls").offsetTop - 10 : lowerEdge;
-      for (const [sign, value, label, readout] of [
-        [-1, length(v) * 100, "SPEED  /  c", length(v).toFixed(3)],
+      for (const [sign, value, label, number] of [
+        [-1, speed * 100, frameName.toUpperCase() + " / c", readout],
         [1, pitch / rad, "PITCH", Math.round(pitch / rad) + "°"],
       ]) {
         const xx = x + sign * Math.min(width * 0.36, height * 0.69);
@@ -1084,7 +1203,7 @@
         g.strokeRect(xx - 34, y - 14, 68, 28);
         g.font = "bold 16px monospace";
         g.fillStyle = accent;
-        g.fillText(readout, xx, y);
+        g.fillText(number, xx, y, 64);
       }
     }
     if (prefs().director && desired) {

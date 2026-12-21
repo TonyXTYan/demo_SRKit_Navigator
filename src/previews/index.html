@@ -293,6 +293,17 @@
           </select>
         </div>
         <p id="tuning"></p>
+        <div class="option">
+          <label for="throttle">Max thrust</label>
+          <select id="throttle">
+            <option value="100">100%</option>
+            <option value="75">75%</option>
+            <option value="50">50%</option>
+            <option value="25">25%</option>
+            <option value="10">10%</option>
+          </select>
+        </div>
+        <p id="engineInfo"></p>
         <details id="hardware">
           <summary>Individual limits</summary>
           <p>Turn rates per ship second</p>
@@ -328,6 +339,30 @@
             <option value="digital">Digital</option>
           </select>
         </div>
+        <div class="option">
+          <label for="reference">Speed &amp; clock frame</label>
+          <select id="reference">
+            <option value="station">Station / beacons</option>
+            <option value="launch">Launch velocity</option>
+            <option value="saved">Captured velocity</option>
+          </select>
+        </div>
+        <button id="capture">Capture current velocity</button>
+        <p id="frameInfo"></p>
+        <div class="option">
+          <label for="speedScale">Speed scale</label>
+          <select id="speedScale">
+            <option value="rapid">Half-rapidity</option>
+            <option value="linear">Linear</option>
+          </select>
+        </div>
+        <div class="option">
+          <label for="clockScale">Clock rate scale</label>
+          <select id="clockScale">
+            <option value="log">Logarithmic</option>
+            <option value="linear">Linear</option>
+          </select>
+        </div>
         <p>
           Drag a dial or use the arrows to change its position. Choose a
           different face for individual gauges.
@@ -352,10 +387,10 @@
         </p>
         <p>
           <b>Approach</b> · Coast miss assumes no thrust. Stop distance assumes
-          full braking now. Plan ETA includes course correction and braking in
-          station seconds. If you overshoot, the director may brake to rest and
-          start a new approach. Capture requires stopping within 0.05
-          light-seconds.
+          immediate braking with the current thrust limit. Plan ETA includes
+          course correction and braking in station seconds. If you overshoot,
+          the director may brake to rest and start a new approach. Capture
+          requires stopping within 0.05 light-seconds.
         </p>
         <p>
           <b>Attitude</b> · L cycles heading hold, motion, reverse motion,
@@ -379,13 +414,29 @@
           <b>Spacecraft</b> · Press J to cycle hulls or choose one in I. Switch
           to chase or orbit with V to see the ship. Each hull has its own
           starting limits. Set individual turn and thrust limits under I. Guided
-          burns use the weakest direction, and B doubles that power for an
-          emergency stop.
+          burns and B use the weakest direction so they work at any attitude.
+          Max thrust scales every jet, including braking.
         </p>
         <p>
           <b>Thrust</b> · W / S forward and reverse, A / D left and right, Space
           / C up and down. Manual thrust follows the hull. Combine directions to
           split power between axes. B brakes against your velocity.
+        </p>
+        <p>
+          <b>Fuel</b> · This ideal photon drive starts at 50 t including 49 t of
+          fuel. Translation and braking consume fuel. At fixed thrust, proper
+          acceleration rises as mass falls. The amber mark on the fuel gauge
+          shows how much is needed to stop now. Red means you cannot stop.
+          Thrust shows actual and maximum force in teranewtons (TN) for the
+          command, or the forward limit at idle. R restarts with a full tank.
+        </p>
+        <p>
+          <b>Reference</b> · In I → Map &amp; instruments choose station, launch
+          or capture your current velocity as a coasting reference. Speed, γ and
+          clock rate use that frame. Beacon telemetry, guidance, motion markers
+          and both elapsed clocks stay in station coordinates. Half-rapidity
+          expands speeds near c. The log scale expands low clock rates. Readouts
+          keep their physical units.
         </p>
         <p>
           Click the minimap or press M to open the chart. Shift+M switches
