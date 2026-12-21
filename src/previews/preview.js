@@ -372,6 +372,8 @@
       orbit = F.rotate(axes, -0.32, -0.2);
       releasePointer();
     }
+    // Switching cameras can precede the first rendered chase frame.
+    el("forward").hidden = true;
     camera = mode;
     craft.hidden = mode === "cockpit";
     deck.dataset.camera = el("view").value = mode;
@@ -1356,6 +1358,7 @@
       const marker = el("forward");
       marker.style.left = nx + "px";
       marker.style.top = ny + "px";
+      if (marker.hidden) marker.hidden = false;
     }
     const lag = length(F.offset(axes, aim));
     if (camera !== "orbit" && el("hold").value === "free" && lag > 0.4 * rad) {
@@ -1395,14 +1398,22 @@
       g.strokeRect(-9, -9, 18, 18);
     } else ship(g, 0, 0, Math.atan2(a - tx, ty - b), 12, color);
     g.restore();
-    const side = tx > width - 140 ? -1 : 1;
+    // Keep the diamond on the beacon, but reserve space for FWD when
+    // tracking it. Put the text outside the wing on the nearer side.
+    const nearNose =
+      camera === "chase" && Math.abs(ty - ny) < 48 && Math.abs(tx - nx) < 130;
+    const side =
+      tx > width - 140 || (nearNose && tx < nx - 24 && tx > 112) ? -1 : 1;
+    const labelX = nearNose
+      ? nx + side * Math.max(48, (tx - nx) * side + 23)
+      : tx + side * 23;
     g.textAlign = side === 1 ? "left" : "right";
     g.fillStyle = color;
     g.font = "bold 13px monospace";
-    g.fillText(beacons[selected].name.toUpperCase(), tx + side * 23, ty - 7);
+    g.fillText(beacons[selected].name.toUpperCase(), labelX, ty - 7);
     g.font = "12px monospace";
     g.fillStyle = "#fff";
-    g.fillText(length(relative()).toFixed(1) + " ls", tx + side * 23, ty + 10);
+    g.fillText(length(relative()).toFixed(1) + " ls", labelX, ty + 10);
     g.setTransform(1, 0, 0, 1, 0, 0);
     SRKitCockpit.drawHeading(g, {
       velocity: v,
