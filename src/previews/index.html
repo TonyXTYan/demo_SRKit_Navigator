@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="data:," />
     <title>Vector · Navigator cockpit preview</title>
     <style>
       body {
@@ -12,6 +13,7 @@
         background: #030915;
       }
       #sky,
+      #craft,
       #glass {
         position: fixed;
         inset: 0;
@@ -32,6 +34,7 @@
   </head>
   <body>
     <div id="sky"></div>
+    <canvas id="craft" hidden aria-label="Exterior view of spacecraft"></canvas>
     <canvas
       id="glass"
       aria-label="Flight view. Drag or use the arrow keys to steer."
@@ -65,6 +68,78 @@
         </div>
       </template>
       <template data-content="context">
+        <aside id="director" class="instrument">
+          <div class="cap">
+            Flight director
+            <button
+              data-action="auto"
+              id="auto"
+              title="Fly plan / disengage (G)"
+              aria-pressed="false"
+            >
+              Auto
+            </button>
+          </div>
+          <div id="cue"></div>
+          <div class="detail" id="instruction"></div>
+          <div class="data">
+            <span>Coast miss</span><output id="miss"></output>
+          </div>
+          <div class="data">
+            <span>Stop distance</span><output id="stopping"></output>
+          </div>
+        </aside>
+        <aside id="telemetry" class="instrument">
+          <div id="targetReadings">
+            <div class="cap" id="destination"></div>
+            <div class="data">
+              <span>Range</span><output id="range"></output>
+            </div>
+            <div class="data">
+              <span>Relative speed</span><output id="relativeSpeed"></output>
+            </div>
+            <div class="data">
+              <span>Closing</span><output id="closing"></output>
+            </div>
+            <div class="data">
+              <span>Plan ETA</span><output id="eta"></output>
+            </div>
+          </div>
+          <div id="relativity">
+            <div class="cap">Beacon signal</div>
+            <div class="data">
+              <span>Doppler / tick</span><output id="doppler"></output>
+            </div>
+            <div class="data">
+              <span>Seen clock</span><output id="seenClock"></output>
+            </div>
+            <div class="data">
+              <span>Rapidity</span><output id="rapidity"></output>
+            </div>
+            <div class="data">
+              <span>Proper accel.</span><output id="accel"></output>
+            </div>
+          </div>
+        </aside>
+        <div id="flightControls">
+          <select
+            aria-label="Attitude hold"
+            id="hold"
+            title="Attitude hold (L)"
+          >
+            <option value="free">Manual</option>
+            <option value="heading">Heading</option>
+            <option value="prograde">Prograde</option>
+            <option value="retrograde">Retrograde</option>
+            <option value="target">Target lock</option>
+            <option value="director">Director</option>
+          </select>
+          <button id="camera" data-action="camera" title="Change camera (V)">
+            <svg><path d="M3 6h12v12H3zM15 10l6-4v12l-6-4" /></svg
+            ><span>Cockpit</span>
+          </button>
+        </div>
+        <div id="notice" role="status"></div>
         <div id="dials">
           <canvas
             id="velocityDial"
@@ -106,6 +181,9 @@
             id="chart"
             aria-label="Station frame chart, north up"
           ></canvas>
+          <div id="mapKey">
+            <span>Flight plan</span><span>Coast</span><span>Stop now</span>
+          </div>
           <div id="mapInfo">
             <span id="mapStatus"></span>
             <button data-action="pause" id="mapPause">Pause</button>
@@ -134,8 +212,74 @@
           <span>Drag to steer</span>
         </div>
       </template>
+      <template data-content="settings">
+        <h1 id="opt-title">Flight display</h1>
+        <div class="option">
+          <label for="view">Camera · V</label>
+          <select id="view">
+            <option value="cockpit">Cockpit</option>
+            <option value="chase">Chase</option>
+            <option value="orbit">Orbit</option>
+          </select>
+        </div>
+        <div class="option">
+          <label for="distance">Exterior camera distance</label
+          ><output id="zoomValue"></output>
+        </div>
+        <input
+          id="distance"
+          type="range"
+          min="11"
+          max="68"
+          step=".5"
+          value="26"
+        />
+        <button id="cinema" data-action="cinema">Hide HUD · X</button>
+        <p>
+          Press X or Esc, or double-tap the sky to restore the HUD. Drag in
+          orbit view to look around the ship.
+        </p>
+        <div class="option">
+          <label for="preset">HUD layout</label>
+          <select id="preset">
+            <option value="Flight">Flight</option>
+            <option value="Science">Science</option>
+            <option value="Minimal">Minimal</option>
+          </select>
+        </div>
+        <div id="switches"></div>
+        <p>Each layout saves your changes on this device.</p>
+        <button id="defaults">Reset this layout</button>
+      </template>
       <template data-content="guide">
-        <h1>Cockpit preview</h1>
+        <h1>Flying Vector</h1>
+        <p>
+          <b>Intercept</b> · Select a beacon with N. The lilac bars mark the
+          thrust direction. Choose Director in the attitude menu and hold W for
+          the indicated burn. Director cuts forward thrust at the end of the
+          burn. Release to coast. In the last three seconds of the countdown,
+          hold B to arm a timed stop. Keep holding until stopped. Otherwise B
+          brakes immediately. G flies the whole plan. G again, a manual command
+          or a new target cancels automatic flight.
+        </p>
+        <p>
+          <b>Approach</b> · Coast miss assumes no thrust. Stop distance assumes
+          full braking now. Plan ETA includes course correction and braking in
+          station seconds. If you overshoot, the director may brake to rest and
+          start a new approach. Capture requires stopping within 0.05
+          light-seconds.
+        </p>
+        <p>
+          <b>Attitude</b> · L cycles heading hold, motion, reverse motion,
+          target lock, director and manual. At rest, motion locks retain your
+          heading. Turn manually to release a lock.
+        </p>
+        <p>
+          <b>Camera</b> · V cycles cockpit, chase and independent orbit. Drag in
+          orbit to move the camera without steering. Use the wheel or + / − for
+          distance. Arrow keys always steer. X toggles a clean view. I opens
+          saved layouts.
+        </p>
         <p>
           Drag the sky or use the arrow keys to steer. Hold W to accelerate, S
           for reverse thrust or B to brake. Changing your heading leaves
@@ -150,7 +294,9 @@
         <p>
           N selects a beacon. T points the nose at it once. The diamond marks
           the target, the green circle your direction of travel. The map shows
-          the horizontal plane. Distances are in light-seconds.
+          the horizontal plane. The amber dot marks the planned start of
+          braking. Red shows the endpoint of braking immediately. The blue ring
+          marks closest approach while coasting. Distances are in light-seconds.
         </p>
         <p>
           Compare the ship’s elapsed proper time with station time. At speed β
@@ -160,7 +306,11 @@
         </p>
         <p>
           This is a flat-spacetime instrument demo. The illustrated sky is
-          scenery. Gravity, collisions and optical shifts are off.
+          scenery. Beacon signals include light time and relativistic Doppler.
+          The clock is synchronized to station time, so early emissions have
+          negative timestamps. Rapidity is atanh(speed / c). Exterior views are
+          instantaneous illustrations. Gravity, tides, collisions and optical
+          distortion of the scene are off.
         </p>
         <p>
           P pauses · R restarts · ] changes time scale · F toggles fullscreen ·
@@ -172,6 +322,9 @@
       {{styles}}
     </script>
     <script src="../cockpit-assets/srkit-cockpit.js"></script>
+    <script src="../cockpit-assets/guidance.js?v={{version}}"></script>
+    <script src="../cockpit-assets/three-r128.min.js"></script>
+    <script src="../cockpit-assets/spacecraft.js?v={{version}}"></script>
     <script src="../cockpit-assets/preview.js?v={{version}}"></script>
   </body>
 </html>

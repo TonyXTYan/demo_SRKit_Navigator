@@ -49,6 +49,264 @@
     deck = hud.root.querySelector(".deck");
   const controls = new Set(),
     guide = el("guide");
+  const F = VectorFlight;
+  const state = () => ({ p: position, u: momentum, t: station, tau: proper });
+  const target = () => beacons[selected].pos;
+  let auto = null,
+    route = [],
+    obs,
+    desired,
+    eye,
+    viewYaw,
+    viewPitch,
+    renderCraft;
+  let camera = "cockpit",
+    orbitYaw,
+    orbitPitch,
+    cinematic = false;
+  const craft = document.getElementById("craft"),
+    options = el("options");
+  const layouts = {
+    Flight: ["relativity"],
+    Science: [],
+    Minimal: [
+      "targetReadings",
+      "relativity",
+      "dials",
+      "plot",
+      "tapes",
+      "readings",
+      "compass",
+      "trajectory",
+    ],
+  };
+  const groups = {
+    director: "Flight director",
+    targetReadings: "Target telemetry",
+    relativity: "Relativity",
+    trajectory: "Map predictions",
+    tapes: "Heading and tapes",
+    markers: "Flight markers",
+    dials: "Speed and clock dials",
+    compass: "Attitude ball",
+    readings: "Elapsed clocks",
+    plot: "Minimap",
+  };
+  let saved = {};
+  try {
+    saved = JSON.parse(localStorage.getItem("vector.display.1")) || {};
+  } catch {}
+  const profiles = {};
+  for (const [name, off] of Object.entries(layouts)) {
+    profiles[name] = {};
+    for (const key of Object.keys(groups)) {
+      const stored = saved.profiles?.[name]?.[key];
+      profiles[name][key] =
+        typeof stored === "boolean" ? stored : !off.includes(key);
+    }
+  }
+  el("preset").value = Object.hasOwn(layouts, saved.preset)
+    ? saved.preset
+    : "Flight";
+  const prefs = () => profiles[el("preset").value];
+  function persist() {
+    try {
+      localStorage.setItem(
+        "vector.display.1",
+        JSON.stringify({ profiles, preset: el("preset").value }),
+      );
+    } catch {}
+  }
+  function applyLayout() {
+    for (const key of Object.keys(groups)) {
+      const enabled = prefs()[key];
+      el("show-" + key).checked = enabled;
+      deck.classList.toggle("hide-" + key, !enabled);
+    }
+    persist();
+  }
+  for (const [key, label] of Object.entries(groups)) {
+    const row = document.createElement("div");
+    row.className = "option";
+    row.innerHTML =
+      '<label for="show-' +
+      key +
+      '">' +
+      label +
+      '</label><input id="show-' +
+      key +
+      '" type="checkbox">';
+    row.lastChild.onchange = (e) => {
+      prefs()[key] = e.target.checked;
+      applyLayout();
+    };
+    el("switches").append(row);
+  }
+  el("defaults").onclick = () => {
+    for (const k of Object.keys(groups))
+      prefs()[k] = !layouts[el("preset").value].includes(k);
+    applyLayout();
+  };
+  el("preset").onchange = applyLayout;
+  applyLayout();
+  let noticeTimer;
+  function notify(text) {
+    el("notice").textContent = text;
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => (el("notice").textContent = ""), 2400);
+  }
+  function cinema(value) {
+    if (value) {
+      setMap("mini");
+      options.close();
+      guide.close();
+    }
+    cinematic = value;
+    deck.hidden = value;
+    glass.style.cursor = value ? "none" : "grab";
+  }
+  function setCamera(mode) {
+    if (mode !== "cockpit" && !renderCraft) {
+      try {
+        renderCraft = buildSpacecraft(craft);
+      } catch {
+        mode = "cockpit";
+        notify("Exterior cameras need WebGL");
+      }
+    }
+    if (mode === "orbit" && camera !== "orbit") {
+      orbitYaw = turn(yaw - 0.32);
+      orbitPitch = clamp(pitch - 0.2, -1.54, 1.54);
+    }
+    camera = mode;
+    craft.hidden = mode === "cockpit";
+    deck.dataset.camera = el("view").value = mode;
+    el("camera").querySelector("span").textContent =
+      el("view").selectedOptions[0].text;
+    drag = null;
+  }
+  el("view").onchange = (e) => setCamera(e.target.value);
+  function zoom(change = 0) {
+    const d = el("distance");
+    d.value = Number(d.value) + change;
+    el("zoomValue").textContent = (Number(d.value) / 10).toFixed(2) + " hulls";
+  }
+  el("distance").oninput = () => zoom();
+  zoom();
+  glass.onwheel = (e) => {
+    if (camera !== "cockpit") {
+      e.preventDefault();
+      zoom(Math.sign(e.deltaY) * 1.5);
+    }
+  };
+  glass.ondblclick = () => {
+    if (cinematic) cinema(false);
+  };
+  let tapTime = -Infinity;
+  glass.addEventListener("pointerup", (e) => {
+    if (e.pointerType !== "touch" || !cinematic) return;
+    if (e.timeStamp - tapTime < 340) cinema(false);
+    tapTime = e.timeStamp;
+  });
+  const basis = (a, b) => [
+    direction(a + Math.PI / 2, 0),
+    direction(a, b + Math.PI / 2),
+    direction(a, b),
+  ];
+  function orient(v) {
+    if (length(v) < 1e-10) return;
+    yaw = azimuth(v);
+    pitch = elevation(v);
+  }
+  function cancel(manual = false) {
+    if (auto || manual) el("hold").value = "free";
+    auto = null;
+  }
+  el("hold").onchange = () => {
+    auto = null;
+    el("hold").blur();
+  };
+  function engage() {
+    if (auto) {
+      cancel();
+      return;
+    }
+    const legs = F.plan(state(), target());
+    if (!legs.length) {
+      notify("At " + beacons[selected].name);
+      return;
+    }
+    clearInput();
+    auto = legs;
+    el("hold").value = "director";
+  }
+  const format = (x) => (x >= 1000 ? x.toFixed(0) : x.toFixed(x < 1 ? 3 : 1));
+  const duration = (t) =>
+    t > 60
+      ? Math.floor(t / 60) + "m " + Math.floor(t % 60) + "s"
+      : Math.max(0, t).toFixed(1) + " s";
+  function show(id, text) {
+    if (el(id).textContent !== text) el(id).textContent = text;
+  }
+  function displayPlan(armed, braking) {
+    const leg = route[0],
+      kind = leg?.kind;
+    const time = leg ? leg.end.t - station : 0;
+    const warning = kind === "Brake" || (kind === "Coast" && time <= 3);
+    const arrived = !leg;
+    const angle = desired
+      ? Math.acos(clamp(F.dot(axes[2], desired), -1, 1)) / rad
+      : 0;
+    let cue = arrived
+      ? "At beacon"
+      : kind === "Burn"
+        ? "Burn · " + duration(time)
+        : kind === "Coast"
+          ? (armed ? "Armed · " : "Brake in ") + duration(time)
+          : braking
+            ? "Braking"
+            : "Brake now";
+    const instruction = arrived
+      ? "At rest"
+      : kind === "Burn"
+        ? angle > 1
+          ? "Turn " + angle.toFixed(1) + "° to bars"
+          : auto
+            ? "On course · thrusting"
+            : "Aligned · hold W"
+        : kind === "Coast"
+          ? auto
+            ? "Auto · coasting"
+            : armed
+              ? "Keep holding B"
+              : warning && el("hold").value === "director"
+                ? "Hold B for timed stop"
+                : "Coast · release thrust"
+          : obs.margin < -0.05 && obs.closing > 0
+            ? "Overshoot · recover"
+            : "Full stop · " + duration(time);
+    show("instruction", instruction);
+    show("cue", cue);
+    el("director").classList.toggle("warn", warning);
+    el("auto").setAttribute("aria-pressed", String(!!auto));
+    show("auto", auto ? "Auto on" : "Auto");
+    show("miss", format(obs.miss) + " ls");
+    show("stopping", format(obs.stopping) + " ls");
+    show("destination", beacons[selected].name + " · Station");
+    show("range", format(obs.range) + " ls");
+    show("relativeSpeed", obs.speed.toFixed(3) + " c");
+    show(
+      "closing",
+      (obs.closing > 0 ? "+" : "") + obs.closing.toFixed(3) + " c",
+    );
+    show("eta", arrived ? "Arrived" : duration(route.at(-1).end.t - station));
+    show("doppler", obs.doppler.toFixed(3) + " ×");
+    el("doppler").style.color = obs.doppler >= 1 ? "#84cfff" : "#ff937b";
+    show("seenClock", obs.observed.toFixed(2) + " s");
+    show("rapidity", obs.rapidity.toFixed(3));
+    show("accel", obs.acceleration.toFixed(3) + " c/s");
+  }
+
   // The chart stays in station coordinates in all three sizes.
   const compactMap = matchMedia("(max-width: 810px), (max-height: 560px)");
   let mapMode = "mini";
@@ -90,7 +348,9 @@
     return b;
   });
   function select(index) {
+    cancel();
     selected = index;
+    route = F.plan(state(), target());
     el("target").textContent = beacons[index].name;
     targets.forEach((b, i) => b.setAttribute("aria-pressed", i === index));
   }
@@ -98,7 +358,7 @@
   function resize() {
     if (mapMode === "split" && compactMap.matches) return setMap("full");
     width = mapMode === "split" ? innerWidth / 2 : innerWidth;
-    sky.style.width = glass.style.width = width + "px";
+    sky.style.width = craft.style.width = glass.style.width = width + "px";
     height = innerHeight;
     dpr = Math.min(devicePixelRatio, 2);
     glass.width = Math.round(width * dpr);
@@ -113,11 +373,33 @@
     paused = false;
     rate = 1;
     trail = [position];
+    cancel(true);
     select(0);
     clearInput();
   }
   function action(key) {
     switch (key) {
+      case "settings":
+        clearInput();
+        options.showModal();
+        break;
+      case "auto":
+        engage();
+        break;
+      case "camera":
+        setCamera(
+          { cockpit: "chase", chase: "orbit", orbit: "cockpit" }[camera],
+        );
+        break;
+      case "cinema":
+        cinema(!cinematic);
+        break;
+      case "lock": {
+        const hold = el("hold");
+        cancel();
+        hold.selectedIndex = (hold.selectedIndex + 1) % hold.options.length;
+        break;
+      }
       case "pause":
         paused = !paused;
         break;
@@ -128,6 +410,7 @@
         rate = rate === 4 ? 0.25 : rate * 2;
         break;
       case "aim":
+        cancel(true);
         yaw = azimuth(relative());
         pitch = elevation(relative());
         break;
@@ -146,6 +429,11 @@
     hud.playback({ paused, rate });
   }
   const actions = {
+    KeyG: "auto",
+    KeyV: "camera",
+    KeyX: "cinema",
+    KeyL: "lock",
+    KeyI: "settings",
     KeyP: "pause",
     KeyR: "reset",
     KeyF: "full",
@@ -160,7 +448,25 @@
   }
   window.addEventListener("blur", clearInput);
   window.addEventListener("keydown", (e) => {
-    if (guide.open || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    if (guide.open || options.open) {
+      if (!e.repeat && e.code === "KeyI" && options.open) options.close();
+      return;
+    }
+    if (
+      cinematic &&
+      ["Escape", "KeyX", "KeyI", "KeyM", "KeyH"].includes(e.code)
+    ) {
+      cinema(false);
+      e.preventDefault();
+      if (["Escape", "KeyX"].includes(e.code)) return;
+    }
+    if (e.code === "Minus" || e.code === "Equal") {
+      zoom(e.code === "Minus" ? 1 : -1);
+      return;
+    }
+    if (e.composedPath()[0]?.tagName === "SELECT" && e.code.startsWith("Arrow"))
+      return;
 
     if (e.code === "KeyM" || (e.code === "Escape" && mapMode !== "mini")) {
       e.preventDefault();
@@ -194,43 +500,119 @@
   };
   glass.onpointermove = (e) => {
     if (drag?.pointerId !== e.pointerId) return;
-    yaw = turn(yaw + ((drag.clientX - e.clientX) * TAU) / (6400 * unit));
-    pitch = clamp(
-      pitch + ((e.clientY - drag.clientY) * TAU) / (6400 * unit),
-      -1.56,
-      1.56,
-    );
+    const dx = ((drag.clientX - e.clientX) * TAU) / (6400 * unit);
+    const dy = ((e.clientY - drag.clientY) * TAU) / (6400 * unit);
+    if (camera === "orbit") {
+      orbitYaw = turn(orbitYaw + dx);
+      orbitPitch = clamp(orbitPitch + dy, -1.56, 1.56);
+    } else {
+      cancel(true);
+      yaw = turn(yaw + dx);
+      pitch = clamp(pitch + dy, -1.56, 1.56);
+    }
     drag = e;
   };
   glass.onlostpointercapture = () => (drag = null);
   window.onresize = resize;
   function step(seconds) {
     const held = (k) => Number(controls.has(k));
-    yaw = turn(yaw + seconds * (held("ArrowRight") - held("ArrowLeft")));
-    pitch = clamp(
-      pitch + seconds * (held("ArrowUp") - held("ArrowDown")),
-      -1.56,
-      1.56,
-    );
-    axes = [
-      direction(yaw + Math.PI / 2, 0),
-      direction(yaw, pitch + Math.PI / 2),
-      direction(yaw, pitch),
-    ];
-    const braking = held("KeyB") || held("brake");
-    const thrust = (held("KeyW") || held("power")) - held("KeyS");
+    const turnX = held("ArrowRight") - held("ArrowLeft"),
+      turnY = held("ArrowUp") - held("ArrowDown");
+    const manualBrake = held("KeyB") || held("brake");
+    const manualThrust = (held("KeyW") || held("power")) - held("KeyS");
+    if (turnX || turnY) cancel(true);
+    if (manualBrake || manualThrust) cancel();
+    if (turnX || turnY) {
+      yaw = turn(yaw + turnX * seconds);
+      pitch = clamp(pitch + turnY * seconds, -Math.PI / 2, Math.PI / 2);
+    }
+    const hold = el("hold").value;
     const dt = paused ? 0 : seconds * rate;
-    // Apply station-frame force per unit mass to spatial four-velocity u = gamma * beta.
-    const u0 = length(momentum);
-    if (braking && u0)
-      momentum = scale(momentum, Math.max(0, 1 - (dt * 0.9) / u0));
-    else if (thrust)
-      momentum = diff(momentum, scale(axes[2], -dt * 0.45 * thrust));
-    const gamma = Math.hypot(1, ...momentum);
-    const v = scale(momentum, 1 / gamma);
-    position = diff(position, scale(v, -dt));
-    station += dt;
-    proper += dt / gamma;
+    function setAttitude(leg) {
+      if (hold === "director") {
+        if (leg?.kind === "Burn") orient(leg.f);
+        else if (leg?.kind === "Coast") orient(momentum);
+      } else if (hold === "target") orient(relative());
+      else if (hold === "prograde" || hold === "retrograde")
+        orient(scale(momentum, hold === "prograde" ? 1 : -1));
+      axes = basis(yaw, pitch);
+    }
+    setAttitude(route[0]);
+    let force = manualBrake
+      ? scale(F.unit(momentum), -F.brake)
+      : scale(axes[2], F.drive * manualThrust);
+    let next;
+    if (auto) {
+      next = F.sample(auto, station + dt);
+      route = auto.filter((l) => l.end.t > next.t);
+      force = route[0]?.f || F.zero;
+      if (!route.length) {
+        cancel();
+        notify("Stopped at " + beacons[selected].name);
+      }
+    } else if (
+      hold === "director" &&
+      manualBrake &&
+      route[0]?.kind === "Coast" &&
+      route[0].end.t - station <= 3
+    ) {
+      // In the three-second approach window the pilot can arm a timed
+      // stop by holding B. Release cancels. Outside this window B is immediate.
+      const delay = route[0].end.t - station;
+      next = F.advance(state(), F.zero, Math.min(delay, dt));
+      if (delay <= dt) next = F.advance(next, force, dt - delay, true);
+      else force = F.zero;
+      route = F.plan(next, target());
+    } else if (hold === "director" && manualThrust > 0 && !manualBrake) {
+      // Director limits a held forward command to the requested burn. A
+      // single rendered frame may span cutoff and the start of coasting.
+      const leg = route[0];
+      const burnTime =
+        leg?.kind === "Burn" ? Math.min(dt, leg.end.t - station) : 0;
+      force = burnTime > 0 ? leg.f : F.zero;
+      next = F.advance(state(), force, burnTime);
+      if (burnTime < dt) {
+        next = F.advance(next, F.zero, dt - burnTime);
+        force = F.zero;
+      }
+      route = F.plan(next, target());
+    } else {
+      next = F.advance(state(), force, dt, manualBrake);
+      route = F.plan(next, target());
+      if (manualBrake && !length(next.u)) force = F.zero;
+    }
+    ({ p: position, u: momentum, t: station, tau: proper } = next);
+    obs = F.observe(next, target(), force);
+    const gamma = F.gamma(momentum),
+      v = obs.v;
+    desired = route[0]?.kind === "Burn" ? F.unit(route[0].f) : null;
+    setAttitude(route[0]);
+    const armed = manualBrake && !length(force) && route[0]?.kind === "Coast";
+    const braking =
+      (manualBrake && !armed && length(momentum) > 0) ||
+      (auto && route[0]?.kind === "Brake");
+    const thrust = braking || !length(force) ? 0 : auto ? 1 : manualThrust;
+    viewYaw = camera === "orbit" ? orbitYaw : yaw;
+    viewPitch =
+      camera === "orbit"
+        ? orbitPitch
+        : camera === "chase"
+          ? clamp(pitch - 0.28, -1.56, 1.56)
+          : pitch;
+    eye = basis(viewYaw, viewPitch);
+    if (camera !== "cockpit" && mapMode !== "full") {
+      renderCraft({
+        w: width,
+        h: height,
+        dpr,
+        axes,
+        eye,
+        zoom: +el("distance").value,
+        burn: thrust > 0 && !braking,
+        clock: proper,
+      });
+    }
+    displayPlan(armed, braking);
     if (length(diff(position, trail.at(-1))) > 1) {
       trail.push(position);
       if (trail.length > 256) trail.shift();
@@ -255,10 +637,10 @@
         axes,
         velocity: v,
         target: relative(),
-        thrust: !braking && thrust ? scale(axes[2], thrust) : null,
+        thrust: length(force) ? force : null,
       },
     });
-    if (mapMode !== "full") {
+    if (mapMode !== "full" && prefs().dials && !cinematic) {
       dial("velocityDial", "SPEED", speed, speed.toFixed(3) + " c");
       dial("clockDial", "CLOCK RATE", 1 / gamma, (1 / gamma).toFixed(3) + " ×");
     }
@@ -269,7 +651,7 @@
         text = paused ? "Resume" : "Pause";
       if (button.textContent !== text) button.textContent = text;
     }
-    chart();
+    if (!cinematic && (prefs().plot || mapMode !== "mini")) chart();
     if (mapMode !== "full") windshield(v);
   }
 
@@ -335,8 +717,7 @@
       w / 2 + z * (x - (x1 + x0) / 2),
       h / 2 - z * (y - (y1 + y0) / 2),
     ];
-    const [cx, cy] = xy(position),
-      [tx, ty] = xy(beacons[selected].pos);
+    const [cx, cy] = xy(position);
     const grid = "#95c9ff28";
     const spacing = mini ? 18 : 42;
     for (let x = cx % spacing; x < w; x += spacing) line(c, x, 0, x, h, grid);
@@ -360,13 +741,41 @@
       cx,
       cy,
       Math.hypot(w, h),
-      yaw - Math.PI / 2 - half,
-      yaw - Math.PI / 2 + half,
+      viewYaw - Math.PI / 2 - half,
+      viewYaw - Math.PI / 2 + half,
     );
     c.fill();
-    c.setLineDash([5, 5]);
-    line(c, cx, cy, tx, ty, "#ffcf7e", 1.5);
-    c.setLineDash([]);
+    if (prefs().trajectory) {
+      // The thin dashed line is unpowered flight. The solid lilac path
+      // follows the exact director plan. Red marks where full braking ends.
+      c.setLineDash([5, 5]);
+      const future = F.plus(
+        position,
+        obs.v,
+        Math.max(30, obs.closestTime || 0),
+      );
+      line(c, cx, cy, ...xy(future), "#89e8fc", 1.5);
+      c.setLineDash([]);
+      let prev = [cx, cy];
+      for (const leg of route) {
+        const begin = Math.max(station, leg.start.t),
+          steps = leg.kind === "Coast" ? 1 : 16;
+        for (let i = 1; i <= steps; i++) {
+          const pt = xy(
+            F.sample(route, begin + ((leg.end.t - begin) * i) / steps).p,
+          );
+          line(c, ...prev, ...pt, "#c8a0ff", mini ? 1 : 2);
+          prev = pt;
+        }
+        if (!mini && leg.kind === "Coast")
+          circle(c, ...prev, 5, "#ffc579", true);
+      }
+      if (!mini) {
+        const [sx, sy] = xy(obs.stopPoint);
+        circle(c, sx, sy, 6, "#ff8e73");
+        if (obs.closestTime > 0) circle(c, ...xy(obs.nearest), 4, "#89e8fc");
+      }
+    }
     for (let i = 1; i < trail.length; i++)
       line(c, ...xy(trail[i - 1]), ...xy(trail[i]), "#5fffe1", 2);
     for (const [i, b] of beacons.entries()) {
@@ -452,22 +861,28 @@
     const top = height <= 560 ? 30 : width <= 810 ? 94 : 55;
     const accent = "#91ffe9";
     const project = (p) => [
-      x + turn(azimuth(p) - yaw) * px,
-      y + (pitch - elevation(p)) * px,
+      x + turn(azimuth(p) - viewYaw) * px,
+      y + (viewPitch - elevation(p)) * px,
     ];
     // Ease into the edge of the panoramic artwork at steep pitch.
     const limit = 1024 * unit - y;
-    const offset = limit * Math.tanh((pitch * px) / limit);
+    const offset = limit * Math.tanh((viewPitch * px) / limit);
     sky.style.backgroundPosition =
-      x - 3200 * unit - yaw * px + "px " + (y - 1024 * unit + offset) + "px";
+      x -
+      3200 * unit -
+      viewYaw * px +
+      "px " +
+      (y - 1024 * unit + offset) +
+      "px";
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, width, height);
+    if (cinematic) return;
     g.textBaseline = "middle";
     g.textAlign = "center";
     g.font = "12px monospace";
     g.shadowColor = "#020915";
     g.shadowBlur = 4;
-    if (height > 560) {
+    if (prefs().tapes && height > 560) {
       const span = Math.min(225, x - 36),
         spacing = span / 28;
       for (let i = -28; i <= 28; i++) {
@@ -486,7 +901,12 @@
       g.fillText(bearing(yaw), x, top - 14);
       ship(g, x, top + 16, 0, 6, accent);
     }
-    if (width > 810 && height > 610) {
+    if (
+      prefs().tapes &&
+      width > 810 &&
+      height > 610 &&
+      (!prefs().relativity || height > 915)
+    ) {
       for (const [sign, value, label, readout] of [
         [-1, length(v) * 100, "SPEED  /  c", length(v).toFixed(3)],
         [1, pitch / rad, "PITCH", Math.round(pitch / rad) + "°"],
@@ -518,6 +938,20 @@
         g.fillText(readout, xx, y);
       }
     }
+    if (prefs().director && desired) {
+      const [dx, dy] = project(desired);
+      const u = clamp(dx, 32, width - 32),
+        w = clamp(dy, top + 36, Math.max(y, height - 184));
+      const color = "#d4aeff";
+      if (u !== dx || w !== dy)
+        ship(g, u, w, Math.atan2(dx - u, w - dy), 12, color);
+      else
+        for (const sign of [-1, 1]) {
+          line(g, u + sign * 8, w, u + sign * 27, w, color, 3);
+          line(g, u + sign * 8, w, u + sign * 8, w - sign * 10, color, 3);
+        }
+    }
+    if (!prefs().markers) return;
     const [a, b] = project(relative());
     const bottom = height <= 560 ? 102 : 170;
     const left = 28;
@@ -544,18 +978,19 @@
     g.setTransform(1, 0, 0, 1, 0, 0);
     SRKitCockpit.drawHeading(g, {
       velocity: v,
-      view: axes,
+      view: eye,
       project: (p) => scale(project(p), dpr),
       inset: 140 * dpr,
     });
   }
   reset();
+  setCamera("cockpit");
   deck.classList.add("vector");
   setMap("mini");
   hud.playback({ paused, rate });
   let last = performance.now();
   function frame(now) {
-    if (!guide.open) step(clamp((now - last) / 1000, 0, 0.08));
+    if (!guide.open && !options.open) step(clamp((now - last) / 1000, 0, 0.08));
     last = now;
     requestAnimationFrame(frame);
   }

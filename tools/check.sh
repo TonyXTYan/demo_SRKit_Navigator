@@ -18,6 +18,7 @@ step "the committed views are this build"; cmp "$tmp/srkit-views-check.js" srkit
 step "the committed cockpit is this build"
 python3 -I src/build_cockpit.py "$tmp/srkit-cockpit-check.js"
 cmp "$tmp/srkit-cockpit-check.js" srkit-cockpit.js
+step "Vector guidance"; node test/vector-flight.js
 step "parity";                      node test/backend-parity.js; node test/reach-traveller.js; node test/sky-physics.js
 if [[ "${SKIP_BROWSER:-}" != 1 ]]; then
   step "cockpit";                   node test/cockpit-smoke.js

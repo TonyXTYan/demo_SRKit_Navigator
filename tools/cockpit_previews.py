@@ -22,7 +22,9 @@ def install(site):
     branch, sha = data['source'].rsplit('@', 1)
     assets = site / 'cockpit-assets'
     assets.mkdir(exist_ok=True)
-    for file in (src / 'sky.webp', src / 'preview.js', root / 'srkit-cockpit.js'):
+    for file in (src / 'sky.webp', src / 'preview.js', src / 'guidance.js',
+                 src / 'spacecraft.js', src / 'three-r128.min.js', src / 'THREE-LICENSE.txt',
+                 root / 'srkit-cockpit.js'):
         shutil.copyfile(file, assets / file.name)
     page = (src / 'index.html').read_text(encoding='utf-8').replace(
         '{{styles}}', (src / 'theme.css').read_text(encoding='utf-8'))

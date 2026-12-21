@@ -160,11 +160,34 @@ Most rows record what was checked while the page was a mockup in the game's repo
 
 The [preview index](https://tonyxtyan.github.io/previews/) lists [Vector](https://tonyxtyan.github.io/demo_SRKit_Navigator/cockpit/) as the single cockpit. Speed and clock rate flank the attitude ball. The former Vector, Relay and Atlas preview URLs redirect here.
 
-In Vector, click the minimap or press M for a split view. Shift+M opens the full map or switches back to split view. On small screens the map fills the display. Click a beacon or its name to select it. M or Esc closes the map. The flight continues while the chart is open unless you pause it.
+### First rendezvous
 
-Drag to steer, hold W to accelerate or B to brake, use N to select a beacon and T to aim. H opens the guide.
+1. Press N or select a beacon on the map. T points the nose at it once. Turning does not change momentum. In the opening scene, aiming at Kestrel and coasting misses by about 31.6 light-seconds.
+2. Press G for an automatic rendezvous, or select **Director** next to the camera control and hold W. The lilac bars mark the recommended thrust direction. Director cuts forward thrust at the end of the burn. Release W and watch the countdown.
+3. In Director mode, hold B during the last three seconds of the coast to arm a timed stop. Hold until the ship stops. B otherwise brakes immediately. G again, a new target or manual flight input disengages Auto. An overshoot can require stopping and returning. Capture requires rest within 0.05 light-seconds.
 
-Vector mounts [the shared cockpit](src/cockpit/README.md). This example host integrates spatial four-velocity under a prescribed force in the station frame. It compares proper time and station time without light delay. The star field and planet are illustrative. The baked WebP travels with the repo. To regenerate it, run `python3 src/previews/sky.py` with NumPy, SciPy and ffmpeg available.
+| Control | Action |
+|---|---|
+| Drag or arrow keys | Steer, releasing an attitude lock. In orbit view, dragging moves the camera independently. |
+| W / S / B | Forward thrust, reverse thrust, brake |
+| L | Cycle manual, heading hold, prograde, retrograde, target lock and director |
+| M / Shift+M / Esc | Open map, change map size, return to flight. Compact screens use full map only. |
+| V / wheel or + and − | Cycle cockpit, elevated chase and orbit cameras. Adjust exterior distance. |
+| X | Hide the HUD for a cinematic view. X, Esc or double-tapping the sky restores it. |
+| I | Configure Flight, Science and Minimal layouts. Changes are stored locally per layout. |
+| P / R / ] / H | Pause, restart, change time scale, show guide |
+
+On the XY chart the solid lilac line is the flight plan. The dashed cyan line projects the current coast. The blue ring marks closest approach and the red ring marks where immediate braking would end. The amber dot marks the planned braking point. Close markers may coincide at system scale. The forward sector shows the viewing direction. Distances and guidance use all three spatial dimensions.
+
+### Dynamics and scope
+
+Vector mounts [the shared cockpit](src/cockpit/README.md). The [flight model](src/previews/guidance.js) assumes fixed beacons in a flat station frame with c = 1. It integrates position and proper time exactly for each leg of constant station force per rest mass. The drive changes spatial four-velocity at 0.45 per second. The brake removes it at 0.9 per second, stopping after a distance of (γ − 1) / 0.9. The director solves for a burn direction that accounts for sideways travel during acceleration. It tries several cruise momenta, checks braking clearance, and can stop and depart again if necessary. This yields a feasible route without optimizing travel time. ETA is the planned duration in station seconds.
+
+The **Science** layout includes rapidity, proper acceleration, Doppler and the received beacon clock. For station time t, range r and unit direction n from pilot to beacon, the timestamp is t − r and the received tick rate relative to pilot time is γ(1 + v·n). Negative times are signals emitted before the flight began. The ship and station clocks compare elapsed times without signal delay.
+
+The exterior [spacecraft](src/previews/spacecraft.js) is a procedural rigid model rendered with [Three.js r128](src/previews/THREE-LICENSE.txt) in WebGL. The chase and orbit cameras are virtual viewpoints on the current frame. The illustrated sky and ship omit optical distortions. There is no black hole in this preview. A future GR camera would need its own observer frame and light paths, visibility across the horizon, and a physical model of tidal stresses for a finite ship. A rigid camera offset cannot establish what an external observer would see there.
+
+The baked WebP travels with the repo. To regenerate it, run `python3 src/previews/sky.py` with NumPy, SciPy and ffmpeg available.
 
 To try a Pages build in a temporary folder, run the following from the repository root and open `http://127.0.0.1:8000/cockpit/`.
 

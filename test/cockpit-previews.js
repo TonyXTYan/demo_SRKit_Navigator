@@ -50,7 +50,7 @@ async function test() {
   const base = "http://127.0.0.1:" + server.address().port + prefix;
   const browser = await chromium.launch({
     executablePath: process.env.SRG_CHROMIUM,
-    args: ["--no-sandbox"],
+    args: ["--no-sandbox", "--enable-unsafe-swiftshader"],
   });
   try {
     const page = await browser.newPage();
@@ -220,6 +220,111 @@ async function test() {
         ) > t,
       frozen,
     );
+    // Verify persisted preferences and restoration from cinematic mode.
+    await key("i");
+    await page.locator("#preset").selectOption("Science");
+    await page.locator("#show-tapes").uncheck();
+    await key("Escape");
+    await page.reload();
+    await page.locator("#relativity").waitFor();
+    assert.equal(await page.locator("#preset").inputValue(), "Science");
+    assert.equal(await page.locator("#show-tapes").isChecked(), false);
+    await key("p");
+    const speedBefore = await value("speed");
+    await key("v");
+    await page.locator('[data-camera="chase"]').waitFor({ state: "attached" });
+    await page.locator("#craft").waitFor();
+    await key("v");
+    await page.locator('[data-camera="orbit"]').waitFor({ state: "attached" });
+    const before = await page.locator("#sky").getAttribute("style");
+    await page.mouse.move(600, 380);
+    await page.mouse.down();
+    await page.mouse.move(730, 434);
+    await page.mouse.up();
+    await page.waitForFunction(
+      (b) => document.querySelector("#sky").getAttribute("style") !== b,
+      before,
+    );
+    assert.equal(await value("speed"), speedBefore);
+    await key("x");
+    assert.equal(await page.locator("header").isVisible(), false);
+    await key("Escape");
+    await page.locator("header").waitFor();
+    await key("v");
+    assert.equal(await page.locator("#craft").isVisible(), false);
+    for (const setting of [
+      "heading",
+      "prograde",
+      "retrograde",
+      "target",
+      "director",
+      "free",
+    ]) {
+      await key("l");
+      assert.equal(await page.locator("#hold").inputValue(), setting);
+    }
+    // Step real animation callbacks in station-time increments without waiting
+    // three minutes or assuming an exact rendering cadence in CI.
+    await page.addInitScript(() => {
+      let stamp = performance.now();
+      window.requestAnimationFrame = (f) => {
+        window.nextFrame = f;
+        return 1;
+      };
+      window.framesForTest = (n) => {
+        for (let i = 0; i < n; i++) window.nextFrame((stamp += 80));
+      };
+    });
+    await page.reload();
+    const advance = (n) =>
+      page.evaluate((count) => window.framesForTest(count), n);
+    await advance(3);
+    await key("r");
+    await key("]");
+    await key("]");
+    await key("g");
+    await advance(5);
+    assert.equal(
+      await page.locator("#auto").getAttribute("aria-pressed"),
+      "true",
+    );
+    await key("n");
+    await advance(1);
+    assert.equal(
+      await page.locator("#auto").getAttribute("aria-pressed"),
+      "false",
+    );
+    await key("r");
+    await key("]");
+    await key("]");
+    await key("g");
+    await advance(20);
+    assert.match(await page.locator("#cue").textContent(), /Brake in/);
+    for (let i = 0; i < 10; i++) await advance(49);
+    await advance(3);
+    assert.equal(await page.locator("#cue").textContent(), "Braking");
+    await advance(20);
+    assert.equal(await page.locator("#cue").textContent(), "At beacon");
+    assert.equal(await value("speed"), 0);
+    assert.ok(parseFloat(await page.locator("#range").textContent()) < 0.05);
+    await key("r");
+    await key("]");
+    await key("]");
+    for (let i = 0; i < 5; i++) await key("l");
+    await page.keyboard.down("w");
+    await advance(23);
+    await page.keyboard.up("w");
+    assert.match(await page.locator("#cue").textContent(), /Brake in/);
+    assert.ok(parseFloat(await page.locator("#miss").textContent()) < 0.001);
+    // Arm before the braking event, spanning the planned cutoff within a frame.
+    for (let i = 0; i < 10; i++) await advance(48);
+    await page.keyboard.down("b");
+    await advance(1);
+    assert.match(await page.locator("#cue").textContent(), /Armed/);
+    await advance(25);
+    await page.keyboard.up("b");
+    assert.equal(await page.locator("#cue").textContent(), "At beacon");
+    assert.equal(await value("speed"), 0);
     assert.deepEqual(errors, []);
     console.log(
       "Cockpit previews passed on 5 viewport sizes, including legacy links, time dilation, throttle, brake and beacons.",
