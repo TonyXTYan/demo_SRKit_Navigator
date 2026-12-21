@@ -1,6 +1,6 @@
-# Navigator backend checks
+# Navigator checks
 
-Build the page first (the commands are in the Navigator's [README](../README.md)). Then, from the repository root:
+Build the page first (the commands are in the Navigator's [README](../README.md#building-and-checking)), or run `tools/check.sh`, which builds and runs all of these (`SKIP_BROWSER=1` leaves out the three browser checks). By hand, from the repository root:
 
 ```sh
 node test/backend-parity.js
@@ -11,9 +11,9 @@ node test/sky-smoke.js
 node test/views-smoke.js
 ```
 
-The browser test needs Playwright and uses its own Chromium; set `SRG_CHROMIUM` to use another browser, and `NODE_PATH` if Playwright is installed outside the checkout.
+The browser checks (`browser-smoke.js`, `sky-smoke.js`, `views-smoke.js`) need Playwright and use its own Chromium; set `SRG_CHROMIUM` to use another browser, and `NODE_PATH` if Playwright is installed outside the checkout.
 
-The three files were written for the first port of the Navigator, which used a Navigator-only Rust module. The backend they load now is SRKit's general engine behind `src/srkit-navigator.js`, so they are the acceptance test for the port: 7,145 and 926 assertions against the original equations, and 61 browser checks.
+`backend-parity.js`, `reach-traveller.js` and `browser-smoke.js` were written for the first port of the Navigator, which used a Navigator-only Rust module. The backend they load now is SRKit's general engine behind `src/srkit-navigator.js`, so they are the acceptance test for the port: 7,145 and 926 assertions against the original equations, and 61 browser checks.
 
 `backend-parity.js` loads the generated embedded WebAssembly adapter in a clean
 Node VM. It compares trip plans, ship clocks before/during/after a trip,
@@ -52,9 +52,5 @@ containment and restoration, 320 × 240 layout, renderer state, context
 restoration (when `WEBGL_lose_context` is exposed), and a switch to 3D spacetime.
 Set `SRG_THREE` to a local copy of three.js r128 for an offline run.
 
-Use `?benchmark=1` to display rolling animation callback FPS and p95 frame
-interval in 360° and 3D spacetime. Compare matched camera, DPR, scene, and
-exposure with warm shaders. The target is 8.33 ms at 120 Hz. Headless
-SwiftShader and a 60 Hz display cannot certify the target or headset
-performance. Callback intervals aren't GPU timing; confirm on the intended
-display/headset with the performance tools for that platform.
+Frame rate is not tested here: `?benchmark=1` is a manual check, described in
+the README's [Sky and galaxy renderers](../README.md#sky-and-galaxy-renderers).

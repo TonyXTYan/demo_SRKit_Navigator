@@ -21,7 +21,7 @@ The ODbL permits commercial use. A work made *with* the table (a rendered sky, a
 
 ## How it is made
 
-`src/build_stars.py` holds the whole method, which meets the ODbL's condition that a derived database is offered with its alterations or the means to make them. It selects every star SIMBAD lists with V ≤ 6.5 and a parallax, and everything with a parallax of 65.2 mas or more (within 50 light-years); converts to galactic coordinates and light-years; takes B − V from SIMBAD where it has both magnitudes and from the spectral class otherwise; removes clusters, planets and system entries that duplicate their components; and names stars from the IAU catalogue, then by Bayer or Flamsteed designation. `mass_est` is not data: it is a rough main-sequence fit from luminosity, used only to decide which labels show first.
+`src/build_stars.py` holds the whole method, which meets the ODbL's condition that a derived database is offered with its alterations or the means to make them. It selects every star SIMBAD lists with V ≤ 6.5 and a parallax, and everything with a parallax of 65.2 mas or more (within 50 light-years) that has a magnitude in V, G or R; converts to galactic coordinates and light-years; takes B − V from SIMBAD where it has both magnitudes and from the spectral class otherwise; removes clusters, planets and system entries that duplicate their components; and names stars from the IAU catalogue, then by Bayer or Flamsteed designation (the `id` column is the first of its HIP, HD, GJ or HR numbers, else SIMBAD's main identifier). `mass_est` is not data: it is a rough main-sequence fit from luminosity, used only to decide which labels show first.
 
 Downloaded 16 November 2026. 9,715 stars.
 

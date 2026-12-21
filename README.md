@@ -2,7 +2,9 @@
 
 A single web page for exploring relativistic travel: plan a ride at constant proper acceleration to a real star, the Galactic centre or Andromeda, and see the clocks, the sky, the maps and the spacetime charts as the traveller would, each drawn from what light has actually reached the ship. It doubles as a shareable explainer, so its text is written for general readers.
 
-The page is [`relativistic-navigator.html`](relativistic-navigator.html): one file, with the engine and the star table embedded. `.github/workflows/pages.yml` publishes it with GitHub Pages from `main`.
+The page is [`relativistic-navigator.html`](relativistic-navigator.html): one file, with the engine and the star table embedded. Live: <https://tonyxtyan.github.io/demo_SRKit_Navigator/>.
+
+**Branches.** `claude/dev` is the default and working branch: changes go there first (or to a branch off it). `.github/workflows/pages.yml` publishes from `main` only, when a push to `main` changes the page, the workflow or its two site tools (or when the workflow is run by hand), so the live page changes only when `main` does. The site is the page as `index.html`, with `LICENSE`, `STAR-DATA.md`, a `sitemap.xml` (`tools/sitemap.py`) and a `previews.json` (`tools/previews_manifest.py`) that marks the site public with no branch previews.
 
 The Navigator was part of the [SRKit](https://github.com/TonyXTYan/SRKit) repository (in `navigator/`) until 15 December 2026, when it moved here with its history so that SRKit holds only the engine. SRKit is a git submodule in `srkit/`, pinned to one commit: after cloning, run `git submodule update --init`. To move to a newer engine, check out that commit in `srkit/`, rebuild, run the checks and commit the new pin.
 
@@ -28,6 +30,9 @@ The page began as a design mockup for *The Special Relativity Game* (`docs/desig
 | `src/build_stars.py` | Builds `src/stars.json` from SIMBAD and the IAU Catalog of Star Names |
 | `src/stars.json` | 9,715 stars (V ≤ 6.5, plus everything SIMBAD has within 50 ly) in galactic coordinates. Its licence is not the code's: [`STAR-DATA.md`](STAR-DATA.md) |
 | `test/` | Comparisons with the original equations, and browser checks: [`test/README.md`](test/README.md) |
+| `tools/check.sh` | Every check CI runs, in one script ([Building and checking](#building-and-checking)) |
+| `tools/sitemap.py`, `tools/previews_manifest.py` | Write the Pages site's `sitemap.xml` and `previews.json` (used only by `pages.yml`) |
+| `.github/workflows/` | `ci.yml` (build, parity and browser checks on every push and pull request) and `pages.yml` (publishes `main`) |
 
 ## Building and checking
 
@@ -37,15 +42,17 @@ From the repository root, with Python 3, Node and SRKit's pinned Rust toolchain 
 python3 -I src/build_srkit.py
 python3 -I src/build_nav.py src/navigator.src.html src/stars.json \
   relativistic-navigator.html --standalone
-node test/backend-parity.js
-node test/reach-traveller.js
-node test/browser-smoke.js        # needs Playwright
 python3 -I src/build_views.py src/navigator.src.html src/stars.json \
   srkit-views.js
+node test/backend-parity.js
+node test/reach-traveller.js
+node test/sky-physics.js
+node test/browser-smoke.js        # needs Playwright
+node test/sky-smoke.js            # needs Playwright
 node test/views-smoke.js          # needs Playwright
 ```
 
-`tools/check.sh` does the same, and fails if the committed page is not what the sources build. Options of `build_nav.py`: without `--standalone` it writes the page body alone, for a viewer that adds its own HTML skeleton; `--stamp VERSION` writes a build stamp for the Debug panel (version, source commit and branch, build time, source hash; commit the source first so that the stamp names the commit).
+`tools/check.sh` runs all of these, and fails if the committed page or `srkit-views.js` is not exactly what the sources build; `SKIP_BROWSER=1 tools/check.sh` leaves out the three browser checks (CI runs them). Options of `build_nav.py`: without `--standalone` it writes the page body alone, for a viewer that adds its own HTML skeleton; `--stamp VERSION` writes a build stamp for the Debug panel (version, source commit and branch, build time, source hash; commit the source first so that the stamp names the commit).
 
 To rebuild the star table from fresh downloads (about 4 MB; the second SIMBAD address is the mirror the script falls back to):
 
@@ -84,14 +91,6 @@ How it is built, and why:
 
 ## Opening it
 
-In **Maps → Galaxy renderer**, choose **Gaussian splats** to try the aggregated galaxy layer in both the top-down and **3D** views. The renderer projects Gaussian groups from the existing Milky Way and Andromeda models, with a screen-space detail budget of up to 1,800 splats, with a coarser preview during map gestures. The models account for roughly 450 billion stars using an average stellar mass of 0.35 solar masses. Catalogue stars and landmarks remain individually selectable. Switch to **Points** to select a seeded waypoint.
-
-Open **View options** in the main sky panel, the 360° overlay or the headset panel to switch between **Gaussian splats** and **Points**. The settings are shared. The experiment projects each resolved galaxy cell as a Gaussian on a quad tangent to the sky, so the glow can stretch with perspective and exceed the GPU point-size limit. Catalogue stars and unresolved cells remain point sources. The screen renders only the diffuse glows at half width and height, then composites them with full-resolution stars and labels. WebXR draws glows directly at the headset resolution. Gaussian splats is the default. The inline look-around uses the same WebGL renderer as the 360° view when hardware WebGL is available, with a 640-pixel drawing-buffer limit on its long edge. The flat panorama uses Canvas 2D and catches up after motion stops while the inline GPU view is active. The inline Canvas fallback uses a smaller preview during drag or wheel gestures.
-
-**Auto** exposure meters the whole sky at a fixed reference scale, for the baseline exposure. Narrow WebGL views also meter their visible highlights to protect the forward cone from clipping, while the flat panorama keeps the whole-sky exposure. It adapts in stops using elapsed time, with faster darkening and slower brightening. During playback, it looks 100 ms ahead on the planned ride and limits the predicted highlight correction to 3 stops. Manual exposure stays fixed. Choose **Manual** to hold a fixed exposure from −96 to +8 stops. The first switch to Manual starts from the current exposure, and the manual setting is remembered while the page is open.
-
-To compare performance on a GPU, append `?benchmark=1` and use the inline WebGL view or **Open 360° view**. The readout reports average callback FPS and 95th-percentile callback interval over the last 120 frames, clearing the sample when you toggle renderers. On a 120 Hz display, compare against the 8.33 ms refresh interval at launch, zoomed in, and near the flip. The display reports browser callback cadence.
-
 - **Desktop:** open `relativistic-navigator.html` in a browser. Everything works except the phone gyro and WebXR. The 360° view loads three.js r128 from jsDelivr, so it needs a network connection.
 - **Phone gyro and WebXR headsets:** these need the page served over HTTPS (or `localhost` on the same device) [K: browsers expose device orientation and WebXR only in secure contexts]. Options:
   - serve the folder (`python3 -m http.server 8000`) and put an HTTPS tunnel in front of it;
@@ -102,9 +101,19 @@ To compare performance on a GPU, append `?benchmark=1` and use the inline WebGL 
   - **Headset:** open the page in the headset's browser (Quest Browser, Safari on Vision Pro) and press "Enter VR". Use the floating panel: touch a button with a fingertip, or look at it and pinch (Vision Pro), or point and pull the trigger. The button lights up and acts when you let go; pinches just off a button snap to it. Pinch on the sky to pick a star. The panel's last line shows where your last pinch landed.
 - **Inside the claude.ai viewer,** motion sensors and WebXR are blocked: the page explains this when you press those buttons. Drag-to-look and full screen still work there (full window on phones).
 
+## Sky and galaxy renderers
+
+In **Maps → Galaxy renderer**, choose **Gaussian splats** to try the aggregated galaxy layer in both the top-down and **3D** views. The renderer projects Gaussian groups from the existing Milky Way and Andromeda models, with a screen-space detail budget of up to 1,800 splats, with a coarser preview during map gestures. The models account for roughly 450 billion stars using an average stellar mass of 0.35 solar masses. Catalogue stars and landmarks remain individually selectable. Switch to **Points** to select a seeded waypoint.
+
+Open **View options** in the main sky panel, the 360° overlay or the headset panel to switch between **Gaussian splats** and **Points**. The settings are shared. The experiment projects each resolved galaxy cell as a Gaussian on a quad tangent to the sky, so the glow can stretch with perspective and exceed the GPU point-size limit. Catalogue stars and unresolved cells remain point sources. The screen renders only the diffuse glows at half width and height, then composites them with full-resolution stars and labels. WebXR draws glows directly at the headset resolution. In the sky, Gaussian splats is the default; the maps start on Points. The inline look-around uses the same WebGL renderer as the 360° view when hardware WebGL is available, with a 640-pixel drawing-buffer limit on its long edge. The flat panorama uses Canvas 2D and catches up after motion stops while the inline GPU view is active. The inline Canvas fallback uses a smaller preview during drag or wheel gestures.
+
+**Auto** exposure meters the whole sky at a fixed reference scale, for the baseline exposure. Narrow WebGL views also meter their visible highlights to protect the forward cone from clipping, while the flat panorama keeps the whole-sky exposure. It adapts in stops using elapsed time, with faster darkening and slower brightening. During playback, it looks 100 ms ahead on the planned ride and limits the predicted highlight correction to 3 stops. Manual exposure stays fixed. Choose **Manual** to hold a fixed exposure from −96 to +8 stops. The first switch to Manual starts from the current exposure, and the manual setting is remembered while the page is open.
+
+To compare performance on a GPU, append `?benchmark=1` and use the inline WebGL view, **Open 360° view** or the 3D spacetime view. The readout reports average callback FPS and 95th-percentile callback interval over the last 120 frames, clearing the sample when you toggle renderers. On a 120 Hz display, compare against the 8.33 ms refresh interval at launch, zoomed in, and near the flip. The display reports browser callback cadence, not GPU timing: compare matched camera, pixel ratio, scene and exposure with warm shaders, and confirm on the intended display or headset, since headless software GL and a 60 Hz display cannot certify the target.
+
 ## Status
 
-The table under Status records what was checked while the page was a mockup in the game's repository, mostly before the port to SRKit; `navigation_maps.py` and the design document it mentions are there. Headset and phone-sensor hardware have not been tried since the port.
+Most rows record what was checked while the page was a mockup in the game's repository, before the port to SRKit; a few add checks made since (the views test, scale morphs). `navigation_maps.py` and the design document the rows mention are in the game's repository, which is private. Headset and phone-sensor hardware have not been tried since the port.
 
 | Item | Status |
 | --- | --- |
