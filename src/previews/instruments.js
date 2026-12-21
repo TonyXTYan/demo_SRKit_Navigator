@@ -8,6 +8,7 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     accelDial: "Acceleration",
     fuelDial: "Fuel",
     thrustDial: "Thrust",
+    wheelDial: "Reaction wheels",
     velocityDial: "Speed",
     compass: "Attitude ball",
     clockDial: "Clock rate",
@@ -34,6 +35,7 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
       "compass",
       "clockDial",
       "thrustDial",
+      "wheelDial",
       "plot",
     ],
     Science: Object.keys(legacy),
@@ -53,6 +55,7 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     "accelDial",
     "fuelDial",
     "thrustDial",
+    "wheelDial",
     "clockDial",
     "signalDial",
     "closingDial",
@@ -75,8 +78,12 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     // Upgrade the old stock Flight row without rearranging a custom panel.
     if (
       name === "Flight" &&
-      !old?.speedScale &&
-      instruments.join() === "timeDial,velocityDial,compass,clockDial,plot"
+      !old?.wheelVersion &&
+      ((!old?.speedScale &&
+        instruments.join() ===
+          "timeDial,velocityDial,compass,clockDial,plot") ||
+        instruments.join() ===
+          "timeDial,fuelDial,velocityDial,compass,clockDial,thrustDial,plot")
     )
       instruments.splice(0, instruments.length, ...stock.Flight);
     const faces = {};
@@ -84,6 +91,7 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
       if (styles.includes(old?.faces?.[id])) faces[id] = old.faces[id];
     return {
       instruments,
+      wheelVersion: 1,
       faces,
       reference: ["launch", "saved"].includes(old?.reference)
         ? old.reference
@@ -249,6 +257,8 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     frameName,
     rapidity,
     maxThrust,
+    wheels,
+    engine,
     gamma,
     proper,
     station,
@@ -308,12 +318,28 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
             id,
             "THRUST",
             maxThrust ? obs.thrust / maxThrust : 0,
-            VectorFlight.teranewtons(obs.thrust).toFixed(2) + " TN",
+            engine.teranewtons(obs.thrust).toFixed(2) + " TN",
             "#91ccff",
             "percent",
-            "MAX " + VectorFlight.teranewtons(maxThrust).toFixed(2),
+            "MAX " + engine.teranewtons(maxThrust).toFixed(2),
           );
           break;
+        case "wheelDial": {
+          const load = Math.min(1, Math.hypot(...wheels));
+          const magnitude = wheels.map(Math.abs);
+          const axis = magnitude.indexOf(Math.max(...magnitude));
+          const detail = load < 0.005 ? "IDLE" : ["YAW", "PITCH", "ROLL"][axis];
+          dial(
+            id,
+            "WHEELS",
+            load,
+            Math.round(load * 100) + "%",
+            load > 0.995 ? "#ffcb86" : "#c6acff",
+            "percent",
+            detail,
+          );
+          break;
+        }
         case "accelDial":
           dial(
             id,

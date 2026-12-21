@@ -1,21 +1,100 @@
+"use strict";
 // Station coordinates in light-seconds, seconds, c = 1. u = gamma * velocity.
 // Beacons are fixed in this frame. This model is deliberately separate from GR.
-function configureFlight(settings) {
-  "use strict";
+// Illustrative fleet. standardTN is the 100% directional thrust rating.
+// ramp is the proper time from rest to full wheel momentum at peak torque.
+const flightHulls = {
+  pioneer: {
+    dryTonnes: 1,
+    tankTonnes: 499,
+    standardTN: 33.75,
+    ramp: 0.12,
+    limits: {
+      pitch: 90,
+      yaw: 90,
+      roll: 120,
+      forward: 150,
+      reverse: 100,
+      left: 125,
+      right: 125,
+      up: 100,
+      down: 100,
+    },
+  },
+  argosy: {
+    dryTonnes: 6,
+    tankTonnes: 3594,
+    standardTN: 130,
+    ramp: 0.36,
+    limits: {
+      pitch: 30,
+      yaw: 30,
+      roll: 60,
+      forward: 125,
+      reverse: 75,
+      left: 50,
+      right: 50,
+      up: 50,
+      down: 50,
+    },
+  },
+  halo: {
+    dryTonnes: 1,
+    tankTonnes: 1999,
+    standardTN: 96,
+    ramp: 0.2,
+    limits: {
+      pitch: 60,
+      yaw: 60,
+      roll: 30,
+      forward: 100,
+      reverse: 100,
+      left: 75,
+      right: 75,
+      up: 75,
+      down: 75,
+    },
+  },
+  vector: {
+    dryTonnes: 1,
+    tankTonnes: 239,
+    standardTN: 26,
+    ramp: 0.08,
+    limits: {
+      pitch: 120,
+      yaw: 60,
+      roll: 180,
+      forward: 150,
+      reverse: 75,
+      left: 75,
+      right: 75,
+      up: 125,
+      down: 100,
+    },
+  },
+};
+
+function configureFlight(settings = {}) {
   // Each opposing pair has independent hardware. Guided burns must
   // remain feasible for every attitude along a precomputed trajectory.
-  const rate = (name) => ((settings?.[name] ?? 90) * Math.PI) / 180;
+  const hull = flightHulls[settings.hull ?? "pioneer"];
+  const { dryTonnes, tankTonnes, standardTN, ramp } = hull;
+  const wetTonnes = dryTonnes + tankTonnes,
+    dry = dryTonnes / wetTonnes;
+  const teranewtons = (force) => (force * wetTonnes * 1000 * 299792458) / 1e12;
+  const limit = (name) => settings[name] ?? hull.limits[name];
+  const rate = (name) => (limit(name) * Math.PI) / 180;
   const power = (name) =>
-    (settings?.[name] ?? 100) * 0.0045 * ((settings?.throttle ?? 100) / 100);
+    (standardTN / teranewtons(1)) *
+    (limit(name) / 100) *
+    ((settings.throttle ?? 100) / 100);
   const rates = [rate("yaw"), rate("pitch"), rate("roll")];
   const positive = [power("right"), power("up"), power("forward")];
   const negative = [power("left"), power("down"), power("reverse")];
   const capacity = (i, k) => (k < 0 ? negative[i] : positive[i]);
   const drive = Math.min(...positive, ...negative),
     brake = drive,
-    wetTonnes = 50,
-    dry = 1 / wetTonnes,
-    cruise = 3,
+    cruise = settings.cruise ?? 3,
     zero = [0, 0, 0];
   const norm = (a) => Math.hypot(...a);
   const unit = (a) => scale(a, 1 / (norm(a) || 1));
@@ -27,8 +106,10 @@ function configureFlight(settings) {
   const massOf = (s) => s.mass ?? 1;
   const reserve = (s) => Math.log(massOf(s) / dry);
   const fuel = (s) => (massOf(s) - dry) / (1 - dry);
-  // One unit of thrust is the wet mass (50 t) times c per second.
-  const teranewtons = (force) => (force * wetTonnes * 1000 * 299792458) / 1e12;
+  // Hull swaps are a preview operation. Preserve tank fraction exactly at
+  // empty and full, even when the new ship has a different dry mass ratio.
+  const massAt = (fraction) =>
+    fraction >= 1 ? 1 : dry + (1 - dry) * Math.max(0, fraction);
   // Spatial part of the four-velocity boosted to the reference rest frame.
   function relative(u, reference = zero) {
     const q = norm(
@@ -160,41 +241,68 @@ function configureFlight(settings) {
     const up = unit(cross(banked, nose));
     return [cross(nose, up), up, nose];
   }
-  function slew(axes, { aim, turnX = 0, turnY = 0, roll = 0 }, seconds) {
-    if (seconds <= 0) return { axes, rotation: zero };
-    // Held keys command a constant angular velocity in the hull frame.
-    // Use a single rotation so a combined turn is independent of frame rate.
-    if (turnX || turnY) {
-      const rotation = unit([turnX, turnY, roll]);
-      const [x, y, z] = rotation.map((v, i) => v * rates[i]);
-      const [r, u, f] = axes;
-      const axis = unit(plus(plus(scale(r, y), u, -x), f, z));
-      const angle = Math.hypot(x, y, z) * seconds;
-      const rotateAxis = (v) =>
-        plus(
-          plus(scale(v, Math.cos(angle)), cross(axis, v), Math.sin(angle)),
-          axis,
-          dot(axis, v) * (1 - Math.cos(angle)),
+  // Body angular momentum in units of each axis capacity. For a zero
+  // external torque and fixed principal inertias, wheels carry the opposite
+  // momentum. A constant body rate therefore needs no further wheel torque.
+  function spin(axes, rotation, seconds) {
+    if (!norm(rotation) || !seconds) return axes;
+    const [x, y, z] = rotation.map((v, i) => v * rates[i]);
+    const [r, u, f] = axes;
+    const axis = unit(plus(plus(scale(r, y), u, -x), f, -z));
+    const angle = Math.hypot(x, y, z) * seconds;
+    const rotateAxis = (v) =>
+      plus(
+        plus(scale(v, Math.cos(angle)), cross(axis, v), Math.sin(angle)),
+        axis,
+        dot(axis, v) * (1 - Math.cos(angle)),
+      );
+    const nose = unit(rotateAxis(f));
+    const up = unit(cross(rotateAxis(r), nose));
+    return [cross(nose, up), up, nose];
+  }
+  function stoppingNose(axes, rotation) {
+    return spin(axes, rotation, (ramp * norm(rotation)) / 2)[2];
+  }
+  function slew(
+    axes,
+    { aim, turnX = 0, turnY = 0, roll = 0 },
+    seconds,
+    rotation = zero,
+  ) {
+    if (seconds <= 0) return { axes, rotation };
+    const keyTurn = turnX || turnY;
+    const held = keyTurn ? unit([turnX, turnY, roll]) : null;
+    // Use proper-time substeps even on coasts, where the renderer may step
+    // by a third of a second. Integrate ramp and constant-rate parts separately.
+    const count = Math.ceil(seconds * 240),
+      h = seconds / count;
+    for (let i = 0; i < count; i++) {
+      let goal = held;
+      if (!keyTurn) {
+        const [yaw, pitch] = offset(axes, aim);
+        const x = yaw / rates[0],
+          y = pitch / rates[1];
+        const travel = Math.hypot(x, y);
+        if (travel < 1e-10 && !roll && !norm(rotation)) break;
+        // Reserve the next step plus the distance needed to spin back down.
+        // v*h + ramp*v^2/2 = travel in normalized axis units.
+        const swing = Math.min(
+          1 / Math.hypot(1, roll),
+          (Math.sqrt(h * h + 2 * ramp * travel) - h) / ramp,
         );
-      const nose = unit(rotateAxis(f));
-      const up = unit(cross(rotateAxis(r), nose));
-      return { axes: [cross(nose, up), up, nose], rotation };
+        const k = travel < 1e-10 ? 0 : swing / travel;
+        goal = [x * k, y * k, roll * Math.sqrt(Math.max(0, 1 - swing * swing))];
+      }
+      const change = plus(goal, rotation, -1);
+      const duration = norm(change) * ramp;
+      const next = duration <= h ? goal : plus(rotation, change, h / duration);
+      const rampTime = Math.min(duration, h);
+      if (rampTime)
+        axes = spin(axes, scale(plus(rotation, next), 0.5), rampTime);
+      if (h > rampTime) axes = spin(axes, next, h - rampTime);
+      rotation = next;
     }
-    // Normalize in units of actuator capacity. This preserves the pointer
-    // bearing even with different pitch and yaw limits.
-    const [x, y] = offset(axes, aim);
-    const travel = Math.hypot(x / rates[0], y / rates[1]);
-    const swing = Math.min(travel, seconds / Math.hypot(1, roll));
-    const twist =
-      roll *
-      rates[2] *
-      Math.sqrt(Math.max(0, seconds * seconds - swing * swing));
-    const k = swing / (travel || 1);
-    const step = [x * k, y * k, twist];
-    return {
-      axes: rotate(axes, ...step),
-      rotation: step.map((a, i) => a / (rates[i] * seconds)),
-    };
+    return { axes, rotation };
   }
   function driveForce(axes, keys) {
     return unit(keys).reduce(
@@ -204,14 +312,19 @@ function configureFlight(settings) {
   }
   // Sample a turning burn at the midpoint of each short interval. The
   // actual turn uses the elapsed proper time from the integrated burn.
-  function pilot(state, axes, command, keys, dt) {
+  function pilot(state, axes, command, keys, dt, rotation = zero) {
     const count = Math.max(1, Math.ceil(dt * 120));
     const h = dt / count;
-    let rotation = zero;
+
     for (let i = 0; i < count; i++) {
-      const mid = slew(axes, command, h / (2 * gamma(state.u)));
+      const mid = slew(axes, command, h / (2 * gamma(state.u)), rotation);
       const next = advance(state, driveForce(mid.axes, keys), h);
-      ({ axes, rotation } = slew(axes, command, next.tau - state.tau));
+      ({ axes, rotation } = slew(
+        axes,
+        command,
+        next.tau - state.tau,
+        rotation,
+      ));
       state = next;
     }
     return {
@@ -322,12 +435,12 @@ function configureFlight(settings) {
       halt();
       if (norm(plus(target, s.p, -1)) <= 0.05) return legs;
     } else if (q > 0) {
-      for (const peak of [
-        Math.max(q, cruise),
-        Math.max(q, 1.5),
-        Math.max(q, 0.6),
-        q,
-      ]) {
+      for (const peak of new Set([
+        cruise,
+        Math.min(cruise, 1.5),
+        Math.min(cruise, 0.6),
+        Math.min(cruise, q),
+      ])) {
         const solution = intercept(s, target, peak);
         if (!solution) continue;
         leg("Burn", solution.f, solution.dt);
@@ -378,6 +491,10 @@ function configureFlight(settings) {
   }
   return {
     relative,
+    hulls: flightHulls,
+    hull,
+    stoppingNose,
+    massAt,
     dry,
     wetTonnes,
     fuel,

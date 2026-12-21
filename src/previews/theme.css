@@ -859,6 +859,24 @@ footer {
   color: var(--mint);
   margin: 0 0 15px;
 }
+#hullData {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: #0b1825;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  gap: 10px 6px;
+  color: #9bb6ce;
+  font: 12px system-ui;
+}
+#hullData output {
+  display: block;
+  color: var(--mint);
+  font: 600 clamp(10px, 2.9vw, 14px) var(--mono);
+  margin-top: 3px;
+  white-space: nowrap;
+}
 #options #engineInfo,
 #options #frameInfo,
 #options #tuning {

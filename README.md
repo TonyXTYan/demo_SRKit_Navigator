@@ -158,7 +158,7 @@ Most rows record what was checked while the page was a mockup in the game's repo
 
 ## Vector cockpit
 
-The [preview index](https://tonyxtyan.github.io/previews/) lists [Vector](https://tonyxtyan.github.io/demo_SRKit_Navigator/cockpit/) as the single cockpit. In **Flight**, speed and clock rate flank the attitude ball. Fuel and thrust sit beside them. The outer dials show elapsed ship and station time on the left and a north-up minimap on the right. The two clock arcs sweep once per minute on their own clocks. Click the map to expand it. **Science** adds proper acceleration and the selected beacon’s Doppler factor. Both needles use a compressed scale with 1 at the top. Blue means faster received ticks and red means slower ticks.
+The [preview index](https://tonyxtyan.github.io/previews/) lists [Vector](https://tonyxtyan.github.io/demo_SRKit_Navigator/cockpit/) as the single cockpit. In **Flight**, speed and clock rate flank the attitude ball. The fuel, thrust and reaction wheel gauges show the resources in use. The outer dials show elapsed ship and station time on the left and a north-up minimap on the right. The two clock arcs sweep once per minute on their own clocks. Click the map to expand it. **Science** adds proper acceleration and the selected beacon’s Doppler factor. Both needles use a compressed scale with 1 at the top. Blue means faster received ticks and red means slower ticks.
 
 Press **I** to preview changes while the flight clock is frozen. The scene updates as you change cameras, distance, hull, layout or individual instruments. Choosing a ship or moving the distance slider in cockpit view opens the chase camera. Press I again or Esc to return to flight. Layout and hardware preferences are saved on this device. The former Vector, Relay and Atlas preview URLs redirect here.
 
@@ -166,7 +166,7 @@ Press **I** to preview changes while the flight clock is frozen. The scene updat
 
 Press **I → Map & instruments**. Choose **Tracking** for a first look at the 3D map and target dials. The gold pointer shows which way to turn in the ship frame. It turns coral for targets behind the ship. The readout shows range and the angle away from the nose. Closing speed is positive on approach. The timer assumes you follow the director and counts station seconds to the next planned brake, then to the end of that braking leg. Its scale tops out at 60 seconds. The number continues above 60.
 
-Check any of the twelve instruments and drag the enabled rows into reading order or use the up and down buttons. Small portrait screens wrap long rows. Choose **Needle**, **Arc** or **Digital** as the default face for the eight numeric gauges. Each gauge can override that choice. The dual clock, target, ball and map have dedicated faces. Each layout remembers the map, instruments, order, styles and overlays independently. Reset affects only the current layout.
+Check any of the thirteen instruments and drag the enabled rows into reading order or use the up and down buttons. Small portrait screens wrap long rows. Choose **Needle**, **Arc** or **Digital** as the default face for the nine numeric gauges. Each gauge can override that choice. The dual clock, target, ball and map have dedicated faces. Each layout remembers the map, instruments, order, styles and overlays independently. Reset affects only the current layout.
 
 **Speed & clock frame** changes the speed dial, speed tape, γ and clock rate. Choose Station (all beacons are stationary), Launch (the initial velocity), or **Capture current velocity** to create a coasting reference. Capture sets the relative speed to zero and the rate to 1× at that instant. The reference persists across restarts until replaced. The selected frame is saved per layout. The calculator boosts the ship four-velocity into that frame. At relative speed β the clock rate is √(1 − β²). The two elapsed clocks, beacon readings, map, direction markers, braking and flight plan keep their station-frame conventions.
 
@@ -210,7 +210,7 @@ On the three distance maps the solid lilac line is the flight plan. The dashed c
 
 **Coupled** is the default in cockpit and chase. Move right to yaw right or up to pitch up. Q / E rolls the frame around the nose, so the cursor and thrust keys still follow the hull after a quarter turn or a loop. The horizon stays banked after release. The cyan ring shows the commanded direction, up to 35° ahead. Its dashed line closes as the ship catches up. Select **Drag sky** in I for reversed dragging. Arrow keys turn only while held. Pausing freezes the hull and still allows aim and orbit changes.
 
-Each hull has its own demo tuning. Turn rates are degrees per ship second. Thrust ratings are percentages of standard power.
+Each hull has its own demo tuning. Turn rates are degrees per ship second. Thrust ratings are percentages of the selected hull’s standard thrust.
 
 | Hull | Pitch / yaw / roll | Forward / reverse | Left / right | Up / down |
 |---|---|---|---|---|
@@ -219,17 +219,34 @@ Each hull has its own demo tuning. Turn rates are degrees per ship second. Thrus
 | Halo · explorer | 60 / 60 / 30 | 100 / 100 | 75 / 75 | 75 / 75 |
 | Vector · spaceplane | 120 / 60 / 180 | 150 / 75 | 75 / 75 | 125 / 100 |
 
-Switching hulls preserves position, velocity, attitude, clocks and fuel. Jet plumes indicate translation and rotation commands. The ratings are gameplay choices. The controller omits rotational inertia, fuel cost for turning and individual jet dynamics.
+The four hulls have different dry masses, tank capacities, thrust ratings and reaction wheels. These are illustrative gameplay values. The thrust columns assume the stock axis settings and 100% max thrust. TN means teranewtons.
 
-In **I → Individual limits**, set each turn rate from 30 to 180°/s and each thrust limit from 50 to 200%. At γ = 2 and 1× playback, a 90° turn at 90°/s takes two station seconds. T, attitude holds and Auto use the same limits. The main rate selector sets all three rotation axes together. Restore defaults resets just the selected ship. On first load, the previous all-90°/s, all-100% profile is treated as stock. Other saved profiles retain their custom tuning.
+| Hull | Dry (t) | Fuel (t) | Standard (TN) | Forward (TN) | Brake (TN) | Wheel ramp (ship s) |
+|---|---:|---:|---:|---:|---:|---:|
+| Pioneer | 1 | 499 | 33.75 | 50.625 | 33.75 | 0.12 |
+| Argosy | 6 | 3,594 | 130 | 162.5 | 65 | 0.36 |
+| Halo | 1 | 1,999 | 96 | 96 | 72 | 0.20 |
+| Vector | 1 | 239 | 26 | 39 | 19.5 | 0.08 |
+
+Press **J** to compare hulls in flight. A preview swap keeps the current position, velocity, attitude, clocks, fractional wheel load and percentage of fuel remaining. A half-full Pioneer therefore becomes a half-full Argosy. Guidance recomputes using the new mass and thrust. R restarts with a full tank.
+
+### Reaction wheels
+
+Q/E, the arrow keys, the mouse and the attitude holds share the same wheel bank. The ship spins up gradually. Release the keys and the controller brakes the turn. The pointer controller starts braking in advance of the selected direction. The **Wheels** dial shows the fraction of momentum capacity in use and the dominant axis. At 100% the ship can maintain a steady turn. Stopping the rotation returns the wheels to idle. Only translation and braking fire the external jets.
+
+This model assumes a torque-free spacecraft with zero initial angular momentum and fixed principal inertias. The wheels carry equal and opposite angular momentum to the rotating hull. Per-axis angular velocities divided by their limits give normalized momentum components. The controller caps the vector length at one and its rate of change at one divided by the hull’s wheel ramp time, measured in ship seconds. This models a finite momentum and torque budget. It omits battery drain, changes in inertia as fuel burns, external torques and propellant for dumping accumulated momentum. The wheels can steer with the main tank empty.
+
+In **I → Individual limits**, set each turn rate from 30 to 180°/s and each thrust limit from 50 to 200%. At γ = 2 and 1× playback, the ship covers 90° in two station seconds once it has reached 90°/s. T, attitude holds and Auto use the same limits. The main rate selector sets all three rotation axes together. Restore defaults resets just the selected ship. On first load, the previous all-90°/s, all-100% profile is treated as stock. Other saved profiles retain their custom tuning.
 
 The axes share one normalized budget for rotation and another for manual thrust. A diagonal input divides power between axes. Guided thrust uses the lowest directional limit so a scheduled burn stays feasible through any turn. B brakes against station velocity at that same conservative rating. **I → Max thrust** scales every direction from 10% to 100%, including Auto, Director and B. The planner updates the route and stop markers after a hardware or thrust change.
 
 ### Fuel and stopping
 
-Every hull starts at 50 tonnes with 49 tonnes of fuel. These demo masses make the change in proper acceleration easy to see. The Flight fuel dial shows the percentage and tonnes left. The amber tick shows the minimum fuel level for a stop at the current speed. Below it, the dial turns red, the stop marker disappears and Auto cannot promise a rendezvous. A partial braking burn can still slow the ship until the tank runs dry. Coasting uses no fuel. R restarts with a full tank.
+Open **I** to see the selected hull’s specs, current mass and forecast arrival fuel. The Flight fuel dial shows the percentage and tonnes left. The amber tick shows the minimum fuel level for a stop at the current speed. Below it, the dial turns red, the stop marker disappears and Auto cannot promise a rendezvous. A partial braking burn can still slow the ship until the tank runs dry. Coasting uses no fuel. R restarts with a full tank.
 
-The thrust dial shows actual force in teranewtons (TN) and the current maximum for the command. At idle it shows the forward limit. At full power Pioneer can apply 10.12 TN forward and 6.75 TN for braking. Add **Acceleration** to see the proper acceleration rise during a constant-thrust burn. For example, 6.75 TN produces about 0.45 c/s at 50 t and 0.90 c/s at 25 t. A beacon rendezvous can consume most of the tank.
+The thrust dial shows actual force in teranewtons (TN) and the current maximum for the command. At idle it shows the forward limit. At full power Pioneer can apply 50.625 TN forward and 33.75 TN for braking. Add **Acceleration** to see the proper acceleration rise during a constant-thrust burn. For example, 33.75 TN produces about 0.225 c/s at 500 t and 0.45 c/s at 250 t.
+
+**I → Guided cruise** lets Auto and Director trade speed for fuel. The planner targets 0.949 c (Fast), 0.832 c (Tour) or 0.600 c (Economy) when the route allows. These are planning targets. Manual flight remains unrestricted. Lowering the maximum thrust alone changes how long a given burn takes. Lowering the peak speed also reduces the cost of accelerating and stopping. Pioneer’s opening Kestrel plan leaves about 5% on Fast, 18% on Tour and 42% on Economy.
 
 ### Dynamics and scope
 

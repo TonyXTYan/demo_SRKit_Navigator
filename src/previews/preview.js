@@ -22,6 +22,7 @@
     pitch,
     position,
     momentum,
+    wheels,
     mass,
     station,
     proper,
@@ -113,60 +114,19 @@
   const turnRate = el("turnRate");
   const rotations = ["pitch", "yaw", "roll"];
   const translations = ["forward", "reverse", "left", "right", "up", "down"];
-  // Rates in degrees per ship second and six independent thrust percentages.
-  const defaults = {
-    pioneer: {
-      pitch: 90,
-      yaw: 90,
-      roll: 120,
-      forward: 150,
-      reverse: 100,
-      left: 125,
-      right: 125,
-      up: 100,
-      down: 100,
-    },
-    argosy: {
-      pitch: 30,
-      yaw: 30,
-      roll: 60,
-      forward: 125,
-      reverse: 75,
-      left: 50,
-      right: 50,
-      up: 50,
-      down: 50,
-    },
-    halo: {
-      pitch: 60,
-      yaw: 60,
-      roll: 30,
-      forward: 100,
-      reverse: 100,
-      left: 75,
-      right: 75,
-      up: 75,
-      down: 75,
-    },
-    vector: {
-      pitch: 120,
-      yaw: 60,
-      roll: 180,
-      forward: 150,
-      reverse: 75,
-      left: 75,
-      right: 75,
-      up: 125,
-      down: 100,
-    },
-  };
+  const defaults = Object.fromEntries(
+    Object.entries(VectorFlight.hulls).map(([name, hull]) => [
+      name,
+      hull.limits,
+    ]),
+  );
   const launch = scale(direction(-0.061, -0.032), 0.84);
   const captured = saved.captured;
   let reference =
     Array.isArray(captured) &&
     captured.length === 3 &&
     captured.every(Number.isFinite) &&
-    length(captured) < 100
+    length(captured) < 2500
       ? captured
       : null;
   el("reference").querySelector('[value="saved"]').disabled = !reference;
@@ -181,6 +141,10 @@
   if (Array.from(throttle.options).some((o) => o.value === saved.throttle))
     throttle.value = saved.throttle;
   throttle.onchange = tune;
+  const cruise = el("cruise");
+  if (Array.from(cruise.options).some((o) => o.value === saved.cruise))
+    cruise.value = saved.cruise;
+  cruise.onchange = tune;
   const hardware = {};
   const rates = [30, 60, 90, 120, 180];
   const levels = [50, 75, 100, 125, 150, 200];
@@ -204,7 +168,19 @@
   }
   function tune() {
     const spec = hardware[model.value];
-    F = VectorFlight.configure({ ...spec, throttle: +throttle.value });
+    const previous = F;
+    F = VectorFlight.configure({
+      ...spec,
+      hull: model.value,
+      throttle: +throttle.value,
+      cruise: +cruise.value,
+    });
+    if (position && F.hull !== previous.hull)
+      mass = F.massAt(previous.fuel(state()));
+    const { dryTonnes, tankTonnes, ramp } = F.hull;
+    show("dryMass", dryTonnes + " t");
+    show("tankSize", tankTonnes.toLocaleString("en-US") + " t");
+    show("spinTime", ramp.toFixed(2) + " s");
     const name = model.selectedOptions[0].text.split(" · ")[0];
     const isStock = Object.keys(spec).every(
       (k) => spec[k] === defaults[model.value][k],
@@ -274,6 +250,7 @@
           hardware,
           hardwareVersion: 2,
           throttle: throttle.value,
+          cruise: cruise.value,
           captured: reference,
           model: model.value,
           steerMode: steerMode.value,
@@ -611,6 +588,7 @@
     position = [0, 0, 0];
     momentum = launch;
     mass = 1;
+    wheels = F.zero;
     paused = false;
     rate = 1;
     trail = [position];
@@ -908,14 +886,16 @@
           axes,
           rotation,
           force,
-        } = F.pilot(state(), start, command, keys, dt));
+        } = F.pilot(state(), start, command, keys, dt, wheels));
       } else next = F.advance(state(), force, dt, manualBrake);
       route = F.plan(next, target());
       if (manualBrake && !length(next.u)) force = F.zero;
     }
     const budget = next.tau - proper;
-    if (!rotation) ({ axes, rotation } = F.slew(start, command, budget));
-    if (steering) aim = axes[2];
+    if (!rotation)
+      ({ axes, rotation } = F.slew(start, command, budget, wheels));
+    wheels = rotation;
+    if (steering) aim = F.stoppingNose(axes, wheels);
     yaw = azimuth(axes[2]);
     pitch = elevation(axes[2]);
     ({ p: position, u: momentum, mass, t: station, tau: proper } = next);
@@ -934,15 +914,21 @@
     if (options.open) {
       const tn = (f) => F.teranewtons(obs.fuel ? f : 0).toFixed(2) + " TN";
       show(
+        "arrivalFuel",
+        route.length
+          ? (100 * F.fuel(route.at(-1).end)).toFixed(2) + "%"
+          : obs.arrived
+            ? (100 * obs.fuel).toFixed(2) + "%"
+            : "—",
+      );
+      show("maxForward", tn(F.capacity(2, 1)));
+      show("maxBrake", tn(F.drive));
+      show(
         "engineInfo",
         (F.wetTonnes * mass).toFixed(2) +
           " t total · " +
           obs.fuelTonnes.toFixed(2) +
-          " t fuel · " +
-          tn(F.capacity(2, 1)) +
-          " forward · " +
-          tn(F.drive) +
-          " braking",
+          " t fuel remaining",
       );
       show(
         "frameInfo",
@@ -980,7 +966,6 @@
           const component = F.dot(force, axis);
           return component / F.capacity(i, component);
         }),
-        rotation,
         model: model.value,
         clock: proper,
       });
@@ -1039,6 +1024,8 @@
         frameName,
         rapidity,
         maxThrust,
+        wheels,
+        engine: F,
         gamma,
         proper,
         station,
@@ -1060,6 +1047,7 @@
       (prefs().instruments.includes("plot") || mapMode !== "mini")
     )
       charts.draw({
+        engine: F,
         mapMode,
         dpr,
         position,

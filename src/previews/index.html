@@ -262,6 +262,15 @@
             <option value="vector">Vector · Spaceplane</option>
           </select>
         </div>
+        <div id="hullData">
+          <span>Dry mass<output id="dryMass"></output></span>
+          <span>Tank<output id="tankSize"></output></span>
+          <span>Wheel ramp<output id="spinTime"></output></span>
+          <span>Forward<output id="maxForward"></output></span>
+          <span>Brake<output id="maxBrake"></output></span>
+          <span>Arrival fuel<output id="arrivalFuel"></output></span>
+        </div>
+        <p id="engineInfo"></p>
         <div class="option">
           <label for="steerMode">Mouse &amp; touch</label>
           <select id="steerMode">
@@ -303,12 +312,19 @@
             <option value="10">10%</option>
           </select>
         </div>
-        <p id="engineInfo"></p>
+        <div class="option">
+          <label for="cruise">Guided cruise</label>
+          <select id="cruise">
+            <option value="3">Fast · 0.949 c</option>
+            <option value="1.5">Tour · 0.832 c</option>
+            <option value="0.75">Economy · 0.600 c</option>
+          </select>
+        </div>
         <details id="hardware">
           <summary>Individual limits</summary>
           <p>Turn rates per ship second</p>
           <div id="rotations"></div>
-          <p>Thrust relative to standard power</p>
+          <p>Thrust relative to this hull’s standard rating</p>
           <div id="translations"></div>
           <p id="available"></p>
           <button id="balance">Reset this ship</button>
@@ -423,12 +439,22 @@
           split power between axes. B brakes against your velocity.
         </p>
         <p>
-          <b>Fuel</b> · This ideal photon drive starts at 50 t including 49 t of
-          fuel. Translation and braking consume fuel. At fixed thrust, proper
-          acceleration rises as mass falls. The amber mark on the fuel gauge
-          shows how much is needed to stop now. Red means you cannot stop.
-          Thrust shows actual and maximum force in teranewtons (TN) for the
-          command, or the forward limit at idle. R restarts with a full tank.
+          <b>Wheels</b> · Reaction wheels exchange angular momentum with the
+          hull. The dial shows the fraction of wheel momentum in use and the
+          dominant axis. At 100% the ship can keep rotating. Release the key to
+          spin down. The wheel ramp is the time to reach full rate in ship
+          seconds. Steering works even with empty tanks.
+        </p>
+        <p>
+          <b>Fuel</b> · Each hull carries its own tank and photon drive.
+          Switching ships preserves the fraction of fuel left. Select a slower
+          guided cruise in I to save fuel. Arrival fuel estimates what will be
+          left after the current plan. Translation and braking consume fuel. At
+          fixed thrust, proper acceleration rises as mass falls. The amber mark
+          on the fuel gauge shows how much is needed to stop now. Red means you
+          cannot stop. Thrust shows actual and maximum force in teranewtons (TN)
+          for the command, or the forward limit at idle. R restarts with a full
+          tank.
         </p>
         <p>
           <b>Reference</b> · In I → Map &amp; instruments choose station, launch

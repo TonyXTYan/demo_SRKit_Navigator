@@ -1,6 +1,8 @@
 "use strict";
 const assert = require("node:assert/strict");
-const F = require("../src/previews/guidance.js");
+const fleet = require("../src/previews/guidance.js");
+// Isotropic test rig for axis and mixed-input comparisons.
+const F = fleet.configure({ forward: 100, right: 100, left: 100, roll: 90 });
 const state = (u) => ({ u, p: [0, 0, 0], t: 0, tau: 0 });
 const norm = (a) => Math.hypot(...a);
 const near = (a, b, tol = 1e-8) =>
@@ -44,38 +46,56 @@ near(diagonal.state.mass, 1 - F.drive * diagonal.state.tau);
 const north = F.slew(
   F.basis(179 * rad, 0),
   { aim: F.direction(-177 * rad, 0) },
-  3 / 90,
+  0.4,
 );
-near(Math.atan2(north.axes[2][0], north.axes[2][1]), -178 * rad);
+near(Math.atan2(north.axes[2][0], north.axes[2][1]), -177 * rad);
 const target = { aim: F.direction(1, 1) };
 const gap = (axes) => norm(F.offset(origin, axes[2]));
-near(gap(F.slew(origin, target, 0.2).axes), 18 * rad);
+near(gap(F.slew(origin, target, 0.2).axes), 90 * (0.2 - F.hull.ramp / 2) * rad);
 near(gap(F.slew(origin, target, 0).axes), 0);
-const bank = F.slew(origin, { aim: origin[2], roll: 1 }, 1).axes;
+const quarter = 1 + F.hull.ramp / 2;
+const bank = F.slew(origin, { aim: origin[2], roll: 1 }, quarter).axes;
 near(F.dot(bank[0], origin[1]), 1);
 near(F.dot(bank[2], origin[2]), 1);
-near(F.dot(F.slew(bank, { turnX: 1 }, 1).axes[2], origin[1]), 1);
-near(F.dot(F.slew(bank, { turnY: 1 }, 1).axes[2], origin[0]), -1);
+near(F.dot(F.slew(bank, { turnX: 1 }, quarter).axes[2], origin[1]), 1);
+near(F.dot(F.slew(bank, { turnY: 1 }, quarter).axes[2], origin[0]), -1);
 near(
-  F.dot(F.slew(origin, { turnY: 1 }, 1.25).axes[2], origin[2]),
+  F.dot(F.slew(origin, { turnY: 1 }, quarter + 0.25).axes[2], origin[2]),
   Math.cos(112.5 * rad),
 );
-near(gap(tuned.slew(origin, { turnX: 1 }, 0.25).axes), 30 * rad);
-near(gap(tuned.slew(origin, { turnY: 1 }, 0.25).axes), 7.5 * rad);
-near(tuned.slew(origin, { roll: -1, aim: origin[2] }, 0.5).axes[0][2], -0.5);
-const mixed = tuned.slew(origin, { turnX: 1, turnY: 1, roll: 1 }, 0.08);
+near(
+  gap(tuned.slew(origin, { turnX: 1 }, 0.25 + F.hull.ramp / 2).axes),
+  30 * rad,
+);
+near(
+  gap(tuned.slew(origin, { turnY: 1 }, 0.25 + F.hull.ramp / 2).axes),
+  7.5 * rad,
+);
+near(
+  tuned.slew(origin, { roll: -1, aim: origin[2] }, 0.5 + F.hull.ramp / 2)
+    .axes[0][2],
+  -0.5,
+);
+const mixed = tuned.slew(origin, { turnX: 1, turnY: 1, roll: 1 }, F.hull.ramp);
 near(norm(mixed.rotation), 1);
 for (const k of mixed.rotation) near(k, 1 / Math.sqrt(3));
 const moving = state([0, Math.sqrt(3), 0]);
 const turning = F.pilot(moving, origin, target, [0, 0, 1], 0.32);
-near(gap(turning.axes), turning.state.tau * 90 * rad);
+near(gap(turning.axes), (turning.state.tau - F.hull.ramp / 2) * 90 * rad);
 assert.ok(turning.state.tau < 0.16);
 assert.ok(
   turning.state.u[0] > 0 && turning.state.u[0] < turning.force[0] * 0.32,
 );
 let fine = { state: moving, axes: origin };
 for (let i = 0; i < 64; i++)
-  fine = F.pilot(fine.state, fine.axes, target, [0, 0, 1], 0.005);
+  fine = F.pilot(
+    fine.state,
+    fine.axes,
+    target,
+    [0, 0, 1],
+    0.005,
+    fine.rotation,
+  );
 near(norm(F.plus(fine.state.u, turning.state.u, -1)), 0, 1e-6);
 near(norm(F.plus(fine.state.p, turning.state.p, -1)), 0, 1e-6);
 const start = state([
@@ -84,6 +104,49 @@ const start = state([
   Math.sin(-0.032) * 0.84,
 ]);
 const beacon = [-36, 152, 12];
+for (const hull of Object.keys(fleet.hulls)) {
+  const model = fleet.configure({ hull });
+  const { limits, ramp, standardTN, tankTonnes, dryTonnes } = model.hull;
+  near(
+    model.teranewtons(model.capacity(2, 1)),
+    (standardTN * limits.forward) / 100,
+  );
+  near(model.wetTonnes, tankTonnes + dryTonnes);
+  for (const fraction of [0, 0.3, 1])
+    near(model.fuel({ mass: model.massAt(fraction) }), fraction);
+  for (const [command, i] of [
+    [{ turnX: 1 }, 0],
+    [{ turnY: 1 }, 1],
+    [{ aim: origin[2], roll: 1 }, 2],
+  ]) {
+    const half = model.slew(origin, command, ramp / 2);
+    near(half.rotation[i], 0.5);
+    const full = model.slew(half.axes, command, 1, half.rotation);
+    near(full.rotation[i], 1);
+    assert.deepEqual(model.slew(full.axes, command, 0, full.rotation), full);
+    const aim = model.stoppingNose(full.axes, full.rotation);
+    const settled = model.slew(full.axes, { aim }, ramp + 0.2, full.rotation);
+    near(norm(settled.rotation), 0, 1e-7);
+    near(norm(model.offset(settled.axes, aim)), 0, 1e-7);
+    const empty = { ...start, mass: model.dry };
+    const spin = model.pilot(empty, origin, command, [0, 0, 1], 1);
+    near(spin.state.mass, model.dry);
+    near(spin.rotation[i], 1);
+    assert.deepEqual(spin.state.u, start.u);
+  }
+  let lastFuel = 0;
+  for (const cruise of [3, 1.5, 0.75]) {
+    const engine = fleet.configure({ hull, cruise });
+    const route = engine.plan(start, beacon);
+    const last = route.at(-1).end;
+    assert.ok(engine.observe(last, beacon).arrived);
+    assert.ok(engine.fuel(last) > lastFuel);
+    lastFuel = engine.fuel(last);
+    const checkpoint = route.at(-1).start;
+    const stopped = engine.advance(checkpoint, engine.zero, 100, true);
+    near(norm(engine.plus(stopped.p, last.p, -1)), 0, 1e-6);
+  }
+}
 const opening = F.observe(start, beacon);
 near(tuned.observe(start, beacon).stopping, 2 * opening.stopping);
 const custom = tuned.plan(start, beacon);
@@ -129,9 +192,9 @@ for (const axis of [0, 1, 2]) {
   near(exact.mass, 1 - 0.45 * exact.tau);
 }
 const limited = F.configure({ throttle: 25, forward: 200 });
-near(limited.drive, 0.45 / 4);
+near(limited.drive, F.drive / 4);
 near(limited.brake, limited.drive);
-near(limited.capacity(2, 1), 0.9 / 4);
+near(limited.capacity(2, 1), F.drive / 2);
 near(limited.observe(start, beacon).stopping, 4 * opening.stopping);
 const thin = { ...start, mass: 0.5 };
 near(F.observe(thin, beacon, [0.45, 0, 0]).acceleration, 0.9);

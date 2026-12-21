@@ -222,6 +222,7 @@ function buildCharts({ el, beacons, select, line, circle, ship }) {
     }
   }
   function draw({
+    engine,
     mapMode,
     dpr,
     position,
@@ -434,7 +435,7 @@ function buildCharts({ el, beacons, select, line, circle, ship }) {
             steps = leg.kind === "Coast" ? 1 : 16;
           for (let i = 1; i <= steps; i++) {
             const pt = xy(
-              F.sample(route, begin + ((leg.end.t - begin) * i) / steps).p,
+              engine.sample(route, begin + ((leg.end.t - begin) * i) / steps).p,
             );
             line(c, ...prev, ...pt, "#c8a0ff", mini ? 1 : 2);
             prev = pt;

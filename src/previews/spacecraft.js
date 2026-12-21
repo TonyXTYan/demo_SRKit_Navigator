@@ -175,7 +175,7 @@ function buildSpacecraft(canvas) {
     box(i * 0.13, 0, 3.44, 0.05, 0.16, 0.04, i === 0 ? red : black);
   }
   // Each nozzle points along its exhaust, opposite the applied force.
-  // The fore and aft pods provide translation together and torque in pairs.
+  // Translation fires matched pods. Reaction wheels produce no plume.
   let exhaust = [];
   const flame = new T.MeshBasicMaterial({
     color: 0x50cdff,
@@ -206,8 +206,8 @@ function buildSpacecraft(canvas) {
     const plume = cone(radius * 0.055, radius, 1, 0, flame);
     const core = cone(radius * 0.05, radius * 0.78, 1, 0, light);
     const glow = flare(...along(0.09).toArray(), 1, 0x46c4ff);
-    exhaust.push(({ drive, yaw, pitch, roll }, pulse) => {
-      const level = Math.min(1, power(drive, yaw, pitch, roll));
+    exhaust.push((drive, pulse) => {
+      const level = Math.min(1, power(drive));
       const firing = level > 0.001;
       throat.material = firing ? light : black;
       core.visible = plume.visible = glow.visible = firing;
@@ -401,14 +401,14 @@ function buildSpacecraft(canvas) {
         [sign * (front ? 0.74 : 5.64), front ? 0 : 0.4, -3.05 * fore],
         [sign, 0, 0],
         0.124,
-        (d, yaw) => -sign * (d[0] + fore * yaw),
+        (d) => -sign * d[0],
       );
       for (const side of [-1, 1])
         nozzle(
           [x, center + side * height, z],
           [0, side, 0],
           0.129,
-          (d, yaw, pitch, roll) => -side * (d[1] + fore * pitch + sign * roll),
+          (d) => -side * d[1],
         );
     }
   }
@@ -462,15 +462,10 @@ function buildSpacecraft(canvas) {
           [a + 0.32 * side, 0, b],
           [side, 0, 0],
           0.13,
-          (d, yaw) => -side * (d[0] + fore * yaw),
+          (d) => -side * d[0],
         );
         for (const v of [-1, 1])
-          nozzle(
-            [a, v * (y + 0.06), b],
-            [0, v, 0],
-            0.127,
-            (d, yaw, pitch, roll) => -v * (d[1] + fore * pitch + side * roll),
-          );
+          nozzle([a, v * (y + 0.06), b], [0, v, 0], 0.127, (d) => -v * d[1]);
       }
   }
   function cabin(z, r, accent) {
@@ -670,18 +665,7 @@ function buildSpacecraft(canvas) {
     scene.add(ship);
   }
   let lastW, lastH;
-  return function draw({
-    w,
-    h,
-    dpr,
-    axes,
-    eye,
-    zoom,
-    drive,
-    rotation,
-    model,
-    clock,
-  }) {
+  return function draw({ w, h, dpr, axes, eye, zoom, drive, model, clock }) {
     select(model);
     if (w !== lastW || h !== lastH || dpr !== renderer.getPixelRatio()) {
       renderer.setPixelRatio(dpr);
@@ -703,14 +687,8 @@ function buildSpacecraft(canvas) {
     camera.position.copy(world(eye[2])).multiplyScalar(-radius);
     camera.up.copy(world(eye[1]));
     camera.lookAt(0, 0, 0);
-    const mix = {
-      drive,
-      yaw: rotation[0],
-      pitch: rotation[1],
-      roll: rotation[2],
-    };
     const pulse = 1 + 0.045 * Math.cos(clock * 48);
-    for (const update of exhaust) update(mix, pulse);
+    for (const update of exhaust) update(drive, pulse);
     renderer.render(scene, camera);
   };
 }

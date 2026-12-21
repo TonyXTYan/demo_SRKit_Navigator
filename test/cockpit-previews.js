@@ -165,10 +165,16 @@ async function test() {
       Number(await page.locator("#" + id).textContent());
     await key("i");
     await page.locator('#fuelDial[aria-label*="100.0%"]').waitFor();
-    await page.locator('#thrustDial[aria-label*="MAX 10.12"]').waitFor();
+    await page.locator('#thrustDial[aria-label*="MAX 50.63"]').waitFor();
+    await page.locator('#wheelDial[aria-label*="IDLE"]').waitFor();
+    assert.equal(await page.locator("#tankSize").textContent(), "499 t");
+    await page.locator("#cruise").selectOption("0.75");
+    await page.locator("#arrivalFuel").filter({ hasText: /^41/ }).waitFor();
+    await page.locator("#cruise").selectOption("3");
+    await page.locator("#arrivalFuel").filter({ hasText: /^5/ }).waitFor();
     await page.locator("#throttle").selectOption("50");
-    await page.locator('#thrustDial[aria-label*="MAX 5.06"]').waitFor();
-    await page.locator("#stopping").filter({ hasText: "1.1 ls" }).waitFor();
+    await page.locator('#thrustDial[aria-label*="MAX 25.31"]').waitFor();
+    await page.locator("#stopping").filter({ hasText: "2.2 ls" }).waitFor();
     await page.locator("#throttle").selectOption("100");
     await page.locator("#reference").selectOption("launch");
     await page.locator('#velocityDial[aria-label*="0.000 c LAUNCH"]').waitFor();
@@ -203,7 +209,7 @@ async function test() {
     );
     assert.match(
       await page.locator("#thrustDial").getAttribute("aria-label"),
-      /10.12 TN/,
+      /50.63 TN/,
     );
     await page.keyboard.up("w");
     await key("p");
@@ -355,10 +361,10 @@ async function test() {
     );
     assert.equal(await value("speed"), speedBefore);
     for (const [name, yaw, roll, forward, stop] of [
-      ["argosy", 30, 60, 125, 1.1],
-      ["halo", 60, 30, 100, 0.717],
-      ["vector", 60, 180, 150, 0.717],
-      ["pioneer", 90, 120, 150, 0.538],
+      ["argosy", 30, 60, 125, 4.0],
+      ["halo", 60, 30, 100, 2.0],
+      ["vector", 60, 180, 150, 0.893],
+      ["pioneer", 90, 120, 150, 1.1],
     ]) {
       await key("j");
       assert.equal(await page.locator("#model").inputValue(), name);
@@ -473,6 +479,7 @@ async function test() {
       "clockDial",
       "fuelDial",
       "thrustDial",
+      "wheelDial",
     ])
       await page.locator("#show-" + id).check();
     await key("i");
@@ -567,6 +574,7 @@ async function test() {
     await page.keyboard.down("q");
     await advance(12);
     await page.keyboard.up("q");
+    await advance(3);
     assert.ok(await page.evaluate(() => lastEye[0][2] > 0.99));
     await page.mouse.move(540, 370);
     await page.mouse.down();
@@ -582,6 +590,7 @@ async function test() {
     await page.keyboard.down("e");
     await advance(12);
     await page.keyboard.up("e");
+    await advance(3);
     assert.ok(await page.evaluate(() => lastEye[0][2] < -0.99));
     await key("r");
     await key("p");
@@ -592,14 +601,14 @@ async function test() {
     assert.ok(Math.abs(await heading()) < 0.01);
     await key("p");
     await advance(1);
-    // 90 degrees per proper second at initial gamma ~1.306.
-    assert.ok(Math.abs((await heading()) - 5.51) < 0.05);
-    await advance(8);
+    // First proper-time step spans half the stock 120 ms wheel ramp.
+    assert.ok(Math.abs((await heading()) - 1.41) < 0.05);
+    await advance(11);
     assert.ok(Math.abs((await heading()) - 35) < 0.01);
     await page.mouse.move(225, 390);
     await page.mouse.up();
     await advance(1);
-    assert.ok(Math.abs((await heading()) - 29.49) < 0.05);
+    assert.ok(Math.abs((await heading()) - 33.59) < 0.05);
     const setLimit = (id, value) =>
       page.locator("#" + id).evaluate((el, v) => {
         el.value = v;
@@ -617,17 +626,18 @@ async function test() {
     await page.mouse.down();
     await page.mouse.move(654, 410);
     await page.mouse.up();
-    await advance(4);
+    await advance(5);
     assert.ok((await heading()) < -6);
     await setLimit("steerMode", "coupled");
     await setLimit("limit-down", "100");
     await key("r");
     await key("t");
     await advance(1);
-    assert.ok(Math.abs((await heading()) + 1.74) < 0.08);
+    assert.ok(Math.abs((await heading()) + 0.445) < 0.08);
     await page.keyboard.down("ArrowRight");
     await advance(2);
     await page.keyboard.up("ArrowRight");
+    await advance(5);
     const stopped = await heading();
     await advance(3);
     assert.equal(await heading(), stopped);
@@ -644,15 +654,32 @@ async function test() {
       assert.equal(await page.locator("#status").textContent(), label);
       await page.keyboard.up(code);
     }
-    // Empty tanks cut off the jets. Even B cannot change momentum for free.
     await setLimit("preset", "Flight");
+    await key("r");
+    await page.keyboard.down("q");
+    await advance(3);
+    assert.match(
+      await page.locator("#wheelDial").getAttribute("aria-label"),
+      /100% ROLL/,
+    );
+    assert.match(
+      await page.locator("#fuelDial").getAttribute("aria-label"),
+      /100.0%/,
+    );
+    await page.keyboard.up("q");
+    await advance(4);
+    assert.match(
+      await page.locator("#wheelDial").getAttribute("aria-label"),
+      /0% IDLE/,
+    );
+    // Empty tanks cut off the jets. Even B cannot change momentum for free.
     await key("r");
     await key("]");
     await key("]");
     await page.keyboard.down("w");
-    await advance(12);
+    await advance(34);
     assert.equal(await page.locator("#cue").textContent(), "Cannot stop");
-    await advance(16);
+    await advance(35);
     assert.equal(await page.locator("#status").textContent(), "Tank empty");
     assert.match(
       await page.locator("#thrustDial").getAttribute("aria-label"),
@@ -672,6 +699,14 @@ async function test() {
       "false",
     );
     assert.equal(await page.locator("#eta").textContent(), "—");
+    await setLimit("model", "argosy");
+    await advance(1);
+    assert.match(
+      await page.locator("#fuelDial").getAttribute("aria-label"),
+      /0.0% 0.00 t/,
+    );
+    await setLimit("model", "pioneer");
+    await setLimit("view", "cockpit");
     await setLimit("preset", "Science");
     // Run the guided approaches at the slowest turn setting.
     await key("r");
