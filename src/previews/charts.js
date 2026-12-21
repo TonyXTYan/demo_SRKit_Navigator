@@ -254,6 +254,7 @@ function buildCharts({ el, beacons, select, line, circle, ship }) {
     c.clearRect(0, 0, w, h);
     const mini = mapMode === "mini",
       radius = Math.min(w, h) / 2;
+    const rectangle = mini && Math.abs(w - h) > 1;
     const orbit = style === "orbit",
       sky = style === "sky",
       side = style === "side";
@@ -279,19 +280,24 @@ function buildCharts({ el, beacons, select, line, circle, ship }) {
       [y0, y1] = bounds(1);
     const pad = Math.min(58, w / 5, h / 4);
     const range = Math.max(1, ...points.map(length));
-    const z = mini
-      ? (radius * 0.63) / range
-      : Math.min(
-          (w - 2 * pad) / Math.max(1, x1 - x0),
-          (h - 2 * pad) / Math.max(1, y1 - y0),
-        );
+    const z = rectangle
+      ? Math.min(
+          (w * 0.4) / Math.max(1, Math.abs(x0), Math.abs(x1)),
+          (h * 0.4) / Math.max(1, Math.abs(y0), Math.abs(y1)),
+        )
+      : mini
+        ? (radius * 0.63) / range
+        : Math.min(
+            (w - 2 * pad) / Math.max(1, x1 - x0),
+            (h - 2 * pad) / Math.max(1, y1 - y0),
+          );
     const cx = mini || sky ? w / 2 : w / 2 - (z * (x0 + x1)) / 2;
     const cy = mini || sky ? h / 2 : h / 2 + (z * (y0 + y1)) / 2;
     const xy = (p) => {
       const [x, y] = project(diff(p, position));
       return [cx + z * x, cy - z * y];
     };
-    if (mini) {
+    if (mini && !rectangle) {
       for (let i = 0; i < 60; i++) {
         const angle = (TAU * i) / 60;
         const x = radius * Math.sin(angle),
@@ -480,7 +486,8 @@ function buildCharts({ el, beacons, select, line, circle, ship }) {
       circle(c, x, y, mini ? Math.min(3, radius * 0.045) : 4, color, true);
       if (!mini || i === selected)
         circle(c, x, y, mini ? Math.min(6, radius * 0.09) : 9, color);
-      if (mini) continue;
+      if (mini && !(rectangle && w >= 190 && h >= 110 && i === selected))
+        continue;
       targets[i].querySelector("output").textContent =
         length(diff(b.pos, position)).toFixed(1) + " ls";
 
@@ -537,7 +544,7 @@ function buildCharts({ el, beacons, select, line, circle, ship }) {
         );
       }
     }
-    if (mini) {
+    if (mini && !rectangle) {
       c.restore();
       circle(c, cx, cy, radius * 0.83, "#628397aa");
     }

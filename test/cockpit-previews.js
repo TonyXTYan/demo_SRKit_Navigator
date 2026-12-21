@@ -651,6 +651,74 @@ async function test() {
     assert.equal(await page.locator("#shape-fuelDial").inputValue(), "");
     assert.equal(await shapeOf("fuelDial"), "22%");
     assert.equal(await panel.locator(".miniDial").count(), 12);
+    // Edit the actual panel with captured pointer drags. A preview cannot
+    // advance the ship clock, persist a partial gesture or activate the map.
+    await page.locator("#arrangePanel").click();
+    const editor = page.locator("#panelEditor");
+    await editor.waitFor();
+    const editTime = await value("station");
+    const pitch = await page
+      .locator("#editGrid")
+      .evaluate((el) => parseFloat(el.style.getPropertyValue("--cell")));
+    const dragCells = async (id, dx, dy, corner = false) => {
+      const tile = page.locator("#tile-" + id + (corner ? " .grip" : ""));
+      const b = await tile.boundingBox();
+      const x = b.x + b.width / 2,
+        y = b.y + b.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + dx * pitch, y + dy * pitch, { steps: 3 });
+      await page.mouse.up();
+    };
+    const dimensions = async (w, h) => {
+      assert.equal(await page.locator("#cellsWide").inputValue(), String(w));
+      assert.equal(await page.locator("#cellsHigh").inputValue(), String(h));
+    };
+    await dragCells("timeDial", -1, -1, true);
+    await dimensions(1, 1);
+    await page.locator("#undoPanel").click();
+    await dimensions(2, 2);
+    const originalX = await xOf("tile-timeDial");
+    await dragCells("timeDial", 4, 0);
+    assert.equal(await xOf("tile-velocityDial"), originalX);
+    await page.locator("#undoPanel").click();
+    await dragCells("plot", 1, 1, true);
+    await dimensions(3, 3);
+    await page.locator('[data-span="4x6"]').click();
+    await dimensions(4, 6);
+    await page.locator("#editChoice").selectOption("timeDial");
+    await page.locator('[data-span="4x2"]').click();
+    await dimensions(4, 2);
+    await page.locator("#tile-timeDial").press("Shift+ArrowRight");
+    await dimensions(5, 2);
+    await page.locator("#cellsWide").selectOption("4");
+    assert.equal(await value("station"), editTime);
+    await page.locator("#savePanel").click();
+    await page.reload();
+    await page.locator("#timeDial[data-reading]").waitFor();
+    assert.equal(await page.locator("#panelRows").inputValue(), "custom");
+    assert.ok(
+      (await rect("timeDial")).width > 2 * (await rect("timeDial")).height,
+    );
+    assert.ok((await rect("plot")).height > 1.5 * (await rect("plot")).width);
+    await checkLayout();
+    await key("o");
+    await editor.waitFor();
+    await page.locator("#editChoice").selectOption("plot");
+    await dimensions(4, 6);
+    await page.locator('[data-span="4x4"]').click();
+    await dimensions(4, 4);
+    await page.locator("#tidyPanel").click();
+    await key("Escape");
+    await editor.waitFor({ state: "hidden" });
+    assert.ok((await rect("plot")).height > (await rect("plot")).width);
+    await page.locator("#openMap").click();
+    await mode("split");
+    await key("m");
+    await mode("mini");
+    await key("i");
+    await page.locator("#defaults").click();
+    assert.equal(await page.locator("#panelRows").inputValue(), "auto");
     await page.locator("#preset").selectOption("Minimal");
     await page.locator("#ball").waitFor({ state: "hidden" });
     assert.equal(await page.locator("#plot").isVisible(), false);

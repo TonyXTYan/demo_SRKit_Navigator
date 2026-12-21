@@ -135,10 +135,17 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     const faces = {};
     for (const id of gauges)
       if (styles.includes(old?.faces?.[id])) faces[id] = old.faces[id];
+    const grid = PanelGrid.read(instruments, old?.grid);
     return {
+      grid,
       instruments,
       systemsVersion: 1,
-      panelRows: ["1", "2"].includes(old?.panelRows) ? old.panelRows : "auto",
+      panelRows:
+        grid && old.panelRows === "custom"
+          ? "custom"
+          : ["1", "2"].includes(old?.panelRows)
+            ? old.panelRows
+            : "auto",
       shapes: dialShapes,
       dialShape: shapes.includes(old?.dialShape)
         ? old.dialShape
@@ -173,7 +180,27 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     panel.append(canvas);
   }
   const rows = {};
-  let current;
+  let current, editor, visibleGrid;
+  function repack(profile) {
+    if (profile.panelRows === "custom") profile.panelRows = "auto";
+    if (
+      profile.grid &&
+      Object.values(profile.grid).every((c) => c.w === c.h && c.w <= 2)
+    )
+      profile.grid = null;
+  }
+  function resizeCell(profile, id, w, h) {
+    const { grid } = profile;
+    if (!grid) return;
+    const b = PanelGrid.bounds(grid);
+    profile.grid = PanelGrid.change(
+      grid,
+      id,
+      { w, h },
+      Math.max(16, b.x + b.w + 2),
+      Math.max(8, b.y + b.h + 2),
+    );
+  }
   const settings = [
     "reference",
     "speedScale",
@@ -186,11 +213,33 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
       apply(prefs());
       save();
     };
+    editor = buildPanelEditor({
+      el,
+      panel,
+      names,
+      render: renderGrid,
+      commit: (grid) => {
+        if (grid) {
+          const p = prefs();
+          p.grid = grid;
+          p.panelRows = "custom";
+          p.instruments.sort(
+            (a, b) => grid[a].y - grid[b].y || grid[a].x - grid[b].x,
+          );
+          p.minis = [
+            ...p.minis.filter((k) => !grid[k]),
+            ...p.instruments.filter((k) => grid[k].w === 1 && grid[k].h === 1),
+          ];
+        }
+        refresh();
+      },
+    });
     el("editPanel").onclick = () =>
       el("preset").scrollIntoView({ block: "start" });
     for (const key of settings)
       el(key).onchange = () => {
         prefs()[key] = el(key).value;
+        if (key === "panelRows") repack(prefs());
         refresh();
       };
     el("dialStyle").onchange = () => {
@@ -202,6 +251,7 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
       if (!order.includes(id) || at < 0 || at >= order.length) return;
       order.splice(order.indexOf(id), 1);
       order.splice(at, 0, id);
+      repack(prefs());
       refresh();
     }
     let dragged;
@@ -219,8 +269,20 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
       const toggle = row.firstChild;
       toggle.onchange = () => {
         const order = prefs().instruments;
-        if (toggle.checked) order.push(id);
-        else order.splice(order.indexOf(id), 1);
+        const p = prefs();
+        if (toggle.checked) {
+          order.push(id);
+          if (p.grid) {
+            const b = PanelGrid.bounds(p.grid);
+            const n = p.minis.includes(id) ? 1 : 2;
+            p.grid[id] = { x: 0, y: b.y + b.h, w: n, h: n };
+            resizeCell(p, id, n, n);
+          }
+        } else {
+          order.splice(order.indexOf(id), 1);
+          if (p.grid) delete p.grid[id];
+          if (!order.length) repack(p);
+        }
         refresh();
         toggle.focus({ preventScroll: true });
       };
@@ -253,6 +315,8 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
         profile.minis = profile.minis.includes(id)
           ? profile.minis.filter((other) => other !== id)
           : [...profile.minis, id];
+        const n = profile.minis.includes(id) ? 1 : 2;
+        resizeCell(profile, id, n, n);
         refresh();
       };
       row.append(mini);
@@ -294,6 +358,7 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     current = profile;
     const { instruments: order, faces, style } = profile;
     panel.dataset.shape = profile.dialShape;
+    el("arrangePanel").disabled = !order.length;
     deck.classList.toggle("hide-plot", !order.includes("plot"));
     for (const key of settings) el(key).value = profile[key];
     el("dialStyle").value = style;
@@ -328,6 +393,11 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
       const [size, before, after] = row.querySelectorAll("button");
       size.disabled = !on;
       size.setAttribute("aria-pressed", String(mini));
+      const cell = profile.grid?.[id];
+      size.textContent =
+        cell && !mini && (cell.w !== 2 || cell.h !== 2)
+          ? cell.w + "×" + cell.h
+          : "Mini";
       before.disabled = index <= 0;
       after.disabled = !on || index === order.length - 1;
       if (gauges.includes(id)) {
@@ -342,15 +412,46 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     arrange();
   }
 
-  // The first mini reserves one square. Subsequent minis fill its free
-  // quadrants in reading order, even when full-size dials are interleaved.
+  function position(id, x, y, w, h, mini) {
+    const dial = el(id),
+      side = Math.min(w, h);
+    const face = mini || side < 96 ? (side < 60 ? "tiny" : "compact") : "full";
+    const rect = w !== h;
+    const aspect = w / h;
+    if (dial.dataset.size !== face || dial.dataset.aspect !== String(aspect)) {
+      dial.dataset.size = face;
+      dial.dataset.aspect = aspect;
+      dial.classList.toggle("rectDial", rect);
+      delete dial.dataset.reading;
+      if (dial.tagName === "CANVAS") {
+        dial.width = Math.round(400 * Math.max(1, aspect));
+        dial.height = Math.round(400 * Math.max(1, 1 / aspect));
+      }
+    }
+    for (const [key, value] of Object.entries({ face: side, x, y, w, h }))
+      dial.style.setProperty("--" + key, value + "px");
+  }
+  function renderGrid(grid, pitch, originX, originY) {
+    const gap = Math.min(pitch - 1, 10, Math.max(2, Math.round(pitch * 0.1)));
+    for (const [id, { x, y, w, h }] of Object.entries(grid)) {
+      position(
+        id,
+        originX + x * pitch + gap / 2,
+        originY + y * pitch + gap / 2,
+        w * pitch - gap,
+        h * pitch - gap,
+        w === 1 && h === 1,
+      );
+    }
+  }
   function arrange() {
+    if (editor.dialog.open) return editor.fit();
     const split = deck.dataset.map === "split";
     const width = innerWidth / (split ? 2 : 1);
+    const ids = current.instruments.filter((id) => !split || id !== "plot");
     const slots = [];
     let group;
-    for (const id of current.instruments) {
-      if (split && id === "plot") continue;
+    for (const id of ids) {
       if (!current.minis.includes(id)) slots.push([id]);
       else {
         if (!group || group.length === 4) slots.push((group = []));
@@ -363,7 +464,34 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
         ? count > 3 && width / count < Math.min(128, innerHeight * 0.15)
         : current.panelRows === "2";
     const lines = count > 1 && wrap ? 2 : 1;
-    const cols = Math.max(1, Math.ceil(count / lines));
+    panel.dataset.rows = lines;
+    if (!count) {
+      deck.style.setProperty("--panel-height", "0px");
+      visibleGrid = {};
+      return;
+    }
+    if (current.grid) {
+      visibleGrid =
+        current.panelRows === "custom"
+          ? Object.fromEntries(ids.map((k) => [k, current.grid[k]]))
+          : PanelGrid.pack(ids, current.grid, lines);
+      const b = PanelGrid.bounds(visibleGrid);
+      const maxHeight = Math.min(
+        innerHeight * 0.31,
+        innerHeight * 0.5 - (innerHeight <= 560 ? 80 : 155),
+      );
+      const pitch = Math.max(
+        1,
+        Math.floor(Math.min(108, (width * 0.97) / b.w, maxHeight / b.h)),
+      );
+      deck.style.setProperty("--panel-height", b.h * pitch + "px");
+      renderGrid(visibleGrid, pitch, -(b.x + b.w / 2) * pitch, -b.y * pitch);
+      return;
+    }
+    // Preserve existing layouts until an edit is committed. Also record
+    // their mini-cell coordinates as the starting point for the editor.
+    visibleGrid = {};
+    const cols = Math.ceil(count / lines);
     const gap = Math.min(
       16,
       Math.floor(width * 0.012),
@@ -379,31 +507,29 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     );
     const pitch = size + gap;
     const small = (size - Math.min(7, Math.ceil(size * 0.045))) / 2;
-    deck.style.setProperty(
-      "--panel-height",
-      (count ? lines * pitch - gap : 0) + "px",
-    );
-    panel.dataset.rows = lines;
-    slots.forEach((ids, i) => {
-      const row = Math.floor(i / cols);
-      const n = row ? count - cols : cols;
+    deck.style.setProperty("--panel-height", lines * pitch - gap + "px");
+    slots.forEach((slot, i) => {
+      const row = Math.floor(i / cols),
+        n = row ? count - cols : cols;
       const left = ((i % cols) - n / 2) * pitch + gap / 2;
-      ids.forEach((id, j) => {
-        const dial = el(id);
-        const mini = current.minis.includes(id);
-        const side = mini ? small : size;
-        const step = size - side;
-        const face =
-          mini || side < 96 ? (side < 60 ? "tiny" : "compact") : "full";
-        if (dial.dataset.size !== face) {
-          dial.dataset.size = face;
-          delete dial.dataset.reading;
-        }
-        dial.style.setProperty("--face", side + "px");
-        dial.style.setProperty("--x", left + (j % 2) * step + "px");
-        dial.style.setProperty(
-          "--y",
-          row * pitch + Math.floor(j / 2) * step + "px",
+      slot.forEach((id, j) => {
+        const mini = current.minis.includes(id),
+          side = mini ? small : size;
+        const dx = j % 2,
+          dy = Math.floor(j / 2);
+        visibleGrid[id] = {
+          x: 2 * (i % cols) + cols - n + dx,
+          y: 2 * row + dy,
+          w: mini ? 1 : 2,
+          h: mini ? 1 : 2,
+        };
+        position(
+          id,
+          left + dx * (size - side),
+          row * pitch + dy * (size - side),
+          side,
+          side,
+          mini,
         );
       });
     });
@@ -646,6 +772,62 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
       }
     }
   }
+  // Non-square instruments use the long axis for a scale and keep the
+  // typography proportional. The drawing surface has 400 units on its short side.
+  function strip(
+    canvas,
+    label,
+    display,
+    detail,
+    color,
+    value,
+    signed = false,
+    mark = 0,
+  ) {
+    const c = canvas.getContext("2d"),
+      { width: w, height: h } = canvas;
+    const wide = w > h;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, w, h);
+    c.textBaseline = "middle";
+    c.textAlign = "center";
+    c.lineCap = "round";
+    const x = wide ? w / 2 : w * 0.44;
+    const max = wide ? w - 64 : 295;
+    function text(str, y, size, tint) {
+      c.font = "bold " + size + "px monospace";
+      c.fillStyle = tint;
+      c.fillText(str, x, y, max);
+    }
+    text(label, wide ? 71 : h * 0.22, wide ? 58 : 51, color);
+    text(
+      display,
+      wide ? (detail ? 166 : 184) : h * 0.48,
+      wide ? 114 : 95,
+      "#f4faff",
+    );
+    if (detail) text(detail, wide ? 260 : h * 0.72, wide ? 49 : 48, "#b9d5e9");
+    const xy = (t) =>
+      wide ? [60 + t * (w - 120), 335] : [357, h - 60 - t * (h - 120)];
+    const zero = signed ? 0.5 : 0;
+    line(c, ...xy(0), ...xy(1), "#45647b99", 26);
+    if (value !== zero) line(c, ...xy(zero), ...xy(value), color, 26);
+    function tick(t, tint) {
+      const [a, b] = xy(t);
+      line(
+        c,
+        a - (wide ? 0 : 24),
+        b - (wide ? 24 : 0),
+        a + (wide ? 0 : 24),
+        b + (wide ? 24 : 0),
+        tint,
+        9,
+      );
+    }
+    if (signed) tick(0.5, "white");
+    if (mark > 0) tick(mark, "#ffb447");
+    circle(c, ...xy(value), 10, "#fff", true);
+  }
   // Nose-relative bearing is unaffected by an independent exterior camera.
   function targetDial(axes, offset, name, range) {
     const canvas = el("targetDial");
@@ -669,6 +851,30 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     c.textAlign = "center";
     c.textBaseline = "middle";
     const color = at || angle < 0.5 ? "#8cffe2" : z < 0 ? "#ff907e" : "#ffd088";
+    if (canvas.width !== canvas.height) {
+      strip(
+        canvas,
+        name.toUpperCase(),
+        range.toFixed(1) + " ls",
+        at
+          ? "IN RANGE"
+          : angle.toFixed(1) + "° " + (z < 0 ? "BEHIND" : "OFF NOSE"),
+        color,
+        angle / 180,
+      );
+      if (!at && angle >= 0.5) {
+        const wide = canvas.width > canvas.height;
+        ship(
+          c,
+          wide ? 65 : 174,
+          wide ? 68 : canvas.height * 0.1,
+          bearing,
+          28,
+          color,
+        );
+      }
+      return;
+    }
     const compact = canvas.dataset.size !== "full";
     for (let i = 0; i < 60; i += compact ? 5 : 1) {
       const a = (TAU * i) / 60,
@@ -736,6 +942,40 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     if (canvas.dataset.reading === display) return;
     canvas.dataset.reading = display;
     canvas.setAttribute("aria-label", display);
+    if (canvas.width !== canvas.height) {
+      const c = canvas.getContext("2d"),
+        { width: w, height: h } = canvas;
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.clearRect(0, 0, w, h);
+      c.textBaseline = "middle";
+      c.textAlign = "center";
+      const wide = w > h;
+      for (const [i, label, val, time, color] of [
+        [0, "SHIP", shipTime, proper, "#86f1dc"],
+        [1, "STATION", stationTime, station, "#ffc384"],
+      ]) {
+        const x = wide ? (w * (i + 0.5)) / 2 : w / 2,
+          y = wide ? h / 2 : (h * (i + 0.5)) / 2;
+        const span = wide ? w / 2 - 42 : w - 52;
+        c.font = "bold 52px monospace";
+        c.fillStyle = color;
+        c.fillText(label, x, y - 82, span);
+        c.font = "bold 90px monospace";
+        c.fillStyle = "#fff";
+        c.fillText(val, x, y, span);
+        line(c, x - span / 2, y + 83, x + span / 2, y + 83, "#395469", 13);
+        line(
+          c,
+          x - span / 2,
+          y + 83,
+          x - span / 2 + (span * (time % 60)) / 60,
+          y + 83,
+          color,
+          13,
+        );
+      }
+      return;
+    }
     const c = canvas.getContext("2d");
     c.setTransform(1, 0, 0, 1, 200, 200);
     c.clearRect(-200, -200, 400, 400);
@@ -878,6 +1118,19 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     if (canvas.dataset.reading === key) return;
     canvas.dataset.reading = key;
     canvas.setAttribute("aria-label", label + " " + display + " " + detail);
+    if (canvas.width !== canvas.height) {
+      strip(
+        canvas,
+        label,
+        display,
+        detail,
+        color,
+        value,
+        scale === "signed",
+        mark,
+      );
+      return;
+    }
     const c = canvas.getContext("2d");
     c.clearRect(0, 0, 400, 400);
     c.save();
@@ -1061,5 +1314,12 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     c.fillText(label, 0, detail ? 137 : 128);
     c.restore();
   }
-  return { profile, apply, arrange, bind, draw };
+  return {
+    profile,
+    apply,
+    arrange,
+    bind,
+    draw,
+    edit: () => editor.open(visibleGrid),
+  };
 }

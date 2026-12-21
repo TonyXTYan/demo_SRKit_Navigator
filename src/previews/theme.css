@@ -225,14 +225,14 @@ footer {
   left: calc(50% + var(--x));
   top: var(--y);
   bottom: auto;
-  width: var(--face);
-  height: var(--face);
+  width: var(--w);
+  height: var(--h);
 }
 #panel > canvas,
 #panel #ball,
 .vector[data-map="mini"] #panel #plot {
-  width: var(--face);
-  height: var(--face);
+  width: var(--w);
+  height: var(--h);
   border-radius: var(--radius);
   background: radial-gradient(circle at 45% 35%, #11283ee8, #06121af7 80%);
   box-shadow:
@@ -979,6 +979,7 @@ footer {
 }
 
 #projection,
+#arrangePanel,
 #editPanel {
   color: var(--mint);
   border: 1px solid #8cf1d83d;
@@ -1177,4 +1178,261 @@ footer {
   .shapePicker {
     grid-column: 3;
   }
+}
+
+/* The grid uses the actual instruments, with separate pointer targets so
+   the minimap cannot steal a drag or enter navigation while arranging. */
+#panel > .rectDial {
+  --radius: calc(var(--face) * 0.17);
+}
+#panel #compass.rectDial {
+  display: grid;
+  place-items: center;
+  background: #081b2af2;
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 1px #b3eaff40;
+}
+#panel #compass.rectDial #ball {
+  width: var(--face);
+  height: var(--face);
+  border-radius: 50%;
+}
+#arrangePanel:disabled {
+  opacity: 0.45;
+}
+#panelEditor {
+  width: min(96vw, 1680px);
+  max-width: 96vw;
+  height: min(89dvh, 980px);
+  max-height: 96dvh;
+  padding: clamp(12px, 2vw, 28px);
+  border: 1px solid #8cdaf23b;
+  border-radius: 20px;
+  background: linear-gradient(145deg, #102439f7, #06101efc 56%);
+  box-shadow: 0 30px 120px #000b;
+  color: #e8f3ff;
+  overflow: hidden;
+}
+#panelEditor[open] {
+  display: flex;
+  flex-direction: column;
+}
+#panelEditor::backdrop {
+  background: #010612a8;
+  backdrop-filter: blur(5px);
+}
+#panelEditor .editTop,
+.editTools,
+#sizePresets,
+.editTools label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#panelEditor h1 {
+  margin: 0 auto 0 0;
+  font: 600 clamp(16px, 2vw, 24px) system-ui;
+  letter-spacing: -0.5px;
+}
+#panelEditor p {
+  color: #abc3da;
+  margin: 6px 0 16px;
+  font: 14px/1.4 system-ui;
+}
+#panelEditor :is(.editTop, .editTools) button,
+#panelEditor select {
+  color: #deedf9;
+  background: #162b40;
+  border: 1px solid #a5daff2e;
+  border-radius: 8px;
+  padding: 9px 12px;
+  font: 500 14px system-ui;
+  cursor: pointer;
+}
+#panelEditor button:disabled {
+  opacity: 0.45;
+}
+#panelEditor #savePanel {
+  background: var(--mint);
+  color: #05232a;
+  font-weight: 700;
+}
+#panelEditor #sizePresets button[aria-pressed="true"] {
+  background: #12403f;
+  color: var(--mint);
+  border-color: #86f1dc9c;
+}
+#gridViewport {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+  border-radius: 12px;
+  border: 1px solid #9bdfff29;
+  background: #030e1b;
+  display: grid;
+  padding: 7px;
+}
+#editGrid {
+  position: relative;
+  margin: auto;
+  background-size: var(--cell) var(--cell);
+  background-image:
+    linear-gradient(to right, #83c6ef1c 1px, transparent 1px),
+    linear-gradient(to bottom, #83c6ef1c 1px, transparent 1px),
+    radial-gradient(circle at center, #9bdcfe40 1px, transparent 1.6px);
+  box-shadow: 0 0 0 1px #83c6ef1c;
+}
+#editGrid #panel,
+#tiles {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+#editGrid #panel > canvas,
+.deck.vector #editGrid #panel #compass,
+.deck.vector[data-map="mini"] #editGrid #panel #plot {
+  left: var(--x);
+}
+#tiles {
+  z-index: 4;
+  pointer-events: none;
+}
+#tiles [data-dial] {
+  display: block;
+  position: absolute;
+  background: transparent;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  pointer-events: auto;
+  padding: 0;
+}
+#tiles [data-dial]:hover {
+  border-color: #9be9ff64;
+}
+#tiles [data-dial][aria-pressed="true"] {
+  border-color: var(--mint);
+  box-shadow: 0 0 0 2px #83ffe728;
+  background: #60ffe607;
+  z-index: 1;
+}
+#tiles .moving {
+  cursor: grabbing;
+}
+.grip {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: min(25px, 48%);
+  height: min(25px, 48%);
+  cursor: nwse-resize;
+  border-radius: 9px 0;
+  display: grid;
+  place-items: center;
+}
+.grip::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border: solid #93b3d2;
+  border-width: 0 3px 3px 0;
+  border-bottom-right-radius: 6px;
+  filter: drop-shadow(0 1px 2px #000);
+}
+[aria-pressed="true"] .grip::before {
+  border-color: var(--mint);
+}
+.editTools {
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+#sizePresets {
+  margin-left: auto;
+}
+#panelEditor .editTools label {
+  font: 13px system-ui;
+  color: #bbd1e6;
+}
+#panelEditor #editChoice {
+  margin-right: 12px;
+  color: var(--mint);
+}
+#panelEditor #cellsWide,
+#panelEditor #cellsHigh {
+  font-family: var(--mono);
+}
+@media (max-width: 960px), (max-height: 540px) {
+  #panelEditor {
+    height: 96dvh;
+    padding: 10px;
+  }
+  #panelEditor .editTop,
+  .editTools,
+  #sizePresets,
+  #panelEditor .editTools label {
+    gap: 4px;
+  }
+  #panelEditor :is(.editTop, .editTools) button,
+  #panelEditor select {
+    padding: 6px;
+    font-size: 12px;
+  }
+  #panelEditor p {
+    font-size: 12px;
+    margin: 6px 0;
+  }
+  #panelEditor .editTools {
+    margin-top: 6px;
+  }
+  #panelEditor #editChoice {
+    margin: 0;
+    max-width: 35%;
+  }
+  #panelEditor .editTools label {
+    font-size: 11px;
+  }
+  #sizePresets {
+    margin: 0;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 480px) {
+  #panelEditor .editTop {
+    flex-wrap: wrap;
+  }
+  #panelEditor h1 {
+    flex: 1 0 100%;
+    margin-bottom: 3px;
+  }
+  #panelEditor #cancelPanel {
+    margin-left: auto;
+  }
+  #panelEditor .editTools label {
+    letter-spacing: 0;
+  }
+  #panelEditor #editChoice {
+    max-width: 32%;
+  }
+  #panelEditor .editTools {
+    justify-content: space-between;
+  }
+  #panelEditor #sizePresets {
+    flex: 1 0 100%;
+    justify-content: space-between;
+  }
+}
+
+.overview .grip::before {
+  width: 5px;
+  height: 5px;
+  border-width: 0 2px 2px 0;
+  border-radius: 0 0 3px;
+}
+.overview [aria-pressed="false"] .grip::before {
+  opacity: 0.5;
 }

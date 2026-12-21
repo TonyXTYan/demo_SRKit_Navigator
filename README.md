@@ -162,6 +162,16 @@ The [preview index](https://tonyxtyan.github.io/previews/) lists [Vector](https:
 
 Press **I** to preview changes while the flight clock is frozen. The scene updates as you change cameras, distance, hull, layout or individual instruments. Choosing a ship or moving the distance slider in cockpit view opens the chase camera. Press I again or Esc to return to flight. Layout and hardware preferences are saved on this device. The former Vector, Relay and Atlas preview URLs redirect here.
 
+### Arrange panel
+
+Press **O** in flight or open **I → Arrange panel**. Flight time freezes while you edit. Enable the instruments you want under **I → Map & instruments** first. Drag an instrument by its face to move it or drag the lower-right corner to resize. A direct drop onto an equal-size dial swaps them. Other displaced instruments move to nearby free cells.
+
+Each grid cell is one mini dial. Set width and height independently from 1 to 8 cells. The shortcuts include **Mini** (1×1), **Normal** (2×2), 3×3, 4×2, 4×4 and 4×6. Try a 4×2 dual clock and 3×3 map. Wide and tall gauges use a linear bar along their long edge with the selected scale. Rectangular widgets use rounded corners. Returning to a square footprint restores the chosen circle or rounded-square face.
+
+Select an instrument from the menu or tab to a dial. Arrow keys move a focused dial and Shift + arrows resize it. On small screens, pan across the empty grid or use **Fit grid** to see it all. **Tidy** packs the instruments together while retaining their sizes. **Undo** reverses one edit. **Done** saves on this device for the current layout. **Cancel** or Esc discards the session.
+
+The cockpit centers the occupied area and scales it to fit, preserving gaps between instruments. Large grids can make small readouts harder to see. Changing the row count or reordering in the settings list returns to automatic placement with the selected sizes. Reset this layout restores its original sizes and placement.
+
 ### Maps and custom dials
 
 Press **I → Map & instruments**. Choose **Tracking** for a first look at the 3D map and target dials. The gold pointer shows which way to turn in the ship frame. It turns coral for targets behind the ship. The readout shows range and the angle away from the nose. Closing speed is positive on approach. The timer assumes you follow the director and counts station seconds to the next planned brake, then to the end of that braking leg. Its scale tops out at 60 seconds. The number continues above 60.
@@ -209,6 +219,7 @@ Science opens the star chart by default. Its azimuthal equidistant projection us
 | K | Cycle Plan, Orbit, Elevation and Star chart |
 | V / wheel or + and − | Cycle cockpit, elevated chase and orbit cameras. Adjust exterior distance. |
 | X | Hide the HUD for a cinematic view. X, Esc or double-tapping the sky restores it. |
+| O | Arrange and resize the instrument panel |
 | I | Set spacecraft and individual limits per hull. Customize Flight, Systems, Tracking, Science, All instruments and Minimal layouts. |
 | P / R / ] / H | Pause, restart, change time scale, show guide |
 

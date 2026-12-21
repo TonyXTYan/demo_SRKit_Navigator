@@ -23,7 +23,7 @@ def install(site):
     assets = site / 'cockpit-assets'
     assets.mkdir(exist_ok=True)
     for file in (src / 'sky.webp', src / 'sky.js', src / 'preview.js', src / 'guidance.js',
-                 src / 'charts.js', src / 'instruments.js', root / 'src/stars.json', root / 'STAR-DATA.md',
+                 src / 'charts.js', src / 'panel.js', src / 'instruments.js', root / 'src/stars.json', root / 'STAR-DATA.md',
                  src / 'spacecraft.js', src / 'three-r128.min.js', src / 'THREE-LICENSE.txt',
                  root / 'srkit-cockpit.js'):
         shutil.copyfile(file, assets / file.name)

@@ -559,6 +559,20 @@
     event.target.blur();
   };
   instruments.bind(prefs, persist);
+  const editing = el("panelEditor");
+  function arrangePanel() {
+    clearInput();
+    if (mapMode !== "mini") setMap("mini");
+    if (!prefs().instruments.length) {
+      action("settings");
+      el("editPanel").click();
+      return;
+    }
+    options.close();
+    previewSize();
+    instruments.edit();
+  }
+  el("arrangePanel").onclick = arrangePanel;
   applyLayout();
   function setMap(mode) {
     if (mode !== "mini") releasePointer();
@@ -768,7 +782,10 @@
       releasePointer();
       return;
     }
+    if (editing.open) return;
     if (guide.open || options.open) {
+      if (!e.repeat && e.code === "KeyO" && options.open)
+        el("arrangePanel").click();
       if (!e.repeat && e.code === "KeyI" && options.open) options.close();
       return;
     }
@@ -779,6 +796,10 @@
       cinema(false);
       e.preventDefault();
       if (["Escape", "KeyX"].includes(e.code)) return;
+    }
+    if (e.code === "KeyO" && !cinematic) {
+      if (!e.repeat) arrangePanel();
+      return;
     }
     if (e.code === "Minus" || e.code === "Equal") {
       zoom(e.code === "Minus" ? 1 : -1);
@@ -1431,7 +1452,9 @@
   function frame(now) {
     // Keep the scene live while tuning, without advancing the flight.
     if (!guide.open)
-      step(options.open ? 0 : clamp((now - last) / 1000, 0, 0.08));
+      step(
+        options.open || editing.open ? 0 : clamp((now - last) / 1000, 0, 0.08),
+      );
     last = now;
     requestAnimationFrame(frame);
   }

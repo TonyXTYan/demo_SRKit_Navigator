@@ -163,6 +163,44 @@
           </svg>
           <span>FWD</span>
         </div>
+        <dialog id="panelEditor" aria-labelledby="editTitle">
+          <div class="editTop">
+            <h1 id="editTitle">Arrange panel</h1>
+            <button id="tidyPanel" title="Pack instruments together">
+              Tidy
+            </button>
+            <button id="undoPanel">Undo</button>
+            <button id="cancelPanel">Cancel</button>
+            <button id="savePanel">Done</button>
+          </div>
+          <p>
+            Drag a dial to move it or its corner to resize. Arrow keys move,
+            Shift + arrows resize.
+          </p>
+          <div id="gridViewport">
+            <div id="editGrid"><div id="tiles"></div></div>
+          </div>
+          <div class="editTools">
+            <select id="editChoice" aria-label="Selected instrument"></select>
+            <label
+              >Width
+              <select id="cellsWide"></select
+            ></label>
+            <label
+              >Height
+              <select id="cellsHigh"></select
+            ></label>
+            <button id="fitGrid" hidden>Fit grid</button>
+            <div id="sizePresets">
+              <button data-span="1x1">Mini</button>
+              <button data-span="2x2">Normal</button>
+              <button data-span="3x3">3×3</button>
+              <button data-span="4x2">4×2</button>
+              <button data-span="4x4">4×4</button>
+              <button data-span="4x6">4×6</button>
+            </div>
+          </div>
+        </dialog>
         <div id="panel" aria-label="Flight instruments"></div>
         <div id="plot">
           <button
@@ -252,6 +290,7 @@
         <h1 id="opt-title">Flight display</h1>
         <p id="previewHint">Live preview · Flight time is frozen</p>
         <button id="editPanel">Map &amp; instruments ↓</button>
+        <button id="arrangePanel">Arrange panel · O</button>
         <div class="option">
           <label for="view">Camera · V</label>
           <select id="view">
@@ -387,6 +426,7 @@
         <div class="option">
           <label for="panelRows">Instrument rows</label>
           <select id="panelRows">
+            <option value="custom" disabled>Custom grid</option>
             <option value="auto">Auto</option>
             <option value="1">One row</option>
             <option value="2">Two rows</option>
@@ -432,9 +472,10 @@
           </select>
         </div>
         <p>
-          Pick a shape beside each instrument. A dashed outline follows the
-          panel default. Turn on Mini to fit four dials in one space. Drag or
-          use the arrows to reorder.
+          Use Arrange panel or press O in flight to move and resize dials on a
+          grid. Choose a row count to repack them. Pick a shape beside each
+          instrument. A dashed outline follows the panel default. Turn on Mini
+          to fit four dials in one space. Drag or use the arrows to reorder.
         </p>
         <div id="dialRows"></div>
         <h2>Flight overlays</h2>
@@ -470,8 +511,9 @@
           <b>Camera</b> · V cycles cockpit, chase and independent orbit. Drag in
           orbit to move the camera without steering. Use the wheel or + / − for
           distance. Arrow keys always steer. X toggles a clean view. I opens
-          saved layouts. In chase view the FWD dot marks the nose. Its chevrons
-          light up with forward thrust. The green ring tracks motion.
+          saved layouts. O arranges the instrument panel. In chase view the FWD
+          dot marks the nose. Its chevrons light up with forward thrust. The
+          green ring tracks motion.
         </p>
         <p>
           <b>Steer</b> · Click the sky to capture the mouse, Esc to release, or
@@ -605,6 +647,7 @@
     <script src="../cockpit-assets/sky.js?v={{version}}"></script>
     <script src="../cockpit-assets/spacecraft.js?v={{version}}"></script>
     <script src="../cockpit-assets/charts.js?v={{version}}"></script>
+    <script src="../cockpit-assets/panel.js?v={{version}}"></script>
     <script src="../cockpit-assets/instruments.js?v={{version}}"></script>
     <script src="../cockpit-assets/preview.js?v={{version}}"></script>
   </body>
