@@ -588,6 +588,33 @@ async function test() {
     assert.equal(bottomRight.x + bottomRight.width - topLeft.x, normal.width);
     await checkLayout();
     await key("i");
+    // Shape overrides are independent of size, face and the shape chosen
+    // for other members of the same four-mini group.
+    const shapeOf = (id) =>
+      page
+        .locator("#" + id)
+        .evaluate((e) => getComputedStyle(e).borderTopLeftRadius);
+    const shape = (id, value) =>
+      page.locator("#shape-" + id).selectOption(value);
+    await shape("fuelDial", "round");
+    await shape("thrustDial", "square");
+    await shape("velocityDial", "square");
+    await shape("compass", "round");
+    await shape("plot", "square");
+    assert.equal(await shapeOf("fuelDial"), "50%");
+    assert.equal(await shapeOf("thrustDial"), "22%");
+    assert.equal(await shapeOf("ball"), "50%");
+    await page.setViewportSize({ width: 320, height: 568 });
+    assert.ok(
+      await page
+        .locator(".dialRow")
+        .evaluateAll((rows) =>
+          rows.every((row) => row.scrollWidth <= row.clientWidth),
+        ),
+    );
+    await key("i");
+    await checkLayout();
+    await key("i");
     await page.locator("#panelRows").selectOption("2");
     await page.locator("#dialShape").selectOption("round");
     await page.locator("#mini-timeDial").click();
@@ -600,6 +627,12 @@ async function test() {
     assert.equal(await panel.getAttribute("data-shape"), "round");
     assert.equal(await panel.getAttribute("data-rows"), "2");
     assert.equal(await panel.locator(".miniDial").count(), 16);
+    assert.equal(await shapeOf("fuelDial"), "50%");
+    assert.equal(await shapeOf("thrustDial"), "22%");
+    assert.equal(await shapeOf("velocityDial"), "22%");
+    assert.equal(await shapeOf("timeDial"), "50%");
+    assert.equal(await shapeOf("plot"), "22%");
+    assert.equal(await page.locator("#shape-fuelDial").inputValue(), "round");
     assert.ok((await rect("plot")).y > (await rect("timeDial")).y);
     await checkLayout();
     await page.locator("#openMap").click();
@@ -608,10 +641,15 @@ async function test() {
     await key("m");
     await mode("mini");
     await key("i");
+    assert.equal(await shapeOf("plot"), "22%");
+    await shape("thrustDial", "");
+    assert.equal(await shapeOf("thrustDial"), "50%");
     await page.locator("#panelRows").selectOption("1");
     assert.equal(await panel.getAttribute("data-rows"), "1");
     await page.locator("#defaults").click();
     assert.equal(await page.locator("#panelRows").inputValue(), "auto");
+    assert.equal(await page.locator("#shape-fuelDial").inputValue(), "");
+    assert.equal(await shapeOf("fuelDial"), "22%");
     assert.equal(await panel.locator(".miniDial").count(), 12);
     await page.locator("#preset").selectOption("Minimal");
     await page.locator("#ball").waitFor({ state: "hidden" });

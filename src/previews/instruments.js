@@ -100,6 +100,7 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     "closingDial",
     "brakeDial",
   ];
+  const shapes = ["round", "square"];
   const styles = ["needle", "arc", "digital"];
   function profile(name, old) {
     const map =
@@ -128,6 +129,9 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
           "timeDial,fuelDial,velocityDial,compass,clockDial,thrustDial,wheelDial,plot")
     )
       instruments.splice(0, instruments.length, ...stock.Flight);
+    const dialShapes = {};
+    for (const id of Object.keys(names))
+      if (shapes.includes(old?.shapes?.[id])) dialShapes[id] = old.shapes[id];
     const faces = {};
     for (const id of gauges)
       if (styles.includes(old?.faces?.[id])) faces[id] = old.faces[id];
@@ -135,7 +139,8 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
       instruments,
       systemsVersion: 1,
       panelRows: ["1", "2"].includes(old?.panelRows) ? old.panelRows : "auto",
-      dialShape: ["round", "square"].includes(old?.dialShape)
+      shapes: dialShapes,
+      dialShape: shapes.includes(old?.dialShape)
         ? old.dialShape
         : name === "All"
           ? "square"
@@ -219,19 +224,25 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
         refresh();
         toggle.focus({ preventScroll: true });
       };
-      if (gauges.includes(id)) {
-        const face = document.createElement("select");
-        face.id = "face-" + id;
-        face.setAttribute("aria-label", title + " face");
-        face.innerHTML =
-          '<option value="">Default</option>' + el("dialStyle").innerHTML;
-        face.onchange = () => {
-          if (face.value) prefs().faces[id] = face.value;
-          else delete prefs().faces[id];
+      function override(kind, setting, choices, fallback) {
+        const menu = document.createElement("select");
+        menu.id = kind + "-" + id;
+        menu.setAttribute("aria-label", title + " " + kind);
+        menu.innerHTML =
+          '<option value="">' + fallback + "</option>" + el(choices).innerHTML;
+        menu.onchange = () => {
+          if (menu.value) prefs()[setting][id] = menu.value;
+          else delete prefs()[setting][id];
           refresh();
         };
-        row.append(face);
+        return menu;
       }
+      if (gauges.includes(id))
+        row.append(override("face", "faces", "dialStyle", "Default"));
+      const picker = document.createElement("span");
+      picker.className = "shapePicker";
+      picker.append(override("shape", "shapes", "dialShape", "Panel default"));
+      row.append(picker);
       const mini = document.createElement("button");
       mini.id = "mini-" + id;
       mini.className = "miniToggle";
@@ -297,6 +308,19 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
       if (id !== "plot") el(id).hidden = !on;
       const mini = profile.minis.includes(id);
       el(id).classList.toggle("miniDial", mini);
+      const shape = row.querySelector(".shapePicker select");
+      shape.disabled = !on;
+      shape.value = profile.shapes[id] || "";
+      const resolved = shape.value || profile.dialShape;
+      el(id).dataset.shape = resolved;
+      const picker = shape.parentElement;
+      picker.dataset.shape = resolved;
+      picker.classList.toggle("inherited", !shape.value);
+      shape.title =
+        names[id] +
+        " · " +
+        (shape.value ? "" : "Panel default · ") +
+        (resolved === "square" ? "Rounded square" : "Circle");
       // Force dedicated faces and cached readings to repaint on layout edits.
       delete el(id).dataset.reading;
       row.draggable = on;
@@ -307,7 +331,7 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
       before.disabled = index <= 0;
       after.disabled = !on || index === order.length - 1;
       if (gauges.includes(id)) {
-        const menu = row.querySelector("select");
+        const menu = row.querySelector(":scope > select");
         menu.value = faces[id] || "";
         menu.disabled = !on;
       }
@@ -778,7 +802,7 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     CLOSING: "CLOSE",
   };
   function compactDial(c, style, label, value, display, color, signed, mark) {
-    const square = current.dialShape === "square";
+    const square = c.canvas.dataset.shape === "square";
     const tiny = c.canvas.dataset.size === "tiny";
     const zero = signed ? 0.5 : 0;
     const text = display.replace(/ /g, "").replace(/(\.0)0(?=[^0-9])/, "$1");
