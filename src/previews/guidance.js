@@ -5,6 +5,14 @@
 // ramp is the proper time from rest to full wheel momentum at peak torque.
 const flightHulls = {
   pioneer: {
+    systems: {
+      kWh: 0.1,
+      generatorKW: 9,
+      baseKW: 2,
+      gasKg: 4,
+      dumps: 10,
+      unload: 0.36,
+    },
     dryTonnes: 1,
     tankTonnes: 499,
     standardTN: 33.75,
@@ -22,6 +30,14 @@ const flightHulls = {
     },
   },
   argosy: {
+    systems: {
+      kWh: 0.36,
+      generatorKW: 24,
+      baseKW: 6,
+      gasKg: 18,
+      dumps: 12,
+      unload: 0.22,
+    },
     dryTonnes: 6,
     tankTonnes: 3594,
     standardTN: 130,
@@ -39,6 +55,14 @@ const flightHulls = {
     },
   },
   halo: {
+    systems: {
+      kWh: 0.28,
+      generatorKW: 18,
+      baseKW: 3,
+      gasKg: 8,
+      dumps: 16,
+      unload: 0.3,
+    },
     dryTonnes: 1,
     tankTonnes: 1999,
     standardTN: 96,
@@ -56,6 +80,14 @@ const flightHulls = {
     },
   },
   vector: {
+    systems: {
+      kWh: 0.07,
+      generatorKW: 8,
+      baseKW: 2,
+      gasKg: 2,
+      dumps: 8,
+      unload: 0.48,
+    },
     dryTonnes: 1,
     tankTonnes: 239,
     standardTN: 26,
@@ -241,9 +273,108 @@ function configureFlight(settings = {}) {
     const up = unit(cross(banked, nose));
     return [cross(nose, up), up, nose];
   }
-  // Body angular momentum in units of each axis capacity. For a zero
-  // external torque and fixed principal inertias, wheels carry the opposite
-  // momentum. A constant body rate therefore needs no further wheel torque.
+  // The auxiliary bus and cold-gas tank are independent of the photon
+  // drive. Gas is included in the fixed service mass. All rates use ship time.
+  const bus = hull.systems;
+  function newSystems() {
+    return {
+      charge: 0.75,
+      gas: 1,
+      bias: zero,
+      jet: zero,
+      offline: false,
+      generator: "auto",
+      online: true,
+      autoDump: true,
+      queued: false,
+      automatic: false,
+      drawKW: bus.baseKW,
+      netKW: bus.generatorKW - bus.baseKW,
+    };
+  }
+
+  // Axes are yaw, pitch, roll in normalized momentum units. The rotor
+  // momentum is H_total - H_body. A reversible turn alone changes only
+  // H_body. A small offset of the drive from the mass center adds external
+  // angular impulse. Model it in body axes, neglecting gyroscopic coupling.
+  function disturbance(axes, force, spent) {
+    if (!spent) return zero;
+    const n = unit(force);
+    const [x, y, z] = axes.map((axis) => dot(axis, n));
+    // Fixed offset (-0.8, +0.6, 0) in right/up/forward coordinates.
+    return scale([0.8 * z, -0.6 * z, -0.8 * y - 0.6 * x], 1.5 * spent);
+  }
+  const bounded = (v) => (norm(v) > 1 ? unit(v) : v);
+  function regulate(sys) {
+    if (sys.generator === "auto") {
+      if (sys.charge <= 0.65) sys.online = true;
+      if (sys.charge >= 0.95) sys.online = false;
+    } else sys.online = sys.generator === "on";
+  }
+  // Refresh instantaneous readings during a paused settings change.
+  function refreshPower(sys, rotation) {
+    regulate(sys);
+    electricity(sys, rotation, 0, 0);
+  }
+  function auxiliaries(sys, rotation, impulse, h, busy) {
+    regulate(sys);
+    if (sys.offline && sys.charge >= 0.05) sys.offline = false;
+    const before = sys.bias;
+    sys.jet = zero;
+    if (!sys.offline) {
+      // Trim the drive to prevent a residual beyond bank capacity.
+      const b = bounded(plus(before, impulse));
+      sys.bias = plus(rotation, bounded(plus(b, rotation, -1)));
+      const load = norm(sys.bias);
+      if (sys.autoDump && !sys.queued && load >= 0.8 && sys.gas > 0) {
+        sys.queued = true;
+        sys.automatic = true;
+      }
+      // Matched opposing jets keep the orbit and the planned stop intact.
+      // Wait for a settled coast so unloading cannot fight a commanded turn.
+      if (sys.queued && !busy && norm(rotation) < 0.001 && load > 1e-9) {
+        const delta = Math.min(load, bus.unload * h, sys.gas * bus.dumps);
+        sys.jet = scale(unit(sys.bias), -delta / (bus.unload * h));
+        sys.bias = delta >= load ? zero : scale(sys.bias, 1 - delta / load);
+        sys.gas = Math.max(0, sys.gas - delta / bus.dumps);
+      }
+      if (sys.gas < 1e-12) sys.gas = 0;
+      if (norm(sys.bias) < 1e-9 || !sys.gas) sys.queued = false;
+    }
+    return norm(plus(sys.bias, before, -1));
+  }
+  function electricity(sys, rotation, effort, h) {
+    const rotor = norm(plus(sys.bias, rotation, -1));
+    // Housekeeping, wheel bearing losses, motor torque and RCS valves.
+    const draw = sys.offline
+      ? 0
+      : bus.baseKW * (1 + 2 * rotor ** 2 + 6 * effort + norm(sys.jet));
+    const capacity = bus.kWh * 3600;
+    const available = sys.online ? bus.generatorKW : 0;
+    if (!h) {
+      sys.drawKW = draw;
+      sys.netKW = Math.min(sys.charge >= 1 ? 0 : Infinity, available - draw);
+      return;
+    }
+    const energy = sys.charge * capacity;
+    const stored = Math.min(
+      capacity,
+      Math.max(0, energy + (available - draw) * h),
+    );
+    sys.netKW = (stored - energy) / h;
+    sys.drawKW = Math.min(draw, available + energy / h);
+    sys.charge = stored / capacity;
+    if (!stored) sys.offline = true;
+  }
+  // Intersect the commanded direction with the remaining momentum sphere.
+  // Keep its bearing. An opposite turn may still be possible at saturation.
+  function limitGoal(goal, bias) {
+    if (norm(plus(bias, goal, -1)) <= 1) return goal;
+    const n = unit(goal),
+      projection = dot(n, bias);
+    const remaining = Math.max(0, 1 - dot(bias, bias));
+    return scale(n, projection + Math.sqrt(projection ** 2 + remaining));
+  }
   function spin(axes, rotation, seconds) {
     if (!norm(rotation) || !seconds) return axes;
     const [x, y, z] = rotation.map((v, i) => v * rates[i]);
@@ -268,6 +399,9 @@ function configureFlight(settings = {}) {
     { aim, turnX = 0, turnY = 0, roll = 0 },
     seconds,
     rotation = zero,
+    sys,
+    force = zero,
+    spent = 0,
   ) {
     if (seconds <= 0) return { axes, rotation };
     const keyTurn = turnX || turnY;
@@ -276,14 +410,24 @@ function configureFlight(settings = {}) {
     // by a third of a second. Integrate ramp and constant-rate parts separately.
     const count = Math.ceil(seconds * 240),
       h = seconds / count;
+    const busy = spent > 0 || keyTurn || roll;
+    const portion = spent / count;
     for (let i = 0; i < count; i++) {
+      const trim = sys
+        ? auxiliaries(sys, rotation, disturbance(axes, force, portion), h, busy)
+        : 0;
+      if (sys?.offline) {
+        axes = spin(axes, rotation, h);
+        electricity(sys, rotation, 0, h);
+        continue;
+      }
       let goal = held;
       if (!keyTurn) {
         const [yaw, pitch] = offset(axes, aim);
         const x = yaw / rates[0],
           y = pitch / rates[1];
         const travel = Math.hypot(x, y);
-        if (travel < 1e-10 && !roll && !norm(rotation)) break;
+        if (!sys && travel < 1e-10 && !roll && !norm(rotation)) break;
         // Reserve the next step plus the distance needed to spin back down.
         // v*h + ramp*v^2/2 = travel in normalized axis units.
         const swing = Math.min(
@@ -293,13 +437,22 @@ function configureFlight(settings = {}) {
         const k = travel < 1e-10 ? 0 : swing / travel;
         goal = [x * k, y * k, roll * Math.sqrt(Math.max(0, 1 - swing * swing))];
       }
+      if (sys) goal = limitGoal(goal, sys.bias);
       const change = plus(goal, rotation, -1);
-      const duration = norm(change) * ramp;
+      const torque = Math.max(0, 1 / ramp - trim / h);
+      const duration = torque ? norm(change) / torque : Infinity;
       const next = duration <= h ? goal : plus(rotation, change, h / duration);
       const rampTime = Math.min(duration, h);
       if (rampTime)
         axes = spin(axes, scale(plus(rotation, next), 0.5), rampTime);
       if (h > rampTime) axes = spin(axes, next, h - rampTime);
+      if (sys)
+        electricity(
+          sys,
+          next,
+          ((trim + norm(plus(next, rotation, -1))) * ramp) / h,
+          h,
+        );
       rotation = next;
     }
     return { axes, rotation };
@@ -312,18 +465,30 @@ function configureFlight(settings = {}) {
   }
   // Sample a turning burn at the midpoint of each short interval. The
   // actual turn uses the elapsed proper time from the integrated burn.
-  function pilot(state, axes, command, keys, dt, rotation = zero) {
+  function pilot(state, axes, command, keys, dt, rotation = zero, sys) {
     const count = Math.max(1, Math.ceil(dt * 120));
     const h = dt / count;
 
     for (let i = 0; i < count; i++) {
-      const mid = slew(axes, command, h / (2 * gamma(state.u)), rotation);
-      const next = advance(state, driveForce(mid.axes, keys), h);
+      // The midpoint predictor must never spend energy or gas twice.
+      const mid = slew(
+        axes,
+        command,
+        h / (2 * gamma(state.u)),
+        rotation,
+        sys && { ...sys, queued: false, autoDump: false },
+      );
+      const force = driveForce(mid.axes, keys);
+      const next = advance(state, force, h);
+      const spent = massOf(state) - next.mass;
       ({ axes, rotation } = slew(
         axes,
         command,
         next.tau - state.tau,
         rotation,
+        sys,
+        force,
+        spent,
       ));
       state = next;
     }
@@ -491,6 +656,8 @@ function configureFlight(settings = {}) {
   }
   return {
     relative,
+    newSystems,
+    refreshPower,
     hulls: flightHulls,
     hull,
     stoppingNose,

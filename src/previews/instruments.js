@@ -9,6 +9,10 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     fuelDial: "Fuel",
     thrustDial: "Thrust",
     wheelDial: "Reaction wheels",
+    batteryDial: "Battery",
+    powerDial: "Net power",
+    residualDial: "Residual momentum",
+    gasDial: "RCS gas",
     velocityDial: "Speed",
     compass: "Attitude ball",
     clockDial: "Clock rate",
@@ -30,15 +34,27 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
   const stock = {
     Flight: [
       "timeDial",
+      "batteryDial",
       "fuelDial",
       "velocityDial",
       "compass",
       "clockDial",
       "thrustDial",
       "wheelDial",
+      "gasDial",
       "plot",
     ],
     Science: Object.keys(legacy),
+    Systems: [
+      "batteryDial",
+      "powerDial",
+      "velocityDial",
+      "compass",
+      "wheelDial",
+      "residualDial",
+      "gasDial",
+      "plot",
+    ],
     Tracking: [
       "timeDial",
       "velocityDial",
@@ -56,6 +72,10 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     "fuelDial",
     "thrustDial",
     "wheelDial",
+    "batteryDial",
+    "powerDial",
+    "residualDial",
+    "gasDial",
     "clockDial",
     "signalDial",
     "closingDial",
@@ -78,12 +98,15 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     // Upgrade the old stock Flight row without rearranging a custom panel.
     if (
       name === "Flight" &&
-      !old?.wheelVersion &&
+      !old?.systemsVersion &&
       ((!old?.speedScale &&
         instruments.join() ===
           "timeDial,velocityDial,compass,clockDial,plot") ||
+        (!old?.wheelVersion &&
+          instruments.join() ===
+            "timeDial,fuelDial,velocityDial,compass,clockDial,thrustDial,plot") ||
         instruments.join() ===
-          "timeDial,fuelDial,velocityDial,compass,clockDial,thrustDial,plot")
+          "timeDial,fuelDial,velocityDial,compass,clockDial,thrustDial,wheelDial,plot")
     )
       instruments.splice(0, instruments.length, ...stock.Flight);
     const faces = {};
@@ -91,7 +114,7 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
       if (styles.includes(old?.faces?.[id])) faces[id] = old.faces[id];
     return {
       instruments,
-      wheelVersion: 1,
+      systemsVersion: 1,
       faces,
       reference: ["launch", "saved"].includes(old?.reference)
         ? old.reference
@@ -101,7 +124,7 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
       map: ["plan", "orbit", "side", "sky"].includes(old?.map) ? old.map : map,
       style: styles.includes(old?.style)
         ? old.style
-        : name === "Tracking"
+        : ["Tracking", "Systems"].includes(name)
           ? "arc"
           : "needle",
     };
@@ -258,6 +281,7 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     rapidity,
     maxThrust,
     wheels,
+    systems,
     engine,
     gamma,
     proper,
@@ -268,6 +292,11 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     name,
     route,
   }) {
+    const aux = engine.hull.systems;
+    const net = systems.netKW;
+    const residual = Math.min(1, Math.hypot(...systems.bias));
+    const dumping = Math.hypot(...systems.jet) > 0;
+    const power = (net > 0.05 ? "+" : "") + net.toFixed(1) + " kW";
     const a = obs.acceleration,
       d = obs.doppler;
     for (const id of current.instruments) {
@@ -324,17 +353,101 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
             "MAX " + engine.teranewtons(maxThrust).toFixed(2),
           );
           break;
+        case "batteryDial":
+          dial(
+            id,
+            "BATTERY",
+            systems.charge,
+            (100 * systems.charge).toFixed(1) + "%",
+            systems.offline || systems.charge < 0.15
+              ? "#ff907e"
+              : net >= 0
+                ? "#86f1dc"
+                : "#ffd08c",
+            "percent",
+            systems.offline ? "OFFLINE" : power,
+            0.15,
+          );
+          break;
+        case "powerDial": {
+          const fullScale = 10 * aux.baseKW;
+          const fraction = net / fullScale;
+          dial(
+            id,
+            "NET POWER",
+            0.5 + 0.5 * Math.max(-1, Math.min(1, fraction)),
+            power,
+            net >= 0 ? "#86f1dc" : "#ffad85",
+            "signed",
+            systems.online ? "GEN ON" : "GEN OFF",
+            0,
+            fullScale,
+          );
+          break;
+        }
+        case "residualDial":
+          dial(
+            id,
+            "RESIDUAL",
+            residual,
+            Math.round(residual * 100) + "%",
+            residual >= 0.995
+              ? "#ff897d"
+              : residual >= 0.8
+                ? "#ffcb86"
+                : "#c4acff",
+            "percent",
+            dumping
+              ? "DUMPING"
+              : systems.queued
+                ? "QUEUED"
+                : residual >= 0.995
+                  ? "LIMIT"
+                  : systems.autoDump
+                    ? "AUTO"
+                    : "MANUAL",
+            0.8,
+          );
+          break;
+        case "gasDial":
+          dial(
+            id,
+            "RCS GAS",
+            systems.gas,
+            (systems.gas * aux.gasKg).toFixed(2) + " kg",
+            !systems.gas ? "#ff897d" : dumping ? "#ffcb86" : "#92d6ff",
+            "percent",
+            dumping
+              ? "DUMPING"
+              : systems.queued
+                ? "QUEUED"
+                : systems.gas
+                  ? Math.round(100 * systems.gas) + "%"
+                  : "EMPTY",
+          );
+          break;
         case "wheelDial": {
-          const load = Math.min(1, Math.hypot(...wheels));
-          const magnitude = wheels.map(Math.abs);
+          const rotor = engine.plus(systems.bias, wheels, -1);
+          const load = Math.min(1, Math.hypot(...rotor));
+          const magnitude = rotor.map(Math.abs);
           const axis = magnitude.indexOf(Math.max(...magnitude));
-          const detail = load < 0.005 ? "IDLE" : ["YAW", "PITCH", "ROLL"][axis];
+          const detail = systems.offline
+            ? "OFFLINE"
+            : residual >= 0.995 && load >= 0.995
+              ? "LIMIT"
+              : load < 0.005
+                ? "IDLE"
+                : ["YAW", "PITCH", "ROLL"][axis];
           dial(
             id,
             "WHEELS",
             load,
             Math.round(load * 100) + "%",
-            load > 0.995 ? "#ffcb86" : "#c6acff",
+            residual >= 0.995 && load >= 0.995
+              ? "#ff897d"
+              : load > 0.995
+                ? "#ffcb86"
+                : "#c6acff",
             "percent",
             detail,
           );
@@ -527,6 +640,7 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     scale = "unit",
     detail = "",
     mark = 0,
+    tickMultiplier = 1,
   ) {
     const canvas = el(id);
     const style = current.faces[id] || current.style;
@@ -539,6 +653,7 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
       scale,
       value.toFixed(4),
       mark.toFixed(4),
+      tickMultiplier,
     ].join(" ");
     if (canvas.dataset.reading === key) return;
     canvas.dataset.reading = key;
@@ -679,7 +794,7 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
       );
       c.fillStyle = "#d7e6f2";
       c.fillText(
-        String(n).replace(/^0\./, "."),
+        String(n * tickMultiplier).replace(/^0\./, "."),
         128 * Math.sin(a),
         -128 * Math.cos(a),
         54,

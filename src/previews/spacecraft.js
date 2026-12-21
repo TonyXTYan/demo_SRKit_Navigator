@@ -206,8 +206,8 @@ function buildSpacecraft(canvas) {
     const plume = cone(radius * 0.055, radius, 1, 0, flame);
     const core = cone(radius * 0.05, radius * 0.78, 1, 0, light);
     const glow = flare(...along(0.09).toArray(), 1, 0x46c4ff);
-    exhaust.push((drive, pulse) => {
-      const level = Math.min(1, power(drive));
+    exhaust.push((drive, pulse, jet) => {
+      const level = Math.min(1, power(drive, jet));
       const firing = level > 0.001;
       throat.material = firing ? light : black;
       core.visible = plume.visible = glow.visible = firing;
@@ -401,14 +401,14 @@ function buildSpacecraft(canvas) {
         [sign * (front ? 0.74 : 5.64), front ? 0 : 0.4, -3.05 * fore],
         [sign, 0, 0],
         0.124,
-        (d) => -sign * d[0],
+        (d, j) => -sign * (d[0] + fore * j[0]),
       );
       for (const side of [-1, 1])
         nozzle(
           [x, center + side * height, z],
           [0, side, 0],
           0.129,
-          (d) => -side * d[1],
+          (d, j) => -side * (d[1] + fore * j[1] + sign * j[2]),
         );
     }
   }
@@ -462,10 +462,15 @@ function buildSpacecraft(canvas) {
           [a + 0.32 * side, 0, b],
           [side, 0, 0],
           0.13,
-          (d) => -side * d[0],
+          (d, j) => -side * (d[0] + fore * j[0]),
         );
         for (const v of [-1, 1])
-          nozzle([a, v * (y + 0.06), b], [0, v, 0], 0.127, (d) => -v * d[1]);
+          nozzle(
+            [a, v * (y + 0.06), b],
+            [0, v, 0],
+            0.127,
+            (d, j) => -v * (d[1] + fore * j[1] + side * j[2]),
+          );
       }
   }
   function cabin(z, r, accent) {
@@ -665,7 +670,18 @@ function buildSpacecraft(canvas) {
     scene.add(ship);
   }
   let lastW, lastH;
-  return function draw({ w, h, dpr, axes, eye, zoom, drive, model, clock }) {
+  return function draw({
+    w,
+    h,
+    dpr,
+    axes,
+    eye,
+    zoom,
+    drive,
+    jet,
+    model,
+    clock,
+  }) {
     select(model);
     if (w !== lastW || h !== lastH || dpr !== renderer.getPixelRatio()) {
       renderer.setPixelRatio(dpr);
@@ -688,7 +704,7 @@ function buildSpacecraft(canvas) {
     camera.up.copy(world(eye[1]));
     camera.lookAt(0, 0, 0);
     const pulse = 1 + 0.045 * Math.cos(clock * 48);
-    for (const update of exhaust) update(drive, pulse);
+    for (const update of exhaust) update(drive, pulse, jet);
     renderer.render(scene, camera);
   };
 }

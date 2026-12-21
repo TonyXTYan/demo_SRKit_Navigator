@@ -815,11 +815,13 @@ footer {
     padding-bottom: 2px;
   }
 }
+#electrical,
 #hardware {
   border-block: 1px solid var(--line);
   margin: 12px 0;
   padding: 10px 0;
 }
+#electrical summary,
 #hardware summary {
   color: var(--tint);
   font: 500 14px system-ui;
@@ -843,6 +845,7 @@ footer {
   padding: 6px 3px;
   margin-top: 4px;
 }
+#dump,
 #capture,
 #balance {
   color: var(--tint);
@@ -859,6 +862,17 @@ footer {
   color: var(--mint);
   margin: 0 0 15px;
 }
+#extra.alert {
+  color: #ffc580;
+}
+#dump:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#systemData {
+  margin-top: 12px;
+}
+#systemData,
 #hullData {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -870,6 +884,7 @@ footer {
   color: #9bb6ce;
   font: 12px system-ui;
 }
+#systemData output,
 #hullData output {
   display: block;
   color: var(--mint);

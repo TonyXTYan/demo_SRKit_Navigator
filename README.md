@@ -158,7 +158,7 @@ Most rows record what was checked while the page was a mockup in the game's repo
 
 ## Vector cockpit
 
-The [preview index](https://tonyxtyan.github.io/previews/) lists [Vector](https://tonyxtyan.github.io/demo_SRKit_Navigator/cockpit/) as the single cockpit. In **Flight**, speed and clock rate flank the attitude ball. The fuel, thrust and reaction wheel gauges show the resources in use. The outer dials show elapsed ship and station time on the left and a north-up minimap on the right. The two clock arcs sweep once per minute on their own clocks. Click the map to expand it. **Science** adds proper acceleration and the selected beacon’s Doppler factor. Both needles use a compressed scale with 1 at the top. Blue means faster received ticks and red means slower ticks.
+The [preview index](https://tonyxtyan.github.io/previews/) lists [Vector](https://tonyxtyan.github.io/demo_SRKit_Navigator/cockpit/) as the single cockpit. In **Flight**, speed and clock rate flank the attitude ball. The fuel, thrust, battery, reaction wheel and RCS gas gauges show the resources in use. The outer dials show elapsed ship and station time on the left and a north-up minimap on the right. The two clock arcs sweep once per minute on their own clocks. Click the map to expand it. **Science** adds proper acceleration and the selected beacon’s Doppler factor. Both needles use a compressed scale with 1 at the top. Blue means faster received ticks and red means slower ticks.
 
 Press **I** to preview changes while the flight clock is frozen. The scene updates as you change cameras, distance, hull, layout or individual instruments. Choosing a ship or moving the distance slider in cockpit view opens the chase camera. Press I again or Esc to return to flight. Layout and hardware preferences are saved on this device. The former Vector, Relay and Atlas preview URLs redirect here.
 
@@ -166,7 +166,7 @@ Press **I** to preview changes while the flight clock is frozen. The scene updat
 
 Press **I → Map & instruments**. Choose **Tracking** for a first look at the 3D map and target dials. The gold pointer shows which way to turn in the ship frame. It turns coral for targets behind the ship. The readout shows range and the angle away from the nose. Closing speed is positive on approach. The timer assumes you follow the director and counts station seconds to the next planned brake, then to the end of that braking leg. Its scale tops out at 60 seconds. The number continues above 60.
 
-Check any of the thirteen instruments and drag the enabled rows into reading order or use the up and down buttons. Small portrait screens wrap long rows. Choose **Needle**, **Arc** or **Digital** as the default face for the nine numeric gauges. Each gauge can override that choice. The dual clock, target, ball and map have dedicated faces. Each layout remembers the map, instruments, order, styles and overlays independently. Reset affects only the current layout.
+Check any of the seventeen instruments and drag the enabled rows into reading order or use the up and down buttons. Small portrait screens wrap long rows. Choose **Needle**, **Arc** or **Digital** as the default face for the thirteen numeric gauges. Each gauge can override that choice. The dual clock, target, ball and map have dedicated faces. Each layout remembers the map, instruments, order, styles and overlays independently. Reset affects only the current layout.
 
 **Speed & clock frame** changes the speed dial, speed tape, γ and clock rate. Choose Station (all beacons are stationary), Launch (the initial velocity), or **Capture current velocity** to create a coasting reference. Capture sets the relative speed to zero and the rate to 1× at that instant. The reference persists across restarts until replaced. The selected frame is saved per layout. The calculator boosts the ship four-velocity into that frame. At relative speed β the clock rate is √(1 − β²). The two elapsed clocks, beacon readings, map, direction markers, braking and flight plan keep their station-frame conventions.
 
@@ -196,12 +196,14 @@ Science opens the star chart by default. Its azimuthal equidistant projection us
 | J | Cycle hulls and show the exterior. |
 | W / S, A / D, Space / C | Forward / reverse, left / right, up / down relative to the hull |
 | B | Brake against station-frame velocity |
+| Z | Cycle the auxiliary generator through Auto, On and Off |
+| U | Queue a wheel unload for the next steady coast or cancel a queued unload |
 | L | Cycle manual, heading hold, prograde, retrograde, target lock and director |
 | M / Shift+M / Esc | Open map, change map size, return to flight. Compact screens use full map only. |
 | K | Cycle Plan, Orbit, Elevation and Star chart |
 | V / wheel or + and − | Cycle cockpit, elevated chase and orbit cameras. Adjust exterior distance. |
 | X | Hide the HUD for a cinematic view. X, Esc or double-tapping the sky restores it. |
-| I | Set spacecraft and individual limits per hull. Customize Flight, Tracking, Science and Minimal layouts. |
+| I | Set spacecraft and individual limits per hull. Customize Flight, Systems, Tracking, Science and Minimal layouts. |
 | P / R / ] / H | Pause, restart, change time scale, show guide |
 
 On the three distance maps the solid lilac line is the flight plan. The dashed cyan line projects the current coast. The blue ring marks closest approach and the red ring marks where immediate braking would end. The amber dot marks the planned braking point. Close markers may coincide at system scale. Distances and guidance use all three spatial dimensions.
@@ -228,13 +230,34 @@ The four hulls have different dry masses, tank capacities, thrust ratings and re
 | Halo | 1 | 1,999 | 96 | 96 | 72 | 0.20 |
 | Vector | 1 | 239 | 26 | 39 | 19.5 | 0.08 |
 
-Press **J** to compare hulls in flight. A preview swap keeps the current position, velocity, attitude, clocks, fractional wheel load and percentage of fuel remaining. A half-full Pioneer therefore becomes a half-full Argosy. Guidance recomputes using the new mass and thrust. R restarts with a full tank.
+Press **J** to compare hulls in flight. A preview swap keeps the current position, velocity, attitude, clocks, fractional wheel load, battery charge, and percentages of fuel and RCS gas remaining. A half-full Pioneer therefore becomes a half-full Argosy. Guidance recomputes using the new mass and thrust. R restarts with a full tank.
 
 ### Reaction wheels
 
-Q/E, the arrow keys, the mouse and the attitude holds share the same wheel bank. The ship spins up gradually. Release the keys and the controller brakes the turn. The pointer controller starts braking in advance of the selected direction. The **Wheels** dial shows the fraction of momentum capacity in use and the dominant axis. At 100% the ship can maintain a steady turn. Stopping the rotation returns the wheels to idle. Only translation and braking fire the external jets.
+Q/E, the arrow keys, the mouse and the attitude holds share the same wheel bank. The ship spins up gradually. Release the keys and the controller brakes the turn. The pointer controller starts braking in advance of the selected direction. The **Wheels** dial shows the fraction of momentum capacity in use and the dominant axis. A steady turn can use 100% of the available momentum. With no external torque, finishing a turn returns the wheels to their previous load.
 
-This model assumes a torque-free spacecraft with zero initial angular momentum and fixed principal inertias. The wheels carry equal and opposite angular momentum to the rotating hull. Per-axis angular velocities divided by their limits give normalized momentum components. The controller caps the vector length at one and its rate of change at one divided by the hull’s wheel ramp time, measured in ship seconds. This models a finite momentum and torque budget. It omits battery drain, changes in inertia as fuel burns, external torques and propellant for dumping accumulated momentum. The wheels can steer with the main tank empty.
+**I → Map & instruments → Systems** brings together Battery, Net power, Speed, the attitude ball, Wheels, Residual, RCS gas and the map. Each of these instruments can also be added individually. Open **I → Battery & wheel control** for generator and unloading settings. Both preferences are saved on this device. Pausing or opening settings freezes consumption, charging and unloading.
+
+### Battery and charging
+
+The auxiliary battery starts at 75%. The generator in Auto charges below 65% and cuts out at 95%. On keeps the generator available up to full charge. Off runs the auxiliary bus from the battery. Positive net power in kW means charging. Housekeeping, wheel losses, motor torque and RCS valves consume power in ship time. The main drive has an independent supply. At zero charge the hull retains its angular rate, and wheel control and unloading go offline. Switch the generator on to recover control at 5%. R resets the flight and supplies.
+
+| Hull | Battery | Generator | Idle demand | RCS gas | Full unloads |
+|---|---:|---:|---:|---:|---:|
+| Pioneer | 100 Wh | 9 kW | 2 kW | 4 kg | 10 |
+| Argosy | 360 Wh | 24 kW | 6 kW | 18 kg | 12 |
+| Halo | 280 Wh | 18 kW | 3 kW | 8 kg | 16 |
+| Vector | 70 Wh | 8 kW | 2 kW | 2 kg | 8 |
+
+### Wheel saturation and unloading
+
+Slightly off-center engine burns add external angular momentum. **Residual** shows the stored momentum that would remain after the hull stops turning. **Wheels** shows the current rotor load including the turn. Once the bank is saturated, commands that would further load it are limited. Turning the other way can still work.
+
+At 80% residual, Auto queues an unload. Once coasting with the hull steady, matched jets apply opposite torque while the wheel motors spin down. This consumes a separate cold-gas reaction control system (RCS) supply and leaves the planned course and main fuel alone. U also queues an unload below the threshold. U again cancels and switches automatic unloading to manual. No gas is spent when turning with the wheels alone.
+
+To try it, choose Systems and Manual unloading, press R and hold W with Pioneer for about four station seconds. Release W, press U and watch the residual and RCS dials. V gives a view of the opposing jets.
+
+This is a simplified demo with fixed inertias, calibrated drive offsets, ideal balanced jets and a regulated generator. It tracks normalized wheel momentum as the difference between total and hull angular momentum in body axes. The drive trims further torque at capacity. The model omits gyroscopic coupling, generator fuel, thermal effects and changes to vehicle mass from the small RCS supply. The RCS reserve is included in fixed service mass.
 
 In **I → Individual limits**, set each turn rate from 30 to 180°/s and each thrust limit from 50 to 200%. At γ = 2 and 1× playback, the ship covers 90° in two station seconds once it has reached 90°/s. T, attitude holds and Auto use the same limits. The main rate selector sets all three rotation axes together. Restore defaults resets just the selected ship. On first load, the previous all-90°/s, all-100% profile is treated as stock. Other saved profiles retain their custom tuning.
 

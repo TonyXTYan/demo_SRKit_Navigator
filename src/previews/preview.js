@@ -23,6 +23,7 @@
     position,
     momentum,
     wheels,
+    systems,
     mass,
     station,
     proper,
@@ -76,6 +77,7 @@
   const layouts = {
     Flight: ["relativity"],
     Tracking: ["relativity"],
+    Systems: ["relativity"],
     Science: [],
     Minimal: ["targetReadings", "relativity", "tapes", "trajectory"],
   };
@@ -145,6 +147,47 @@
   if (Array.from(cruise.options).some((o) => o.value === saved.cruise))
     cruise.value = saved.cruise;
   cruise.onchange = tune;
+  const generator = el("generator"),
+    unload = el("unload");
+  for (const setting of [generator, unload]) {
+    if ([...setting.options].some((o) => o.value === saved[setting.id]))
+      setting.value = saved[setting.id];
+    setting.onchange = () => {
+      configureSystems();
+      persist();
+    };
+  }
+  function configureSystems() {
+    systems.generator = generator.value;
+    systems.autoDump = unload.value === "auto";
+    if (!systems.autoDump && systems.automatic) systems.queued = false;
+    if (!systems.queued) systems.jet = F.zero;
+    F.refreshPower(systems, wheels);
+  }
+  function dump() {
+    if (!systems.gas) {
+      notify("RCS tank empty");
+      return;
+    }
+    if (length(systems.bias) < 1e-9) {
+      notify("No residual momentum");
+      return;
+    }
+    if (systems.autoDump && systems.queued) {
+      unload.value = "manual";
+      systems.autoDump = false;
+      persist();
+    }
+    systems.queued = !systems.queued;
+    systems.automatic = false;
+    if (!systems.queued) systems.jet = F.zero;
+    notify(
+      systems.queued
+        ? "Unload queued · Coast and release steering"
+        : "Unload cancelled",
+    );
+  }
+  el("dump").onclick = dump;
   const hardware = {};
   const rates = [30, 60, 90, 120, 180];
   const levels = [50, 75, 100, 125, 150, 200];
@@ -175,8 +218,10 @@
       throttle: +throttle.value,
       cruise: +cruise.value,
     });
-    if (position && F.hull !== previous.hull)
+    if (position && F.hull !== previous.hull) {
       mass = F.massAt(previous.fuel(state()));
+      F.refreshPower(systems, wheels);
+    }
     const { dryTonnes, tankTonnes, ramp } = F.hull;
     show("dryMass", dryTonnes + " t");
     show("tankSize", tankTonnes.toLocaleString("en-US") + " t");
@@ -251,6 +296,8 @@
           hardwareVersion: 2,
           throttle: throttle.value,
           cruise: cruise.value,
+          generator: generator.value,
+          unload: unload.value,
           captured: reference,
           model: model.value,
           steerMode: steerMode.value,
@@ -589,6 +636,8 @@
     momentum = launch;
     mass = 1;
     wheels = F.zero;
+    systems = F.newSystems();
+    configureSystems();
     paused = false;
     rate = 1;
     trail = [position];
@@ -598,6 +647,15 @@
   }
   function action(key) {
     switch (key) {
+      case "dump":
+        dump();
+        break;
+      case "generator":
+        generator.selectedIndex =
+          (generator.selectedIndex + 1) % generator.length;
+        generator.onchange();
+        notify("Generator · " + generator.selectedOptions[0].text);
+        break;
       case "projection": {
         const menu = el("projection");
         menu.selectedIndex = (menu.selectedIndex + 1) % menu.length;
@@ -665,6 +723,8 @@
     hud.playback({ paused, rate });
   }
   const actions = {
+    KeyU: "dump",
+    KeyZ: "generator",
     KeyK: "projection",
     KeyJ: "model",
     KeyG: "auto",
@@ -828,6 +888,7 @@
     const dt = paused ? 0 : seconds * rate;
 
     const start = axes;
+    const previousLeg = route[0];
     if (steering || hold !== "free") beaconAim = false;
     if (hold === "director") {
       if (route[0]?.kind === "Burn") orient(route[0].f);
@@ -886,14 +947,32 @@
           axes,
           rotation,
           force,
-        } = F.pilot(state(), start, command, keys, dt, wheels));
+        } = F.pilot(state(), start, command, keys, dt, wheels, systems));
       } else next = F.advance(state(), force, dt, manualBrake);
       route = F.plan(next, target());
       if (manualBrake && !length(next.u)) force = F.zero;
     }
     const budget = next.tau - proper;
-    if (!rotation)
-      ({ axes, rotation } = F.slew(start, command, budget, wheels));
+    if (!rotation) {
+      // A render step can straddle the cutoff of an Auto or Director leg.
+      // Use actual mass loss rather than the instantaneous plume at its end.
+      const spent = Math.max(0, mass - next.mass);
+      const burnDirection = manualBrake
+        ? scale(momentum, -1)
+        : previousLeg?.kind === "Burn" || previousLeg?.kind === "Brake"
+          ? previousLeg.f
+          : force;
+
+      ({ axes, rotation } = F.slew(
+        start,
+        command,
+        budget,
+        wheels,
+        systems,
+        burnDirection,
+        spent,
+      ));
+    }
     wheels = rotation;
     if (steering) aim = F.stoppingNose(axes, wheels);
     yaw = azimuth(axes[2]);
@@ -911,7 +990,46 @@
       launch: "Launch",
       saved: "Capture",
     }[frame];
+    const unloading = length(systems.jet) > 0;
+    const residual = length(systems.bias);
+    const warning =
+      !systems.gas && residual >= 0.8
+        ? "RCS empty"
+        : systems.offline
+          ? "Wheels offline · Z"
+          : systems.charge < 0.15
+            ? "Low battery · Z"
+            : unloading
+              ? "Unloading"
+              : systems.queued
+                ? "Dump queued"
+                : residual >= 0.999
+                  ? "Saturated · U"
+                  : residual >= 0.8
+                    ? "Unload · U"
+                    : "";
     if (options.open) {
+      const aux = F.hull.systems;
+      show("soc", (100 * systems.charge).toFixed(1) + "%");
+      show("pack", (aux.kWh * 1000).toFixed(0) + " Wh");
+      show("gas", (aux.gasKg * systems.gas).toFixed(2) + " kg");
+      show("storedH", (residual * 100).toFixed(1) + "%");
+      show("busLoad", systems.drawKW.toFixed(1) + " kW");
+      show("busSupply", (systems.online ? aux.generatorKW : 0) + " kW");
+      show("dump", systems.queued ? "Cancel unload · U" : "Unload wheels · U");
+      el("dump").disabled = !systems.gas || residual < 1e-9;
+      show(
+        "dumpHint",
+        !systems.gas
+          ? "RCS empty · R to reset"
+          : systems.offline
+            ? "Wheels offline until 5% charge"
+            : systems.queued
+              ? "Resume and coast without steering to unload."
+              : systems.autoDump
+                ? "Automatic unloading starts at 80% residual on a steady coast."
+                : "Press U to queue an unload, then coast without steering.",
+      );
       const tn = (f) => F.teranewtons(obs.fuel ? f : 0).toFixed(2) + " TN";
       show(
         "arrivalFuel",
@@ -967,6 +1085,7 @@
           return component / F.capacity(i, component);
         }),
         model: model.value,
+        jet: systems.jet,
         clock: proper,
       });
     }
@@ -995,7 +1114,9 @@
     el("status").textContent = status;
     el("power").classList.toggle("lit", thrust && F.dot(force, axes[2]) > 1e-6);
     el("brake").classList.toggle("lit", !!braking);
+    el("extra").classList.toggle("alert", !!warning);
     el("extra").textContent =
+      warning ||
       (frame === "station" ? "" : frameName + " · ") + "γ " + gamma.toFixed(3);
     const readout = speedText(speed);
     const guided =
@@ -1025,6 +1146,7 @@
         rapidity,
         maxThrust,
         wheels,
+        systems,
         engine: F,
         gamma,
         proper,

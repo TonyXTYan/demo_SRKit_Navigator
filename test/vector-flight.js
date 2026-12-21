@@ -134,6 +134,101 @@ for (const hull of Object.keys(fleet.hulls)) {
     near(spin.rotation[i], 1);
     assert.deepEqual(spin.state.u, start.u);
   }
+  // Supply and wheel dynamics use elapsed ship time. No state changes
+  // when paused, including in the midpoint preview of a turning burn.
+  const aux = model.hull.systems;
+  const bus = model.newSystems();
+  const idle = { aim: origin[2] };
+  const wait = (t) => model.slew(origin, idle, t, F.zero, bus);
+  const initial = structuredClone(bus);
+  wait(0);
+  assert.deepEqual(bus, initial);
+  wait(1);
+  near(bus.charge, 0.75 + (aux.generatorKW - aux.baseKW) / (3600 * aux.kWh));
+  bus.generator = "off";
+  const charge = bus.charge;
+  const quiet = model.pilot(start, origin, idle, F.zero, 0.75, F.zero, bus);
+  near(bus.charge, charge - (quiet.state.tau * aux.baseKW) / (3600 * aux.kWh));
+  // A wheel-only roll consumes electricity and returns momentum on release.
+  const roll = model.slew(origin, { ...idle, roll: 1 }, 1, F.zero, bus);
+  const release = model.slew(roll.axes, idle, 1, roll.rotation, bus);
+  near(norm(release.rotation), 0);
+  near(norm(bus.bias), 0);
+  near(bus.gas, 1);
+  assert.ok(
+    bus.charge <
+      charge - ((quiet.state.tau + 2) * aux.baseKW) / (3600 * aux.kWh),
+  );
+  bus.charge = 0.00001;
+  wait(0.1);
+  assert.equal(bus.charge, 0);
+  assert.ok(bus.offline);
+  const unpowered = model.slew(origin, { turnX: 1 }, 0.4, F.zero, bus);
+  near(norm(unpowered.rotation), 0);
+  const drift = model.slew(origin, idle, 0.1, [0, 0, 0.5], bus);
+  near(drift.rotation[2], 0.5);
+  bus.generator = "auto";
+  wait(0.1);
+  assert.ok(bus.offline && bus.charge > 0 && bus.online);
+  wait(5);
+  assert.ok(!bus.offline);
+  bus.charge = 0.94999;
+  wait(0.1);
+  assert.ok(!bus.online);
+  bus.charge = 0.65;
+  wait(0.1);
+  assert.ok(bus.online);
+  bus.generator = "on";
+  bus.charge = 1;
+  wait(0.1);
+  near(bus.netKW, 0);
+  // A forward burn at an offset produces a persistent bias. Saturation
+  // blocks further loading along one bearing but allows reversal.
+  bus.autoDump = false;
+  model.slew(origin, idle, 8, F.zero, bus, origin[2], 0.8);
+  near(norm(bus.bias), 1);
+  near(bus.gas, 1);
+  const blocked = model.slew(origin, { turnX: -1 }, 0.5, F.zero, bus);
+  const free = model.slew(origin, { turnX: 1 }, 0.5, F.zero, bus);
+  near(norm(blocked.rotation), 0);
+  near(free.rotation[0], 1);
+  bus.queued = true;
+  // A simultaneous engine burn delays the requested unload.
+  model.slew(origin, idle, 0.1, F.zero, bus, origin[2], 0.01);
+  near(bus.gas, 1);
+  wait(1);
+  near(norm(bus.bias), 1 - aux.unload);
+  near(bus.gas, 1 - aux.unload / aux.dumps);
+  near(norm(bus.jet), 1);
+  wait(6);
+  near(norm(bus.bias), 0);
+  assert.ok(!bus.queued);
+  near(bus.gas, 1 - 1 / aux.dumps);
+  // Trigger Auto at 80%, test depletion of the independent RCS supply.
+  bus.gas = 0.01;
+  bus.autoDump = true;
+  model.slew(origin, idle, 6, F.zero, bus, origin[2], 0.6);
+  assert.ok(bus.queued);
+  wait(2);
+  near(bus.gas, 0);
+  near(norm(bus.bias), 0.9 - 0.01 * aux.dumps);
+  assert.ok(!bus.queued);
+  near(norm(bus.jet), 0);
+  const baseline = model.advance(start, F.zero, 1);
+  const coastSys = { ...model.newSystems(), bias: [0.85, 0, 0] };
+  const unloaded = model.pilot(
+    start,
+    origin,
+    idle,
+    F.zero,
+    1,
+    F.zero,
+    coastSys,
+  );
+  assert.ok(coastSys.gas < 1);
+  near(norm(F.plus(unloaded.state.p, baseline.p, -1)), 0);
+  assert.deepEqual(unloaded.state.u, baseline.u);
+  near(unloaded.state.mass, baseline.mass);
   let lastFuel = 0;
   for (const cruise of [3, 1.5, 0.75]) {
     const engine = fleet.configure({ hull, cruise });

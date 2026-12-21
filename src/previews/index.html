@@ -320,6 +320,34 @@
             <option value="0.75">Economy · 0.600 c</option>
           </select>
         </div>
+        <details id="electrical">
+          <summary>Battery &amp; wheel control</summary>
+          <div id="systemData">
+            <span>Battery<output id="soc"></output></span>
+            <span>Capacity<output id="pack"></output></span>
+            <span>Generator<output id="busSupply"></output></span>
+            <span>Demand<output id="busLoad"></output></span>
+            <span>Residual<output id="storedH"></output></span>
+            <span>RCS gas<output id="gas"></output></span>
+          </div>
+          <div class="option">
+            <label for="generator">Generator · Z</label>
+            <select id="generator">
+              <option value="auto">Auto · 65–95%</option>
+              <option value="on">On</option>
+              <option value="off">Off</option>
+            </select>
+          </div>
+          <div class="option">
+            <label for="unload">Momentum dump</label>
+            <select id="unload">
+              <option value="auto">Auto · 80%</option>
+              <option value="manual">Manual</option>
+            </select>
+          </div>
+          <button id="dump">Unload wheels · U</button>
+          <p id="dumpHint"></p>
+        </details>
         <details id="hardware">
           <summary>Individual limits</summary>
           <p>Turn rates per ship second</p>
@@ -338,6 +366,7 @@
           <label for="preset">HUD layout</label>
           <select id="preset">
             <option value="Flight">Flight</option>
+            <option value="Systems">Systems</option>
             <option value="Tracking">Tracking</option>
             <option value="Science">Science</option>
             <option value="Minimal">Minimal</option>
@@ -431,7 +460,8 @@
           to chase or orbit with V to see the ship. Each hull has its own
           starting limits. Set individual turn and thrust limits under I. Guided
           burns and B use the weakest direction so they work at any attitude.
-          Max thrust scales every jet, including braking.
+          Max thrust scales translation and braking. Unloading uses separate
+          jets.
         </p>
         <p>
           <b>Thrust</b> · W / S forward and reverse, A / D left and right, Space
@@ -443,7 +473,22 @@
           hull. The dial shows the fraction of wheel momentum in use and the
           dominant axis. At 100% the ship can keep rotating. Release the key to
           spin down. The wheel ramp is the time to reach full rate in ship
-          seconds. Steering works even with empty tanks.
+          seconds. Powered wheels work even with an empty main tank.
+        </p>
+        <p>
+          <b>Power</b> · Choose Systems in I for the electrical and wheel
+          gauges. Z cycles the generator between Auto, On and Off. Auto starts
+          at 65% charge and stops at 95%. Net power is positive when charging.
+          At zero the wheel motors and unloading shut down. The hull keeps
+          spinning until power returns at 5%. The main drive is independent.
+        </p>
+        <p>
+          <b>Unloading</b> · Slightly off-center burns leave residual momentum.
+          At saturation some turns are blocked. U queues paired thrusters to
+          unload the wheels on a steady coast. Release steering and thrust. U
+          again cancels and selects manual unloading. Auto queues at 80%
+          residual. The jets use a separate reaction control system (RCS) gas
+          tank. Watch the RCS and Residual dials in Systems. R resets supplies.
         </p>
         <p>
           <b>Fuel</b> · Each hull carries its own tank and photon drive.

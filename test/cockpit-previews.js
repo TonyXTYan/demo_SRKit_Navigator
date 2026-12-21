@@ -172,6 +172,13 @@ async function test() {
     await page.locator("#arrivalFuel").filter({ hasText: /^41/ }).waitFor();
     await page.locator("#cruise").selectOption("3");
     await page.locator("#arrivalFuel").filter({ hasText: /^5/ }).waitFor();
+    await page.locator("#electrical summary").click();
+    await page.locator("#generator").selectOption("off");
+    await page.locator('#batteryDial[aria-label*="-2.0 kW"]').waitFor();
+    await page.locator("#generator").selectOption("on");
+    await page.locator('#batteryDial[aria-label*="+7.0 kW"]').waitFor();
+    await page.locator("#generator").selectOption("auto");
+    await page.locator("#electrical summary").click();
     await page.locator("#throttle").selectOption("50");
     await page.locator('#thrustDial[aria-label*="MAX 25.31"]').waitFor();
     await page.locator("#stopping").filter({ hasText: "2.2 ls" }).waitFor();
@@ -480,6 +487,10 @@ async function test() {
       "fuelDial",
       "thrustDial",
       "wheelDial",
+      "powerDial",
+      "gasDial",
+      "batteryDial",
+      "residualDial",
     ])
       await page.locator("#show-" + id).check();
     await key("i");
@@ -672,6 +683,41 @@ async function test() {
       await page.locator("#wheelDial").getAttribute("aria-label"),
       /0% IDLE/,
     );
+    // Saturate with an offset burn. Unload manually on a coast without a
+    // velocity change, and check that pause freezes energy and propellant.
+    await setLimit("preset", "Systems");
+    await setLimit("unload", "manual");
+    await key("r");
+    await key("]");
+    await key("]");
+    await page.keyboard.down("w");
+    await advance(14);
+    await page.keyboard.up("w");
+    await advance(1);
+    const reading = (id) => page.locator("#" + id).getAttribute("aria-label");
+    assert.match(await reading("residualDial"), /100% LIMIT/);
+    const beforeDump = await value("speed");
+    await key("u");
+    await advance(3);
+    assert.match(await reading("gasDial"), /DUMPING/);
+    await key("p");
+    const frozenBattery = await reading("batteryDial"),
+      frozenGas = await reading("gasDial");
+    await advance(4);
+    assert.equal(await reading("batteryDial"), frozenBattery);
+    assert.equal(await reading("gasDial"), frozenGas);
+    await key("p");
+    await advance(40);
+    assert.match(await reading("gasDial"), /3.60 kg/);
+    assert.match(await reading("residualDial"), /0% MANUAL/);
+    assert.equal(await value("speed"), beforeDump);
+    await key("z");
+    await key("z");
+    await advance(2);
+    assert.match(await reading("powerDial"), /-2.0 kW GEN OFF/);
+    await key("z");
+    await setLimit("unload", "auto");
+    await setLimit("preset", "Flight");
     // Empty tanks cut off the jets. Even B cannot change momentum for free.
     await key("r");
     await key("]");
