@@ -42,7 +42,10 @@ async function test() {
   const { previews } = JSON.parse(
     fs.readFileSync(path.join(site, "previews.json")),
   );
-  assert.equal(previews.length, 3);
+  assert.deepEqual(
+    previews.map((p) => p.path),
+    ["cockpit/"],
+  );
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const base = "http://127.0.0.1:" + server.address().port + prefix;
   const browser = await chromium.launch({
@@ -57,74 +60,73 @@ async function test() {
     page.on("response", (r) => {
       if (r.status() >= 400) errors.push(r.url());
     });
-    for (const p of previews) {
-      assert.equal(p.visibility, "public");
-      assert.ok(p.label);
-      await page.goto(base + p.path);
-      assert.equal(
-        await page.locator("meta[name=robots]").getAttribute("content"),
-        "noindex, nofollow",
-      );
-      const id = p.path.split("-")[1].slice(0, -1);
-      assert.equal(
-        await page
-          .locator("[data-mode][aria-pressed=true]")
-          .getAttribute("data-mode"),
-        id,
-      );
-      await page
-        .locator("#speed")
-        .filter({ hasText: "0.643" })
-        .waitFor({ state: "attached" });
-      for (const [width, height] of [
-        [1280, 800],
-        [844, 390],
-        [390, 844],
-        [900, 700],
-        [320, 568],
-      ]) {
-        await page.setViewportSize({ width, height });
-        const collision = await page.evaluate(() => {
-          const scope = document.querySelector("#flight").shadowRoot;
-          const boxes = Array.from(
-            scope.querySelectorAll(
-              "#brand,nav,.utilities,#readings,#plot,#dials canvas,#compass,#scope,footer",
-            ),
+    for (const alias of ["vector", "relay", "atlas"]) {
+      await page.goto(base + "cockpit-" + alias + "/");
+      await page.waitForURL(base + "cockpit/");
+    }
+    const [p] = previews;
+    assert.equal(p.visibility, "public");
+    assert.equal(p.label, "Vector cockpit");
+    await page.goto(base + p.path);
+    assert.equal(
+      await page.locator("meta[name=robots]").getAttribute("content"),
+      "noindex, nofollow",
+    );
+    assert.equal(await page.locator("[data-mode]").count(), 0);
+    await page
+      .locator("#speed")
+      .filter({ hasText: "0.643" })
+      .waitFor({ state: "attached" });
+    for (const [width, height] of [
+      [1280, 800],
+      [844, 390],
+      [390, 844],
+      [900, 700],
+      [320, 568],
+    ]) {
+      await page.setViewportSize({ width, height });
+      const collision = await page.evaluate(() => {
+        const scope = document.querySelector("#flight").shadowRoot;
+        const boxes = Array.from(
+          scope.querySelectorAll(
+            "#brand,nav,.utilities,#readings,#plot,#dials canvas,#compass,#scope,footer",
+          ),
+        )
+          .map((e) => [e.id || e.tagName, e.getBoundingClientRect()])
+          .filter(([, r]) => r.width && r.height);
+        for (const [k, r] of boxes) {
+          if (
+            r.x < 0 ||
+            r.right > innerWidth + 1 ||
+            r.y < 0 ||
+            r.bottom > innerHeight + 1
           )
-            .map((e) => [e.id || e.tagName, e.getBoundingClientRect()])
-            .filter(([, r]) => r.width && r.height);
-          for (const [k, r] of boxes) {
+            return k + " clipped";
+          for (const [j, s] of boxes)
             if (
-              r.x < 0 ||
-              r.right > innerWidth + 1 ||
-              r.y < 0 ||
-              r.bottom > innerHeight + 1
+              s !== r &&
+              r.x < s.right &&
+              r.right > s.x &&
+              r.y < s.bottom &&
+              r.bottom > s.y
             )
-              return k + " clipped";
-            for (const [j, s] of boxes)
-              if (
-                s !== r &&
-                r.x < s.right &&
-                r.right > s.x &&
-                r.y < s.bottom &&
-                r.bottom > s.y
-              )
-                return k + " overlaps " + j;
-          }
-          return "";
-        });
-        assert.equal(
-          collision,
-          "",
-          id + " at " + width + "×" + height + " " + collision,
-        );
-      }
+              return k + " overlaps " + j;
+        }
+        return "";
+      });
+      assert.equal(
+        collision,
+        "",
+        "Vector at " + width + "×" + height + " " + collision,
+      );
     }
     await page.setViewportSize({ width: 1280, height: 800 });
     const key = (k) => page.keyboard.press(k);
     const value = async (id) =>
       Number(await page.locator("#" + id).textContent());
+    await key("m");
     await page.locator("#route button").nth(1).click();
+    await key("Escape");
     assert.equal(await page.locator("#target").textContent(), "Aster");
     await page.keyboard.down("w");
     await page.waitForFunction(
@@ -138,13 +140,8 @@ async function test() {
     await key("p");
     const clock = await value("station");
     assert.ok(clock > (await value("ship")));
-    await page.locator("[data-mode=relay]").click();
-    assert.equal(page.url(), base + "cockpit-relay/");
-    await page.goBack();
-    assert.equal(
-      await page.locator("[data-mode=atlas]").getAttribute("aria-pressed"),
-      "true",
-    );
+    await key("m");
+    await key("Escape");
     assert.equal(await value("station"), clock);
     assert.equal(await page.locator("#target").textContent(), "Aster");
     await key("r");
@@ -162,13 +159,10 @@ async function test() {
     await key("h");
     await page.locator("#guide").waitFor();
     await key("Escape");
-    // The default entry is Vector. Opening Atlas keeps the same flight, even
+    // The default entry is Vector. Opening the map keeps the same flight, even
     // across changes in screen orientation and while the pilot has paused.
     await page.goto(base + "cockpit/");
     const mode = async (name) => {
-      await page
-        .locator("[data-mode=vector][aria-pressed=true]")
-        .waitFor({ state: "attached" });
       await page
         .locator('.deck[data-map="' + name + '"]')
         .waitFor({ state: "attached" });
@@ -228,7 +222,7 @@ async function test() {
     );
     assert.deepEqual(errors, []);
     console.log(
-      "Cockpit previews passed on 5 viewport sizes, including mode history, time dilation, throttle, brake and beacons.",
+      "Cockpit previews passed on 5 viewport sizes, including legacy links, time dilation, throttle, brake and beacons.",
     );
   } finally {
     await browser.close();

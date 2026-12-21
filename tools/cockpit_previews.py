@@ -1,4 +1,4 @@
-"""Install the interactive cockpit previews alongside Navigator after previews_manifest.py."""
+"""Install the Vector cockpit alongside Navigator after previews_manifest.py."""
 import json
 import shutil
 import sys
@@ -6,7 +6,14 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 src = root / 'src/previews'
-layouts = {'Vector': 'Default flight deck', 'Relay': 'Analog instruments', 'Atlas': 'Navigation chart'}
+legacy = ('cockpit-vector/', 'cockpit-relay/', 'cockpit-atlas/')
+redirect = """<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="refresh" content="0; url=../cockpit/">
+<title>Vector cockpit</title>
+<a href="../cockpit/">Continue to the Vector cockpit</a></html>
+"""
 
 
 def install(site):
@@ -20,17 +27,15 @@ def install(site):
     page = (src / 'index.html').read_text(encoding='utf-8').replace(
         '{{styles}}', (src / 'theme.css').read_text(encoding='utf-8'))
     page = page.replace('{{version}}', sha)
-    for name, description in layouts.items():
-        path = f'cockpit-{name.lower()}/'
-        (site / path).mkdir(exist_ok=True)
-        (site / path / 'index.html').write_text(
-            page.replace('{{name}}', name).replace('{{layout}}', name.lower()), encoding='utf-8')
-        entry = dict(path=path, label=f'{name} cockpit · {description}', branch=branch,
-                     sha=sha, visibility='public')
-        data['previews'] = [p for p in data['previews'] if p['path'] != path] + [entry]
-    # Stable entry point for pilots without a specific layout in mind.
-    (site / 'cockpit').mkdir(exist_ok=True)
-    shutil.copyfile(site / 'cockpit-vector/index.html', site / 'cockpit/index.html')
+    path = 'cockpit/'
+    (site / path).mkdir(exist_ok=True)
+    (site / path / 'index.html').write_text(page, encoding='utf-8')
+    # Preserve old bookmarks without advertising duplicate previews.
+    for alias in legacy:
+        (site / alias).mkdir(exist_ok=True)
+        (site / alias / 'index.html').write_text(redirect, encoding='utf-8')
+    entry = dict(path=path, label='Vector cockpit', branch=branch, sha=sha, visibility='public')
+    data['previews'] = [p for p in data['previews'] if p['path'] not in (*legacy, path)] + [entry]
     manifest.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 
 

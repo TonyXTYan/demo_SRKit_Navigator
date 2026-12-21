@@ -1,11 +1,11 @@
 .deck {
   --pad: clamp(14px, 2.8vw, 56px);
   --tint: var(--mint);
-  --gauge: clamp(126px, min(14vw, 22vh), 230px);
 }
-#console,
-#dials,
-#plot,
+/* Keep the heading tape legible where the mode selector used to sit. */
+.shade {
+  mask-image: linear-gradient(#0002 70px, #000 180px);
+}
 #fps,
 #settings,
 #steering {
@@ -18,8 +18,7 @@
   letter-spacing: 2.5px;
 }
 #brand svg,
-#status,
-nav [aria-pressed="true"] {
+#status {
   color: var(--tint);
 }
 #status:before {
@@ -43,12 +42,6 @@ footer {
 }
 #guide p {
   color: #c8d7e1;
-}
-nav.glass {
-  padding: 5px;
-}
-nav button {
-  padding-inline: 17px;
 }
 .shortcuts {
   gap: 7px;
@@ -85,9 +78,6 @@ nav button {
 #compass small {
   color: var(--tint);
 }
-[data-layout="vector"] .instruments div:first-child strong {
-  color: var(--mint);
-}
 #readings,
 #scope,
 #compass {
@@ -101,194 +91,6 @@ nav button {
   touch-action: none;
   user-select: none;
   -webkit-touch-callout: none;
-}
-[data-layout="relay"] {
-  --tint: #ffc482;
-  --line: #ceaa7b42;
-  color: #fff5e5;
-}
-[data-layout="relay"] .glass {
-  background: linear-gradient(#302d29eb, #100f0edb);
-  border-radius: 6px;
-  border-color: #d8b28755;
-  box-shadow:
-    inset 0 1px #fff2,
-    0 3px 10px #0009;
-}
-[data-layout="relay"] button {
-  color: #f3dabc;
-  border-radius: 4px;
-}
-[data-layout="relay"] nav button {
-  font: 600 13px var(--mono);
-  letter-spacing: 1.4px;
-  text-transform: uppercase;
-}
-[data-layout="relay"] nav [aria-pressed="true"] {
-  background: #ffc17a;
-  color: #291508;
-  box-shadow: 0 0 12px #ffa14447;
-}
-[data-layout="relay"] #brand small,
-[data-layout="relay"] #extra {
-  color: #e4bb90;
-}
-[data-layout="relay"] #console {
-  display: block;
-  position: fixed;
-  bottom: 0;
-  width: 100%;
-  height: calc(var(--gauge) + 115px);
-  background: linear-gradient(
-    #0d0d0f,
-    #535254 2px,
-    #292a2c 4px,
-    #121314 9px,
-    #242529 11px,
-    #121316 50%,
-    #08090a
-  );
-  border-top: 1px solid #fdddbc70;
-  clip-path: polygon(
-    0 12%,
-    19% 12%,
-    23% 0,
-    77% 0,
-    81% 12%,
-    100% 12%,
-    100% 100%,
-    0 100%
-  );
-}
-[data-layout="relay"] #console:after {
-  content: "";
-  position: absolute;
-  inset: 42px 0 0;
-  background:
-    radial-gradient(
-        circle at 14px 14px,
-        #121316 2px,
-        #525354 3px,
-        #131212 5px,
-        transparent 6px
-      )
-      0 0 / 25% 100%,
-    repeating-linear-gradient(35deg, #ffffff03 0 1px, transparent 1px 3px);
-}
-[data-layout="relay"] #dials {
-  display: flex;
-  position: fixed;
-  bottom: 87px;
-  left: 50%;
-  transform: translateX(-50%);
-  gap: calc(var(--gauge) * 1.25);
-}
-[data-layout="relay"] #dials canvas,
-[data-layout="relay"] #ball {
-  width: var(--gauge);
-  height: var(--gauge);
-  border-radius: 50%;
-  background: radial-gradient(#15181b, #090a0a 58%, #1c1816 80%);
-  box-shadow:
-    0 4px 8px #000,
-    0 1px 0 4px #090908,
-    0 -2px 0 6px #52504d,
-    0 1px 1px 7px #454445,
-    inset 0 3px 18px #000;
-}
-[data-layout="relay"] #compass {
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: 87px;
-}
-[data-layout="relay"] #compass small {
-  display: none;
-}
-[data-layout="relay"] #scope {
-  right: 9%;
-  bottom: 86px;
-  transform: translateX(50%);
-}
-[data-layout="relay"] #map {
-  width: calc(var(--gauge) * 1.29);
-  filter: sepia(0.28);
-}
-[data-layout="relay"] #compass + #readings {
-  left: var(--pad);
-  bottom: 92px;
-}
-[data-layout="relay"] .row {
-  margin-bottom: 9px;
-  font-size: 10px;
-  gap: 8px;
-}
-[data-layout="relay"] .instruments {
-  display: grid;
-  gap: 5px;
-  background: #0a0c0c;
-  border: 1px solid #484744;
-  padding: 9px 11px;
-  border-radius: 5px;
-  box-shadow:
-    0 2px 1px #ffffff21,
-    inset 1px 1px 6px black;
-  color: #ffd299;
-  font-size: 12px;
-  width: clamp(161px, 16vw, 270px);
-}
-[data-layout="relay"] .instruments div {
-  display: flex;
-  align-items: center;
-  border: 0;
-  padding: 0;
-  gap: 4px;
-}
-[data-layout="relay"] label {
-  color: #dcb589;
-  font-size: 10px;
-  margin: 0 auto 0 0;
-  letter-spacing: 1px;
-}
-[data-layout="relay"] strong {
-  color: #ffcc88;
-  text-shadow: 0 0 8px #ff9d4666;
-  font-size: clamp(14px, 1.4vw, 24px);
-  letter-spacing: 0;
-}
-[data-layout="atlas"] {
-  --tint: #9cdfff;
-  --line: #96cfff36;
-}
-[data-layout="atlas"] nav [aria-pressed="true"] {
-  background: #86caff20;
-  box-shadow: inset 0 0 0 1px #86caff40;
-}
-[data-layout="atlas"] #plot {
-  display: flex;
-  flex-direction: column;
-  position: fixed;
-  left: var(--pad);
-  top: 105px;
-  bottom: 96px;
-  width: min(340px, 26.5vw);
-  background: linear-gradient(160deg, #14283deb, #071222e3);
-  backdrop-filter: blur(18px);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 20px;
-  box-shadow: 0 10px 24px #0106163d;
-}
-.title {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 17px;
-  font-weight: 580;
-}
-.title span {
-  font: 12px var(--mono);
-  letter-spacing: 2px;
-  color: #96cbe6;
 }
 #chart {
   width: 100%;
@@ -316,35 +118,9 @@ nav button {
   margin-left: auto;
   font: 12px var(--mono);
 }
-[data-layout="atlas"] #compass {
-  left: auto;
-  right: var(--pad);
-}
-[data-layout="atlas"] #compass + #readings {
-  left: calc(var(--pad) + min(340px, 26.5vw) + 3vw);
-}
-[data-layout="atlas"] #ship {
-  color: #9cdfff;
-}
-[data-layout="atlas"] #station {
-  color: #ffcd89;
-}
 @media (max-width: 1050px) {
   .shortcuts span {
     display: none;
-  }
-  nav button {
-    padding: 8px 11px;
-  }
-  [data-layout="atlas"] .instruments div {
-    padding: 0 12px;
-  }
-  [data-layout="atlas"] #plot {
-    padding: 13px;
-  }
-  [data-layout="atlas"] #route button {
-    padding: 7px;
-    gap: 5px;
   }
 }
 @media (max-width: 810px), (max-height: 560px) {
@@ -366,12 +142,6 @@ nav button {
   }
   .glass button {
     min-height: 31px;
-  }
-  nav.glass {
-    padding: 3px;
-  }
-  nav button {
-    padding: 6px 10px;
   }
   .shortcuts {
     gap: 2px;
@@ -398,91 +168,8 @@ nav button {
     min-width: 38px;
     padding: 4px;
   }
-  #compass:not([hidden]) + #readings {
-    bottom: 76px;
-    left: var(--pad);
-  }
-  #compass,
-  #scope {
-    bottom: 153px;
-  }
-  #compass {
-    left: var(--pad);
-  }
-  #scope {
-    right: var(--pad);
-  }
-  #ball {
-    width: 78px;
-  }
-  #map {
-    width: 106px;
-  }
-  .instruments div {
-    padding: 0 10px;
-  }
   .instruments strong {
     font-size: 20px;
-  }
-  [data-layout="relay"] {
-    --gauge: min(23vw, 108px);
-  }
-  [data-layout="relay"] #scope {
-    display: none;
-  }
-  [data-layout="relay"] #dials,
-  [data-layout="relay"] #compass {
-    bottom: 152px;
-  }
-  [data-layout="relay"] #console {
-    height: calc(var(--gauge) + 189px);
-  }
-  [data-layout="relay"] .instruments {
-    display: flex;
-    width: auto;
-    padding: 6px;
-    gap: 10px;
-  }
-  [data-layout="relay"] .instruments div {
-    display: block;
-  }
-  [data-layout="relay"] .row {
-    margin-bottom: 4px;
-  }
-  [data-layout="relay"] #compass + #readings {
-    left: 50%;
-    transform: translateX(-50%);
-    width: max-content;
-    bottom: 72px;
-  }
-  [data-layout="relay"] label {
-    font-size: 9px;
-  }
-  [data-layout="relay"] strong {
-    font-size: 16px;
-  }
-  [data-layout="atlas"] #plot {
-    width: 180px;
-    height: 175px;
-    top: auto;
-    bottom: 149px;
-    left: auto;
-    right: var(--pad);
-    padding: 5px;
-  }
-  [data-layout="atlas"] .title,
-  [data-layout="atlas"] #route {
-    display: none;
-  }
-  [data-layout="atlas"] #chart {
-    margin: 0;
-  }
-  [data-layout="atlas"] #compass {
-    left: var(--pad);
-    right: auto;
-  }
-  [data-layout="atlas"] #compass + #readings {
-    left: var(--pad);
   }
 }
 @media (max-width: 380px) {
@@ -495,24 +182,11 @@ nav button {
 }
 @media (max-height: 560px) {
   .deck #brand small,
-  .deck #compass,
-  .deck #scope,
-  .deck #dials,
-  .deck #console,
-  .deck #plot,
   .deck .row {
     display: none;
   }
-  .deck[data-layout] #compass + #readings {
-    bottom: 62px;
-    left: var(--pad);
-    transform: none;
-  }
   header {
     top: 6px;
-  }
-  nav.glass {
-    top: 0;
   }
   #brand {
     font-size: 0;
@@ -520,95 +194,23 @@ nav button {
   .deck #brand svg {
     width: 23px;
   }
-  nav button svg {
-    display: none;
-  }
-  nav button {
-    padding: 5px;
-  }
   footer {
     bottom: 4px;
     padding-top: 4px;
   }
 }
 
-@media (min-width: 811px) and (max-width: 1000px) {
-  [data-layout="relay"] #compass + #readings {
-    left: 14px;
-  }
-  [data-layout="relay"] .instruments {
-    padding-inline: 6px;
-  }
-  [data-layout="relay"] label {
-    font-size: 9px;
-  }
-  [data-layout="atlas"] #ball {
-    width: 95px;
-  }
-  [data-layout="atlas"] .instruments strong {
-    font-size: 19px;
-  }
-}
-@media (max-height: 560px) and (min-width: 640px) {
-  [data-layout="atlas"] #plot {
-    display: flex;
-    bottom: 58px;
-    width: 170px;
-    height: min(43vh, 190px);
-  }
-  [data-layout="relay"] #dials {
-    display: flex;
-    left: auto;
-    right: var(--pad);
-    transform: none;
-    gap: 14px;
-    bottom: 68px;
-  }
-  [data-layout="relay"] {
-    --gauge: min(13vw, 24vh);
-  }
-  [data-layout="vector"] #compass {
-    display: block;
-    left: auto;
-    right: var(--pad);
-    bottom: 64px;
-  }
-}
-@media (max-height: 560px) and (max-width: 639px) {
-  #brand {
-    display: none;
-  }
-  nav.glass {
-    position: static;
-    transform: none;
-  }
-  [data-layout="relay"] nav button {
-    font-size: 11px;
-    letter-spacing: 0;
-    padding: 5px;
-  }
-}
-@media (max-height: 690px) and (min-height: 561px) and (max-width: 810px) {
-  [data-layout="relay"] {
-    --gauge: 76px;
-  }
-  [data-layout="atlas"] #plot {
-    height: 142px;
-    width: 144px;
-  }
-}
-
-/* Vector's three instruments float together, with clocks and Atlas at the edges. */
+/* Vector's three instruments float together, with clocks and the map at the edges. */
 #mapBar,
 #openMap,
 #mapInfo {
   display: none;
 }
-[data-layout="vector"] {
+.vector {
   --dial: clamp(106px, min(12vw, 19vh), 210px);
   --base: 94px;
 }
-[data-layout="vector"] #dials {
+.vector #dials {
   display: flex;
   position: fixed;
   bottom: var(--base);
@@ -616,7 +218,7 @@ nav button {
   transform: translateX(-50%);
   gap: calc(var(--dial) * 1.2);
 }
-[data-layout="vector"] #dials canvas {
+.vector #dials canvas {
   width: var(--dial);
   height: var(--dial);
   border-radius: 50%;
@@ -625,40 +227,39 @@ nav button {
     0 0 0 1px #b3eaff33,
     0 3px 16px #01071099;
 }
-.deck[data-layout="vector"] #compass {
+.deck.vector #compass {
   display: block;
   left: 50%;
   right: auto;
   transform: translateX(-50%);
   bottom: var(--base);
 }
-[data-layout="vector"] #ball {
+.vector #ball {
   width: var(--dial);
 }
-[data-layout="vector"] #compass small,
-[data-layout="vector"] .instruments div:first-child,
-[data-layout="vector"] .title {
+.vector #compass small,
+.vector .instruments div:first-child {
   display: none;
 }
-.deck[data-layout="vector"] #compass + #readings {
+.deck.vector #compass + #readings {
   left: var(--pad);
   bottom: calc(var(--base) + var(--dial) * 0.5);
   transform: translateY(50%);
 }
-[data-layout="vector"] .instruments div {
+.vector .instruments div {
   padding: 0 1.4vw;
 }
-[data-layout="vector"] .instruments div:nth-child(2) {
+.vector .instruments div:nth-child(2) {
   border: 0;
   padding-left: 0;
 }
-[data-layout="vector"] #ship {
+.vector #ship {
   color: var(--mint);
 }
-[data-layout="vector"] #station {
+.vector #station {
   color: var(--gold);
 }
-.deck[data-layout="vector"] #plot {
+.deck.vector #plot {
   display: flex;
   flex-direction: column;
   position: fixed;
@@ -668,14 +269,14 @@ nav button {
   box-shadow: 0 8px 24px #0004;
   backdrop-filter: blur(15px);
 }
-[data-layout="vector"][data-map="mini"] #plot {
+.vector[data-map="mini"] #plot {
   bottom: var(--base);
   height: var(--dial);
   width: calc(var(--dial) * 1.38);
   border-radius: 13px;
   padding: 27px 4px 3px;
 }
-[data-layout="vector"][data-map="mini"] #openMap {
+.vector[data-map="mini"] #openMap {
   display: flex;
   position: absolute;
   inset: 0;
@@ -700,14 +301,14 @@ nav button {
   font-size: 10px;
   letter-spacing: 0;
 }
-[data-layout="vector"][data-map="mini"] #route {
+.vector[data-map="mini"] #route {
   display: none;
 }
-[data-layout="vector"][data-map="mini"] #chart {
+.vector[data-map="mini"] #chart {
   margin: 0;
   border: 0;
 }
-[data-layout="vector"]:not([data-map="mini"]) #plot {
+.vector:not([data-map="mini"]) #plot {
   inset: 0 0 0 auto;
   z-index: 6;
   width: 50vw;
@@ -715,7 +316,7 @@ nav button {
   padding: clamp(14px, 2vw, 32px);
   background: radial-gradient(ellipse at 50% 40%, #11283e, #06111f 85%);
 }
-[data-layout="vector"]:not([data-map="mini"]) :is(#mapBar, #mapInfo) {
+.vector:not([data-map="mini"]) :is(#mapBar, #mapInfo) {
   display: flex;
   gap: 10px;
   align-items: center;
@@ -745,32 +346,31 @@ nav button {
   color: #b8d5e6;
   font: 13px var(--mono);
 }
-[data-layout="vector"]:not([data-map="mini"]) #chart {
+.vector:not([data-map="mini"]) #chart {
   cursor: crosshair;
 }
-[data-layout="vector"]:not([data-map="mini"]) :is(#reticle, #dials, #compass) {
+.vector:not([data-map="mini"]) :is(#reticle, #dials, #compass) {
   left: 25%;
 }
-[data-layout="vector"]:not([data-map="mini"]) :is(header, footer) {
+.vector:not([data-map="mini"]) :is(header, footer) {
   right: calc(50% + var(--pad));
 }
-[data-layout="vector"]:not([data-map="mini"])
-  :is(nav, .shortcuts span, .shortcuts kbd, #readings) {
+.vector:not([data-map="mini"]) :is(.shortcuts span, .shortcuts kbd, #readings) {
   display: none;
 }
-[data-layout="vector"][data-map="split"] {
+.vector[data-map="split"] {
   --dial: min(11.5vw, 19vh, 190px);
 }
-[data-layout="vector"][data-map="split"] .shortcuts button {
+.vector[data-map="split"] .shortcuts button {
   padding: 7px;
 }
-[data-layout="vector"][data-map="split"] .shortcuts button:first-child {
+.vector[data-map="split"] .shortcuts button:first-child {
   margin-left: 0;
 }
-.deck[data-layout="vector"][data-map="full"] #plot {
+.deck.vector[data-map="full"] #plot {
   width: 100vw;
 }
-[data-layout="vector"][data-map="full"] :is(header, footer) {
+.vector[data-map="full"] :is(header, footer) {
   display: none;
 }
 [data-map="full"] #route {
@@ -781,22 +381,22 @@ nav button {
   background-color: #ffffff06;
 }
 @media (max-width: 1100px) {
-  [data-layout="vector"] .instruments {
+  .vector .instruments {
     display: grid;
     gap: 8px;
   }
-  [data-layout="vector"] .instruments div {
+  .vector .instruments div {
     display: flex;
     align-items: center;
     gap: 5px;
     padding: 0;
     border: none;
   }
-  [data-layout="vector"] .instruments label {
+  .vector .instruments label {
     margin: 0 auto 0 0;
     font-size: 10px;
   }
-  [data-layout="vector"] .instruments strong {
+  .vector .instruments strong {
     font-size: 19px;
   }
   [data-map="split"] .shortcuts {
@@ -810,55 +410,55 @@ nav button {
   }
 }
 @media (max-width: 810px), (max-height: 560px) {
-  [data-layout="vector"] #mapSize {
+  .vector #mapSize {
     display: none;
   }
-  [data-layout="vector"] #mapBar div {
+  .vector #mapBar div {
     font-size: 18px;
   }
-  [data-layout="vector"] #mapInfo {
+  .vector #mapInfo {
     font-size: 12px;
   }
-  [data-layout="vector"] #chart {
+  .vector #chart {
     margin: 9px 0;
   }
-  [data-layout="vector"] #plot #route button {
+  .vector #plot #route button {
     padding: 8px;
     gap: 5px;
   }
-  [data-layout="vector"] #plot #route output {
+  .vector #plot #route output {
     font-size: 11px;
   }
-  [data-layout="vector"] #plot #route i {
+  .vector #plot #route i {
     display: none;
   }
-  [data-layout="vector"] #openMap kbd {
+  .vector #openMap kbd {
     display: none;
   }
 }
 @media (max-width: 810px) and (min-height: 561px) {
-  [data-layout="vector"] {
+  .vector {
     --dial: min(26vw, 14vh, 124px);
     --base: 190px;
   }
-  .deck[data-layout="vector"] #compass + #readings {
+  .deck.vector #compass + #readings {
     bottom: 87px;
     transform: none;
   }
-  [data-layout="vector"] .row {
+  .vector .row {
     margin-bottom: 6px;
     gap: 9px;
   }
-  [data-layout="vector"] .instruments label {
+  .vector .instruments label {
     letter-spacing: 0.7px;
     font-size: 9px;
   }
-  [data-layout="vector"][data-map="mini"] #plot {
+  .vector[data-map="mini"] #plot {
     height: 106px;
     width: min(38vw, 165px);
     bottom: 73px;
   }
-  [data-layout="vector"] .instruments {
+  .vector .instruments {
     gap: 4px;
     font-size: 11px;
   }
@@ -869,54 +469,54 @@ nav button {
   }
 }
 @media (max-height: 560px) {
-  [data-layout="vector"] {
+  .vector {
     --dial: min(12vw, 23vh);
     --base: 65px;
   }
-  [data-layout="vector"] #plot #route button {
+  .vector #plot #route button {
     padding: 5px;
     font-size: 12px;
   }
-  [data-layout="vector"] #mapInfo {
+  .vector #mapInfo {
     margin: 0 0 4px;
   }
-  [data-layout="vector"] #mapBar small {
+  .vector #mapBar small {
     display: none;
   }
-  [data-layout="vector"] #mapPause {
+  .vector #mapPause {
     padding: 5px;
   }
-  [data-layout="vector"] #openMap {
+  .vector #openMap {
     padding: 6px 8px;
     font-size: 10px;
   }
-  [data-layout="vector"] .instruments label {
+  .vector .instruments label {
     font-size: 9px;
     letter-spacing: 0;
   }
-  [data-layout="vector"] .instruments strong {
+  .vector .instruments strong {
     font-size: 16px;
   }
 }
 @media (max-height: 560px) and (max-width: 639px) {
-  .deck[data-layout="vector"] #compass {
+  .deck.vector #compass {
     display: none;
   }
-  [data-layout="vector"] #dials {
+  .vector #dials {
     gap: 5px;
   }
-  [data-layout="vector"] {
+  .vector {
     --dial: min(14vw, 83px);
   }
 }
 @media (max-height: 560px) and (max-width: 445px) {
-  [data-layout="vector"] #dials {
+  .vector #dials {
     display: none;
   }
-  [data-layout="vector"] {
+  .vector {
     --dial: 83px;
   }
-  [data-layout="vector"] .instruments div:first-child {
+  .vector .instruments div:first-child {
     display: flex;
   }
 }

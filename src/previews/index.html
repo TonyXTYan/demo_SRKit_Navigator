@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>{{name}} · Navigator cockpit preview</title>
+    <title>Vector · Navigator cockpit preview</title>
     <style>
       body {
         margin: 0;
@@ -30,7 +30,7 @@
       }
     </style>
   </head>
-  <body data-layout="{{layout}}">
+  <body>
     <div id="sky"></div>
     <canvas
       id="glass"
@@ -61,33 +61,10 @@
             />
             <path d="m15 26-7 8m11-7-3 4m-4-9-4 4" />
           </svg>
-          <div>Navigator<small>COCKPIT PREVIEW</small></div>
+          <div>Navigator<small>VECTOR COCKPIT</small></div>
         </div>
       </template>
-      <template data-content="modes">
-        <button data-mode="vector">
-          <svg>
-            <path
-              d="M3 9V5h5m8 0h5v4m0 6v4h-5m-8 0H3v-4M5 12h4l3 3 3-3h4"
-            /></svg
-          >Vector
-        </button>
-        <button data-mode="relay">
-          <svg>
-            <path d="M4 18a9 9 0 1 1 16 0M12 14l5-6M6 12h1m5-6v1m6 5h-1" />
-            <circle cx="12" cy="14" r="1.5" /></svg
-          >Relay
-        </button>
-        <button data-mode="atlas">
-          <svg>
-            <circle cx="12" cy="12" r="9" />
-            <circle cx="12" cy="12" r="5" />
-            <path d="M12 12 19 5m-7-2v3m9 6h-3M6 12H3m9 6v3" /></svg
-          >Atlas
-        </button>
-      </template>
       <template data-content="context">
-        <div id="console"></div>
         <div id="dials">
           <canvas
             id="velocityDial"
@@ -103,18 +80,17 @@
           ></canvas>
         </div>
         <div id="plot">
-          <div class="title">Navigation <span> / XY</span></div>
           <button
             id="openMap"
             title="Open navigation map (M)"
             aria-label="Open navigation map"
             aria-keyshortcuts="M"
           >
-            <span>ATLAS</span><kbd>M</kbd>
+            <span>MAP</span><kbd>M</kbd>
             <svg><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6m0 6 7-7" /></svg>
           </button>
           <div id="mapBar">
-            <div>Atlas<small>NORTH UP · XY</small></div>
+            <div>Navigation<small>NORTH UP · XY</small></div>
             <button id="mapSize" title="Change map size (Shift+M)">
               Full map
             </button>
@@ -161,17 +137,15 @@
       <template data-content="guide">
         <h1>Cockpit preview</h1>
         <p>
-          Switch between Vector, Relay and Atlas during the same flight. Drag
-          the sky or use the arrow keys to steer. Hold W to accelerate, S for
-          reverse thrust or B to brake. Changing your heading leaves momentum
-          intact.
+          Drag the sky or use the arrow keys to steer. Hold W to accelerate, S
+          for reverse thrust or B to brake. Changing your heading leaves
+          momentum intact.
         </p>
         <p>
-          In Vector, click the Atlas minimap or press M to open the chart.
-          Shift+M switches between split and full screen. Small screens open
-          directly to the full map. Press Escape or M to return. Flight
-          continues with the map open unless paused. Select a beacon on the
-          chart or in the list below it.
+          Click the minimap or press M to open the chart. Shift+M switches
+          between split and full screen. Small screens open directly to the full
+          map. Press Escape or M to return. Flight continues with the map open
+          unless paused. Select a beacon on the chart or in the list below it.
         </p>
         <p>
           N selects a beacon. T points the nose at it once. The diamond marks

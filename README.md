@@ -4,7 +4,7 @@ A single web page for exploring relativistic travel: plan a ride at constant pro
 
 The page is [`relativistic-navigator.html`](relativistic-navigator.html): one file, with the engine and the star table embedded. Live: <https://tonyxtyan.github.io/demo_SRKit_Navigator/>.
 
-**Branches.** `claude/dev` is the default and working branch: changes go there first (or to a branch off it). `.github/workflows/pages.yml` publishes from `main` only, when a push to `main` changes the page, the cockpit bundle, the preview sources, the workflow or the site tools (or when the workflow is run by hand), so the live page changes only when `main` does. The site is the page as `index.html`, with `LICENSE`, `STAR-DATA.md`, a `sitemap.xml` (`tools/sitemap.py`) and a `previews.json` (`tools/previews_manifest.py`) that lists the three noindex cockpit previews built by `tools/cockpit_previews.py`.
+**Branches.** `claude/dev` is the default and working branch: changes go there first (or to a branch off it). `.github/workflows/pages.yml` publishes from `main` only, when a push to `main` changes the page, the cockpit bundle, the preview sources, the workflow or the site tools (or when the workflow is run by hand), so the live page changes only when `main` does. The site is the page as `index.html`, with `LICENSE`, `STAR-DATA.md`, a `sitemap.xml` (`tools/sitemap.py`) and a `previews.json` (`tools/previews_manifest.py`) that lists the noindex Vector cockpit preview built by `tools/cockpit_previews.py`.
 
 The Navigator was part of the [SRKit](https://github.com/TonyXTYan/SRKit) repository (in `navigator/`) until 15 December 2026, when it moved here with its history so that SRKit holds only the engine. SRKit is a git submodule in `srkit/`, pinned to one commit: after cloning, run `git submodule update --init`. To move to a newer engine, check out that commit in `srkit/`, rebuild, run the checks and commit the new pin.
 
@@ -156,15 +156,15 @@ Most rows record what was checked while the page was a mockup in the game's repo
 - **Code:** MIT ([`LICENSE`](LICENSE)); written with Claude Code.
 
 
-## Cockpit previews
+## Vector cockpit
 
-The [preview index](https://tonyxtyan.github.io/previews/) lists three layouts from [the same flight](src/previews/). [Vector](https://tonyxtyan.github.io/demo_SRKit_Navigator/cockpit/) opens by default, with speed and clock rate flanking the attitude ball. Relay uses a physical instrument panel and Atlas keeps a chart beside the windshield.
+The [preview index](https://tonyxtyan.github.io/previews/) lists [Vector](https://tonyxtyan.github.io/demo_SRKit_Navigator/cockpit/) as the single cockpit. Speed and clock rate flank the attitude ball. The former Vector, Relay and Atlas preview URLs redirect here.
 
-In Vector, click the Atlas minimap or press M for a split view. Shift+M opens the full map or switches back to split view. On small screens the map fills the display. Click a beacon or its name to select it. M or Esc closes the map. The flight continues while the chart is open unless you pause it.
+In Vector, click the minimap or press M for a split view. Shift+M opens the full map or switches back to split view. On small screens the map fills the display. Click a beacon or its name to select it. M or Esc closes the map. The flight continues while the chart is open unless you pause it.
 
-Choose a layout from the top bar while flying. Drag to steer, hold W to accelerate or B to brake, use N to select a beacon and T to aim. H opens the guide.
+Drag to steer, hold W to accelerate or B to brake, use N to select a beacon and T to aim. H opens the guide.
 
-All three mount [the shared cockpit](src/cockpit/README.md). This example host integrates spatial four-velocity under a prescribed force in the station frame. It compares proper time and station time without light delay. The star field and planet are illustrative. The baked WebP travels with the repo. To regenerate it, run `python3 src/previews/sky.py` with NumPy, SciPy and ffmpeg available.
+Vector mounts [the shared cockpit](src/cockpit/README.md). This example host integrates spatial four-velocity under a prescribed force in the station frame. It compares proper time and station time without light delay. The star field and planet are illustrative. The baked WebP travels with the repo. To regenerate it, run `python3 src/previews/sky.py` with NumPy, SciPy and ffmpeg available.
 
 To try a Pages build in a temporary folder, run the following from the repository root and open `http://127.0.0.1:8000/cockpit/`.
 
@@ -175,4 +175,4 @@ python3 -I tools/cockpit_previews.py "$site"
 python3 -m http.server --bind 127.0.0.1 --directory "$site"
 ```
 
-Run `node test/cockpit-previews.js` to check the manifest, default and direct entry points, map controls, flight controls and responsive layouts with Playwright.
+Run `node test/cockpit-previews.js` to check the manifest, legacy redirects, map controls, flight controls and responsive layouts with Playwright.
