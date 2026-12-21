@@ -64,6 +64,25 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
       "brakeDial",
       "plot",
     ],
+    All: [
+      "timeDial",
+      "fuelDial",
+      "thrustDial",
+      "accelDial",
+      "gasDial",
+      "velocityDial",
+      "compass",
+      "batteryDial",
+      "powerDial",
+      "wheelDial",
+      "residualDial",
+      "targetDial",
+      "clockDial",
+      "signalDial",
+      "closingDial",
+      "brakeDial",
+      "plot",
+    ],
     Minimal: [],
   };
   const gauges = [
@@ -115,6 +134,17 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     return {
       instruments,
       systemsVersion: 1,
+      panelRows: ["1", "2"].includes(old?.panelRows) ? old.panelRows : "auto",
+      dialShape: ["round", "square"].includes(old?.dialShape)
+        ? old.dialShape
+        : name === "All"
+          ? "square"
+          : "round",
+      minis: Array.isArray(old?.minis)
+        ? Object.keys(names).filter((id) => old.minis.includes(id))
+        : name === "All"
+          ? gauges.filter((id) => id !== "velocityDial")
+          : [],
       faces,
       reference: ["launch", "saved"].includes(old?.reference)
         ? old.reference
@@ -124,7 +154,7 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
       map: ["plan", "orbit", "side", "sky"].includes(old?.map) ? old.map : map,
       style: styles.includes(old?.style)
         ? old.style
-        : ["Tracking", "Systems"].includes(name)
+        : ["Tracking", "Systems", "All"].includes(name)
           ? "arc"
           : "needle",
     };
@@ -139,6 +169,13 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
   }
   const rows = {};
   let current;
+  const settings = [
+    "reference",
+    "speedScale",
+    "clockScale",
+    "panelRows",
+    "dialShape",
+  ];
   function bind(prefs, save) {
     const refresh = () => {
       apply(prefs());
@@ -146,7 +183,7 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     };
     el("editPanel").onclick = () =>
       el("preset").scrollIntoView({ block: "start" });
-    for (const key of ["reference", "speedScale", "clockScale"])
+    for (const key of settings)
       el(key).onchange = () => {
         prefs()[key] = el(key).value;
         refresh();
@@ -195,6 +232,19 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
         };
         row.append(face);
       }
+      const mini = document.createElement("button");
+      mini.id = "mini-" + id;
+      mini.className = "miniToggle";
+      mini.textContent = "Mini";
+      mini.setAttribute("aria-label", title + " mini dial");
+      mini.onclick = () => {
+        const profile = prefs();
+        profile.minis = profile.minis.includes(id)
+          ? profile.minis.filter((other) => other !== id)
+          : [...profile.minis, id];
+        refresh();
+      };
+      row.append(mini);
       for (const delta of [-1, 1]) {
         const b = document.createElement("button");
         b.textContent = delta < 0 ? "↑" : "↓";
@@ -232,19 +282,9 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
   function apply(profile) {
     current = profile;
     const { instruments: order, faces, style } = profile;
-    panel.style.setProperty("--count", Math.max(1, order.length));
-    panel.style.setProperty(
-      "--cols",
-      Math.max(
-        1,
-        order.length <= 3 ? order.length : Math.ceil(order.length / 2),
-      ),
-    );
-    deck.classList.toggle("twoRows", order.length > 3);
-    deck.classList.toggle("dense", order.length > 5);
+    panel.dataset.shape = profile.dialShape;
     deck.classList.toggle("hide-plot", !order.includes("plot"));
-    for (const key of ["reference", "speedScale", "clockScale"])
-      el(key).value = profile[key];
+    for (const key of settings) el(key).value = profile[key];
     el("dialStyle").value = style;
     const ids = [
       ...order,
@@ -255,10 +295,15 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
         on = index >= 0;
       const row = rows[id];
       if (id !== "plot") el(id).hidden = !on;
-      el(id).style.order = index;
+      const mini = profile.minis.includes(id);
+      el(id).classList.toggle("miniDial", mini);
+      // Force dedicated faces and cached readings to repaint on layout edits.
+      delete el(id).dataset.reading;
       row.draggable = on;
       row.firstChild.checked = on;
-      const [before, after] = row.querySelectorAll("button");
+      const [size, before, after] = row.querySelectorAll("button");
+      size.disabled = !on;
+      size.setAttribute("aria-pressed", String(mini));
       before.disabled = index <= 0;
       after.disabled = !on || index === order.length - 1;
       if (gauges.includes(id)) {
@@ -270,8 +315,74 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
       const at = list.children[ids.indexOf(id)];
       if (at !== row) list.insertBefore(row, at || null);
     }
-    if (order.length > 3)
-      panel.style.setProperty("--break", Math.ceil(order.length / 2) - 1);
+    arrange();
+  }
+
+  // The first mini reserves one square. Subsequent minis fill its free
+  // quadrants in reading order, even when full-size dials are interleaved.
+  function arrange() {
+    const split = deck.dataset.map === "split";
+    const width = innerWidth / (split ? 2 : 1);
+    const slots = [];
+    let group;
+    for (const id of current.instruments) {
+      if (split && id === "plot") continue;
+      if (!current.minis.includes(id)) slots.push([id]);
+      else {
+        if (!group || group.length === 4) slots.push((group = []));
+        group.push(id);
+      }
+    }
+    const count = slots.length;
+    const wrap =
+      current.panelRows === "auto"
+        ? count > 3 && width / count < Math.min(128, innerHeight * 0.15)
+        : current.panelRows === "2";
+    const lines = count > 1 && wrap ? 2 : 1;
+    const cols = Math.max(1, Math.ceil(count / lines));
+    const gap = Math.min(
+      16,
+      Math.floor(width * 0.012),
+      Math.floor(width / cols / 10),
+    );
+    const maxHeight = innerHeight <= 560 ? 0.3 : lines === 2 ? 0.28 : 0.2;
+    const size = Math.floor(
+      Math.min(
+        (width * 0.965 + gap) / cols - gap,
+        (innerHeight * maxHeight + gap) / lines - gap,
+        210,
+      ),
+    );
+    const pitch = size + gap;
+    const small = (size - Math.min(7, Math.ceil(size * 0.045))) / 2;
+    deck.style.setProperty(
+      "--panel-height",
+      (count ? lines * pitch - gap : 0) + "px",
+    );
+    panel.dataset.rows = lines;
+    slots.forEach((ids, i) => {
+      const row = Math.floor(i / cols);
+      const n = row ? count - cols : cols;
+      const left = ((i % cols) - n / 2) * pitch + gap / 2;
+      ids.forEach((id, j) => {
+        const dial = el(id);
+        const mini = current.minis.includes(id);
+        const side = mini ? small : size;
+        const step = size - side;
+        const face =
+          mini || side < 96 ? (side < 60 ? "tiny" : "compact") : "full";
+        if (dial.dataset.size !== face) {
+          dial.dataset.size = face;
+          delete dial.dataset.reading;
+        }
+        dial.style.setProperty("--face", side + "px");
+        dial.style.setProperty("--x", left + (j % 2) * step + "px");
+        dial.style.setProperty(
+          "--y",
+          row * pitch + Math.floor(j / 2) * step + "px",
+        );
+      });
+    });
   }
   function draw({
     speed,
@@ -534,7 +645,8 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     c.textAlign = "center";
     c.textBaseline = "middle";
     const color = at || angle < 0.5 ? "#8cffe2" : z < 0 ? "#ff907e" : "#ffd088";
-    for (let i = 0; i < 60; i++) {
+    const compact = canvas.dataset.size !== "full";
+    for (let i = 0; i < 60; i += compact ? 5 : 1) {
       const a = (TAU * i) / 60,
         u = Math.sin(a),
         v = -Math.cos(a),
@@ -559,6 +671,18 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
         26,
         color,
       );
+    if (compact) {
+      c.fillStyle = color;
+      c.font = "bold 47px monospace";
+      c.fillText(name.toUpperCase(), 0, -64, 214);
+      c.fillStyle = "#f4faff";
+      c.font = "bold 72px monospace";
+      c.fillText(range.toFixed(1) + "ls", 0, 0, 286);
+      c.fillStyle = color;
+      c.font = "bold 48px monospace";
+      c.fillText(at ? "HERE" : Math.round(angle) + "°", 0, 70);
+      return;
+    }
     c.fillStyle = color;
     c.font = "bold 32px monospace";
     c.fillText(name.toUpperCase(), 0, -78);
@@ -593,7 +717,8 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     c.clearRect(-200, -200, 400, 400);
     c.textAlign = "center";
     c.textBaseline = "middle";
-    for (let i = 0; i < 60; i++) {
+    const compact = canvas.dataset.size !== "full";
+    for (let i = 0; !compact && i < 60; i++) {
       const a = (i * TAU) / 60,
         x = Math.sin(a),
         y = -Math.cos(a);
@@ -622,6 +747,15 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
       c.lineWidth = 6;
       c.stroke();
       circle(c, r * Math.cos(a), r * Math.sin(a), 9, color, true);
+      if (compact) {
+        c.font = "bold 50px monospace";
+        c.fillStyle = color;
+        c.fillText(label, 0, y < 0 ? -118 : 35, 218);
+        c.font = "bold 75px monospace";
+        c.fillStyle = "#f4faff";
+        c.fillText(text, 0, y < 0 ? -50 : 100, y < 0 ? 305 : 258);
+        continue;
+      }
       c.font = "bold 27px monospace";
       c.fillStyle = color;
       c.fillText(label, 0, y - 23);
@@ -629,6 +763,68 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
       c.fillStyle = "#f4faff";
       c.fillText(text, 0, y + 19, 236);
     }
+  }
+  // Use the whole widget for the reading. Tiny faces omit secondary text
+  // and graduations, retaining the warning mark and the signed zero point.
+  const shortLabels = {
+    "CLOCK RATE": "RATE",
+    "NET POWER": "POWER",
+    "RCS GAS": "RCS",
+    BATTERY: "BATT",
+    RESIDUAL: "RESID",
+    "BRAKE IN": "BRAKE",
+    "STOP IN": "STOP",
+    "AT BEACON": "HERE",
+    CLOSING: "CLOSE",
+  };
+  function compactDial(c, style, label, value, display, color, signed, mark) {
+    const square = current.dialShape === "square";
+    const tiny = c.canvas.dataset.size === "tiny";
+    const zero = signed ? 0.5 : 0;
+    const text = display.replace(/ /g, "").replace(/(\.0)0(?=[^0-9])/, "$1");
+    c.lineCap = "round";
+    if (square || style === "digital") {
+      const half = square ? 140 : 113;
+      const x = (t) => (2 * t - 1) * half;
+      const y = square ? 113 : 88;
+      line(c, -half, y, half, y, "#42596b", 22);
+      if (value !== zero) line(c, x(zero), y, x(value), y, color, 22);
+      if (signed) line(c, 0, y - 15, 0, y + 15, "#fff", 6);
+      if (mark > 0) line(c, x(mark), y - 20, x(mark), y + 20, "#ffb447", 9);
+      if (style === "needle")
+        line(c, x(value), y - 23, x(value), y + 23, "#fff", 10);
+    } else {
+      const angle = (t) => -Math.PI / 2 + (t - 0.5) * TAU * 0.77;
+      for (const [from, to, tint] of [
+        [0, 1, "#42596b"],
+        [zero, value, color],
+      ]) {
+        c.beginPath();
+        c.arc(0, 0, 178, angle(from), angle(to), to < from);
+        c.strokeStyle = tint;
+        c.lineWidth = 20;
+        c.stroke();
+      }
+      const tick = (t, tint) => {
+        const x = Math.cos(angle(t)),
+          y = Math.sin(angle(t));
+        line(c, x * 145, y * 145, x * 193, y * 193, tint, 11);
+      };
+      if (signed) tick(0.5, "#fff");
+      if (mark > 0) tick(mark, "#ffb447");
+      if (style === "needle") tick(value, "#fff");
+    }
+    c.fillStyle = color;
+    c.font = tiny ? "bold 70px monospace" : "bold 53px monospace";
+    c.fillText(
+      shortLabels[label] || label,
+      0,
+      square ? -89 : -63,
+      square ? 337 : 264,
+    );
+    c.fillStyle = "#f4faff";
+    c.font = "bold 94px monospace";
+    c.fillText(text, 0, 13, square ? 364 : 309);
   }
   const logRate = (x) => Math.log1p(99 * x) / Math.log(100);
   function dial(
@@ -666,6 +862,20 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     const sweep = TAU * 0.74;
     c.textAlign = "center";
     c.textBaseline = "middle";
+    if (canvas.dataset.size !== "full") {
+      compactDial(
+        c,
+        style,
+        label,
+        value,
+        display,
+        color,
+        scale === "signed",
+        mark,
+      );
+      c.restore();
+      return;
+    }
     if (detail) {
       c.font = "bold 26px monospace";
       c.fillStyle = "#bbe1f6";
@@ -827,5 +1037,5 @@ function buildInstruments({ el, panel, deck, line, circle, ship }) {
     c.fillText(label, 0, detail ? 137 : 128);
     c.restore();
   }
-  return { profile, apply, bind, draw };
+  return { profile, apply, arrange, bind, draw };
 }

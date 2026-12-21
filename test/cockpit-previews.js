@@ -355,7 +355,26 @@ async function test() {
     await key("v");
     await page.locator('[data-camera="chase"]').waitFor({ state: "attached" });
     await page.locator("#craft").waitFor();
+    // At rest relative to the controls the nose cue remains on the projected
+    // hull axis, even though there is no steering error to draw.
+    const forward = page.locator("#forward");
+    await forward.waitFor();
+    const nose = await forward.boundingBox();
+    const projection = await page.evaluate(() => {
+      const [, up, eye] = window.lastEye;
+      const focal =
+        (6400 * Math.max(innerWidth / 1600, innerHeight / 1050)) /
+        (2 * Math.PI);
+      // Reset points the ship along +Y.
+      return [innerWidth / 2, innerHeight / 2 - (focal * up[1]) / eye[1]];
+    });
+    assert.ok(Math.abs(nose.x + nose.width / 2 - projection[0]) < 1);
+    assert.ok(Math.abs(nose.y + nose.height / 2 - projection[1]) < 1);
+    await key("x");
+    assert.equal(await forward.isVisible(), false);
+    await key("x");
     await key("v");
+    assert.equal(await forward.isVisible(), false);
     await page.locator('[data-camera="orbit"]').waitFor({ state: "attached" });
     const before = await page.evaluate(() => JSON.stringify(window.lastEye));
     await page.mouse.move(600, 380);
@@ -548,6 +567,52 @@ async function test() {
     assert.equal(await page.locator("#mapStyle").inputValue(), "orbit");
     assert.equal(await page.locator("#dialStyle").inputValue(), "arc");
     assert.equal(await page.locator("#signalDial").isVisible(), false);
+    await page.locator("#preset").selectOption("All");
+    await key("i");
+    const panel = page.locator("#panel");
+    assert.equal(await panel.getAttribute("data-shape"), "square");
+    assert.equal(await panel.getAttribute("data-rows"), "1");
+    assert.equal(await panel.locator(".miniDial").count(), 12);
+    const rect = (id) => page.locator("#" + id).boundingBox();
+    const [normal, topLeft, topRight, bottomLeft, bottomRight] =
+      await Promise.all(
+        ["timeDial", "fuelDial", "thrustDial", "accelDial", "gasDial"].map(
+          rect,
+        ),
+      );
+    assert.equal(topLeft.y, topRight.y);
+    assert.equal(topLeft.x, bottomLeft.x);
+    assert.equal(bottomRight.x, topRight.x);
+    assert.equal(bottomRight.y, bottomLeft.y);
+    assert.equal(bottomRight.y + bottomRight.height - topLeft.y, normal.height);
+    assert.equal(bottomRight.x + bottomRight.width - topLeft.x, normal.width);
+    await checkLayout();
+    await key("i");
+    await page.locator("#panelRows").selectOption("2");
+    await page.locator("#dialShape").selectOption("round");
+    await page.locator("#mini-timeDial").click();
+    await page.locator("#mini-compass").click();
+    await page.locator("#mini-targetDial").click();
+    await page.locator("#mini-plot").click();
+    await key("i");
+    await page.reload();
+    await page.locator("#timeDial.miniDial[data-reading]").waitFor();
+    assert.equal(await panel.getAttribute("data-shape"), "round");
+    assert.equal(await panel.getAttribute("data-rows"), "2");
+    assert.equal(await panel.locator(".miniDial").count(), 16);
+    assert.ok((await rect("plot")).y > (await rect("timeDial")).y);
+    await checkLayout();
+    await page.locator("#openMap").click();
+    await mode("split");
+    assert.equal((await rect("plot")).width, 640);
+    await key("m");
+    await mode("mini");
+    await key("i");
+    await page.locator("#panelRows").selectOption("1");
+    assert.equal(await panel.getAttribute("data-rows"), "1");
+    await page.locator("#defaults").click();
+    assert.equal(await page.locator("#panelRows").inputValue(), "auto");
+    assert.equal(await panel.locator(".miniDial").count(), 12);
     await page.locator("#preset").selectOption("Minimal");
     await page.locator("#ball").waitFor({ state: "hidden" });
     assert.equal(await page.locator("#plot").isVisible(), false);
@@ -625,6 +690,16 @@ async function test() {
         el.value = v;
         el.dispatchEvent(new Event("change"));
       }, value);
+    await key("r");
+    await setLimit("view", "chase");
+    await page.keyboard.down("w");
+    await advance(2);
+    assert.ok(await page.locator("#forward.lit").isVisible());
+    await page.keyboard.up("w");
+    await advance(2);
+    assert.equal(await page.locator("#forward.lit").isVisible(), false);
+    assert.ok(await forward.isVisible());
+    await setLimit("view", "cockpit");
     await setLimit("limit-down", "50");
     await setLimit("steerMode", "pan");
     await setLimit("turnRate", "30");

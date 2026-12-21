@@ -166,7 +166,13 @@ Press **I** to preview changes while the flight clock is frozen. The scene updat
 
 Press **I → Map & instruments**. Choose **Tracking** for a first look at the 3D map and target dials. The gold pointer shows which way to turn in the ship frame. It turns coral for targets behind the ship. The readout shows range and the angle away from the nose. Closing speed is positive on approach. The timer assumes you follow the director and counts station seconds to the next planned brake, then to the end of that braking leg. Its scale tops out at 60 seconds. The number continues above 60.
 
-Check any of the seventeen instruments and drag the enabled rows into reading order or use the up and down buttons. Small portrait screens wrap long rows. Choose **Needle**, **Arc** or **Digital** as the default face for the thirteen numeric gauges. Each gauge can override that choice. The dual clock, target, ball and map have dedicated faces. Each layout remembers the map, instruments, order, styles and overlays independently. Reset affects only the current layout.
+Choose **All instruments** to see all seventeen at once. Five full-size instruments share the panel with three groups of four rounded-square minis. **Instrument rows** can be Auto, One row or Two rows. Auto adapts to the available space, including the split map. **Dial shape** changes the whole panel between circles and rounded squares.
+
+Enable individual instruments and drag them into order or use the up and down buttons. **Mini** puts an instrument in a quarter of a full-size space. The first mini starts a group. The next three minis fill it left to right, top to bottom, even if full-size instruments appear between them in the list. You can shrink the clock, target, attitude ball and map too. The small map still opens on click or M.
+
+Choose **Needle**, **Arc** or **Digital** for full-size numeric gauges. Each gauge can override the default. Compact faces simplify the scale to keep the value legible. The clock, target, ball and map have dedicated faces. Layouts save the map, instruments, order, sizes, rows, shape, styles and overlays independently on this device. Reset affects only the current layout.
+
+Press **V** once from the cockpit. **FWD** marks where the nose points in the sky, including while coasting. It turns amber when the drive applies forward thrust. A cyan ring shows the commanded heading while the hull turns toward it. The green circle shows the direction of travel. Try turning while coasting to see the two directions separate. Turn off **Flight markers** to hide these cues or use **X** to hide the whole HUD.
 
 **Speed & clock frame** changes the speed dial, speed tape, γ and clock rate. Choose Station (all beacons are stationary), Launch (the initial velocity), or **Capture current velocity** to create a coasting reference. Capture sets the relative speed to zero and the rate to 1× at that instant. The reference persists across restarts until replaced. The selected frame is saved per layout. The calculator boosts the ship four-velocity into that frame. At relative speed β the clock rate is √(1 − β²). The two elapsed clocks, beacon readings, map, direction markers, braking and flight plan keep their station-frame conventions.
 
@@ -203,7 +209,7 @@ Science opens the star chart by default. Its azimuthal equidistant projection us
 | K | Cycle Plan, Orbit, Elevation and Star chart |
 | V / wheel or + and − | Cycle cockpit, elevated chase and orbit cameras. Adjust exterior distance. |
 | X | Hide the HUD for a cinematic view. X, Esc or double-tapping the sky restores it. |
-| I | Set spacecraft and individual limits per hull. Customize Flight, Systems, Tracking, Science and Minimal layouts. |
+| I | Set spacecraft and individual limits per hull. Customize Flight, Systems, Tracking, Science, All instruments and Minimal layouts. |
 | P / R / ] / H | Pause, restart, change time scale, show guide |
 
 On the three distance maps the solid lilac line is the flight plan. The dashed cyan line projects the current coast. The blue ring marks closest approach and the red ring marks where immediate braking would end. The amber dot marks the planned braking point. Close markers may coincide at system scale. Distances and guidance use all three spatial dimensions.

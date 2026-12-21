@@ -156,6 +156,13 @@
           </button>
         </div>
         <div id="notice" role="status"></div>
+        <div id="forward" role="img" aria-label="Forward thrust direction">
+          <svg viewBox="-40 -20 80 40" fill="none" stroke="currentColor">
+            <path d="M-36 0h9l7 7 M36 0h-9l-7 7 M-6 14l6-5 6 5" />
+            <circle r="2.4" fill="currentColor" stroke="none" />
+          </svg>
+          <span>FWD</span>
+        </div>
         <div id="panel" aria-label="Flight instruments"></div>
         <div id="plot">
           <button
@@ -369,12 +376,28 @@
             <option value="Systems">Systems</option>
             <option value="Tracking">Tracking</option>
             <option value="Science">Science</option>
+            <option value="All">All instruments</option>
             <option value="Minimal">Minimal</option>
           </select>
         </div>
         <div class="option">
           <label for="mapStyle">Map style · K</label>
           <select id="mapStyle"></select>
+        </div>
+        <div class="option">
+          <label for="panelRows">Instrument rows</label>
+          <select id="panelRows">
+            <option value="auto">Auto</option>
+            <option value="1">One row</option>
+            <option value="2">Two rows</option>
+          </select>
+        </div>
+        <div class="option">
+          <label for="dialShape">Dial shape</label>
+          <select id="dialShape">
+            <option value="round">Circle</option>
+            <option value="square">Rounded square</option>
+          </select>
         </div>
         <div class="option">
           <label for="dialStyle">Dial style</label>
@@ -409,8 +432,8 @@
           </select>
         </div>
         <p>
-          Drag a dial or use the arrows to change its position. Choose a
-          different face for individual gauges.
+          Drag or use the arrows to reorder. Switch on Mini to group four small
+          instruments in one space. Minis fill in order, left to right.
         </p>
         <div id="dialRows"></div>
         <h2>Flight overlays</h2>
@@ -446,7 +469,8 @@
           <b>Camera</b> · V cycles cockpit, chase and independent orbit. Drag in
           orbit to move the camera without steering. Use the wheel or + / − for
           distance. Arrow keys always steer. X toggles a clean view. I opens
-          saved layouts.
+          saved layouts. In chase view the FWD dot marks the nose. Its chevrons
+          light up with forward thrust. The green ring tracks motion.
         </p>
         <p>
           <b>Steer</b> · Click the sky to capture the mouse, Esc to release, or

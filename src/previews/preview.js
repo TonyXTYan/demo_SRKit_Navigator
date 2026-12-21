@@ -79,6 +79,7 @@
     Tracking: ["relativity"],
     Systems: ["relativity"],
     Science: [],
+    All: ["relativity"],
     Minimal: ["targetReadings", "relativity", "tapes", "trajectory"],
   };
   const instruments = buildInstruments({ el, panel, deck, line, circle, ship });
@@ -626,6 +627,7 @@
     glass.width = Math.round(width * dpr);
     glass.height = Math.round(height * dpr);
     unit = Math.max(width / 1600, height / 1050);
+    instruments.arrange();
   }
   function reset() {
     yaw = pitch = station = proper = 0;
@@ -1065,11 +1067,19 @@
       (manualBrake && !armed && length(force) > 0) ||
       (auto && route[0]?.kind === "Brake");
     const thrust = !braking && length(force) > 0;
+    // Keep the forward axis clear of the heading tape on wide displays.
+    const clearance = height <= 560 ? 56 : width <= 810 ? 151 : 112;
+    const chasePitch = Math.min(
+      0.28,
+      Math.atan(
+        Math.min(height * 0.32, height / 2 - clearance) / focalLength(),
+      ),
+    );
     eye =
       camera === "orbit"
         ? orbit
         : camera === "chase"
-          ? F.rotate(axes, 0, -0.28)
+          ? F.rotate(axes, 0, -chasePitch)
           : axes;
     viewYaw = azimuth(eye[2]);
     if (camera !== "cockpit" && mapMode !== "full") {
@@ -1080,6 +1090,10 @@
         axes,
         eye,
         zoom: +el("distance").value,
+        focal: camera === "chase" ? focalLength() : null,
+        lift: cinematic
+          ? 0
+          : clamp(height * 0.71 - panel.offsetTop, 0, height * 0.11),
         drive: axes.map((axis, i) => {
           const component = F.dot(force, axis);
           return component / F.capacity(i, component);
@@ -1112,7 +1126,9 @@
               ? "At rest"
               : "Coasting";
     el("status").textContent = status;
-    el("power").classList.toggle("lit", thrust && F.dot(force, axes[2]) > 1e-6);
+    const forwardThrust = thrust && F.dot(force, axes[2]) > 1e-6;
+    el("power").classList.toggle("lit", forwardThrust);
+    el("forward").classList.toggle("lit", forwardThrust);
     el("brake").classList.toggle("lit", !!braking);
     el("extra").classList.toggle("alert", !!warning);
     el("extra").textContent =
@@ -1222,10 +1238,13 @@
     c.fill();
     c.restore();
   }
+  function focalLength() {
+    return (6400 * unit) / TAU;
+  }
   function windshield(v, speed, readout, frameName) {
     const x = width / 2,
       y = height / 2,
-      px = (6400 * unit) / TAU;
+      px = focalLength();
     const top = height <= 560 ? 30 : width <= 810 ? 94 : 55;
     const accent = "#91ffe9";
     const project = (p) => {
@@ -1332,9 +1351,14 @@
     if (!prefs().markers) return;
     // The windshield remains attached to the hull. Show the commanded
     // heading ahead of the nose until they merge. Keep orbit independent.
+    const [nx, ny] = project(axes[2]);
+    if (camera === "chase") {
+      const marker = el("forward");
+      marker.style.left = nx + "px";
+      marker.style.top = ny + "px";
+    }
     const lag = length(F.offset(axes, aim));
     if (camera !== "orbit" && el("hold").value === "free" && lag > 0.4 * rad) {
-      const [nx, ny] = project(axes[2]);
       const [ax, ay] = project(aim);
       const u = clamp(ax, 28, width - 28);
       const w = clamp(ay, top + 32, Math.max(y, lowerEdge - 16));
@@ -1343,7 +1367,6 @@
       g.setLineDash([4, 5]);
       line(g, nx, ny, u, w, "#82ebffab", 1.5);
       g.setLineDash([]);
-      if (camera === "chase") circle(g, nx, ny, 4, cyan, true);
       if (ax !== u || ay !== w)
         ship(g, u, w, Math.atan2(ax - u, w - ay), 11, cyan);
       else circle(g, u, w, 8, cyan);

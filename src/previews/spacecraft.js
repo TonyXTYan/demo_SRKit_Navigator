@@ -677,6 +677,8 @@ function buildSpacecraft(canvas) {
     axes,
     eye,
     zoom,
+    focal,
+    lift,
     drive,
     jet,
     model,
@@ -697,12 +699,18 @@ function buildSpacecraft(canvas) {
         world(axes[2]).negate(),
       ),
     );
-    const radius = zoom * Math.max(1, (1.46 * h) / w);
+    // Use the sky's perspective in chase so the hull's longitudinal lines
+    // converge at FWD. Preserve the inspection camera's framing in orbit.
+    const lens = focal || h / (2 * Math.tan((19 * Math.PI) / 180));
+    const radius = zoom * Math.max(1, lens / w, lens / (1.45 * h));
+    camera.fov = (360 / Math.PI) * Math.atan(h / (2 * lens));
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     camera.position.copy(world(eye[2])).multiplyScalar(-radius);
     camera.up.copy(world(eye[1]));
     camera.lookAt(0, 0, 0);
+    // Truck the camera vertically without rotating the sky or forward ray.
+    camera.position.addScaledVector(camera.up, (-lift * radius) / lens);
     const pulse = 1 + 0.045 * Math.cos(clock * 48);
     for (const update of exhaust) update(drive, pulse, jet);
     renderer.render(scene, camera);

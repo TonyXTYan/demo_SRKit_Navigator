@@ -205,32 +205,35 @@ footer {
   display: none;
 }
 .vector {
-  --dial: min(14.5vw, 20vh, 210px);
   --base: 94px;
-  --space: min(1.5vw, 24px);
-}
-.vector.dense {
-  --dial: min(11.9vw, 18.5vh, 194px);
 }
 #panel {
-  display: flex;
   position: fixed;
   left: 0;
   right: 0;
   bottom: var(--base);
-  align-items: center;
-  justify-content: center;
-  gap: var(--space);
+  height: var(--panel-height);
+  --radius: 50%;
 }
-#panel {
-  --face: min(var(--dial), calc(97vw / var(--count) - var(--space)));
+#panel[data-shape="square"] {
+  --radius: 22%;
+}
+#panel > canvas,
+.deck.vector #panel #compass,
+.deck.vector[data-map="mini"] #panel #plot {
+  position: absolute;
+  left: calc(50% + var(--x));
+  top: var(--y);
+  bottom: auto;
+  width: var(--face);
+  height: var(--face);
 }
 #panel > canvas,
 #panel #ball,
 .vector[data-map="mini"] #panel #plot {
   width: var(--face);
   height: var(--face);
-  border-radius: 50%;
+  border-radius: var(--radius);
   background: radial-gradient(circle at 45% 35%, #11283ee8, #06121af7 80%);
   box-shadow:
     0 0 0 1px #b3eaff40,
@@ -239,7 +242,6 @@ footer {
 }
 .deck.vector #compass {
   display: block;
-  position: static;
   transform: none;
 }
 .vector #compass small,
@@ -265,8 +267,6 @@ footer {
   position: fixed;
 }
 .vector[data-map="mini"] #plot {
-  position: relative;
-  flex: none;
   overflow: hidden;
 }
 .vector[data-map="mini"] #openMap {
@@ -353,12 +353,6 @@ footer {
 }
 .vector[data-map="split"] #panel {
   right: 50vw;
-  --face: min(var(--dial), calc(49vw / var(--count) - var(--space)));
-  --dial: min(10.4vw, 18vh, 184px);
-  --space: 1vw;
-}
-.vector[data-map="split"].dense #panel {
-  --dial: min(7.2vw, 18vh, 156px);
 }
 .vector[data-map="split"] .shortcuts button {
   padding: 7px;
@@ -426,11 +420,7 @@ footer {
 }
 @media (max-height: 560px) {
   .deck.vector {
-    --dial: min(16vw, 23vh);
     --base: 58px;
-  }
-  .deck.vector.dense {
-    --dial: min(12vw, 23vh);
   }
   .vector #plot #route button {
     padding: 5px;
@@ -458,13 +448,51 @@ footer {
 .vector[data-camera="cockpit"]:not(.hide-markers, [data-map="full"]) #reticle {
   display: grid;
 }
+#forward {
+  display: none;
+  pointer-events: none;
+  position: fixed;
+  transform: translate(-50%, -50%);
+  color: #9feaff;
+  filter: drop-shadow(0 1px 2px #000) drop-shadow(0 0 1px #000);
+}
+.vector[data-camera="chase"]:not(.hide-markers, [data-map="full"]) #forward {
+  display: block;
+}
+#forward svg {
+  display: block;
+  width: 80px;
+  height: 40px;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+#forward span {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  font: bold 11px var(--mono);
+  letter-spacing: 1.5px;
+}
+@media (max-width: 810px) {
+  #forward {
+    transform: translate(-50%, -50%) scale(0.75);
+  }
+}
+#forward.lit {
+  color: #ffcf80;
+}
+#forward.lit svg {
+  stroke-width: 3;
+}
 #flightControls {
   display: flex;
   align-items: center;
   gap: 6px;
   position: fixed;
   left: var(--pad);
-  bottom: calc(var(--base) + var(--dial) + 16px);
+  bottom: calc(var(--base) + var(--panel-height) + 16px);
   z-index: 3;
 }
 #shipName,
@@ -711,7 +739,7 @@ footer {
 @media (max-width: 810px) and (min-height: 561px) {
   #flightControls {
     top: auto;
-    bottom: calc(var(--base) + var(--dial) + 12px);
+    bottom: calc(var(--base) + var(--panel-height) + 12px);
     left: var(--pad);
   }
   .instrument {
@@ -931,25 +959,6 @@ footer {
 @media (max-width: 620px) and (min-height: 561px) {
   .deck.vector {
     --base: clamp(72px, 12vh, 94px);
-    --dial: min(26vw, 12.5vh, 115px);
-    --space: 2.3vw;
-    --row-gap: clamp(4px, 1vh, 8px);
-  }
-  .vector #panel {
-    flex-wrap: wrap;
-    row-gap: var(--row-gap);
-  }
-  .vector #panel {
-    --face: min(var(--dial), calc(99vw / var(--cols) - var(--space)));
-  }
-  .twoRows #panel::after {
-    content: "";
-    order: var(--break);
-    width: 100%;
-    height: 0;
-  }
-  .vector.twoRows #flightControls {
-    bottom: calc(var(--base) + 2 * var(--dial) + var(--row-gap) * 2 + 10px);
   }
   .vector #readings #extra {
     display: none;
@@ -1053,6 +1062,17 @@ footer {
   padding: 4px;
   width: 31px;
   color: var(--mint);
+}
+#options .dialRow .miniToggle {
+  width: 40px;
+  font: 600 11px system-ui;
+  color: #bdcfdd;
+  border-radius: 6px;
+  padding: 7px 2px;
+}
+#options .dialRow .miniToggle[aria-pressed="true"] {
+  background: var(--mint);
+  color: #09232e;
 }
 #options .dialRow button:disabled {
   opacity: 0.3;
