@@ -164,37 +164,43 @@ The [preview index](https://tonyxtyan.github.io/previews/) lists [Vector](https:
 
 1. Press N or select a beacon on the map. T points the nose at it once. Turning does not change momentum. In the opening scene, aiming at Kestrel and coasting misses by about 31.6 light-seconds.
 2. Press G for an automatic rendezvous, or select **Director** next to the camera control and hold W. The lilac bars mark the recommended thrust direction. Director cuts forward thrust at the end of the burn. Release W and watch the countdown.
-3. In Director mode, hold B during the last three seconds of the coast to arm a timed stop. Hold until the ship stops. B otherwise brakes immediately. G again, a new target or manual flight input disengages Auto. An overshoot can require stopping and returning. Capture requires rest within 0.05 light-seconds.
+3. In Director mode, hold B during the last three seconds of the coast to arm a timed stop. Hold until the ship stops. B otherwise brakes immediately. G again, a new target, manual thrust, pitch or yaw disengages Auto. Rolling preserves the lock. An overshoot can require stopping and returning. Capture requires rest within 0.05 light-seconds.
 
 | Control | Action |
 |---|---|
-| Drag or arrow keys | Steer, releasing an attitude lock. In orbit view, dragging moves the camera independently. |
+| Mouse or touch | Drag to steer or click for continuous mouse steering. Esc releases the mouse. Orbit drag moves the camera only. |
+| Arrows, Q / E | Pitch and yaw in the ship frame. Roll left / right. |
+| J | Cycle hulls and show the exterior. |
 | W / S, A / D, Space / C | Forward / reverse, left / right, up / down relative to the hull |
 | B | Brake against station-frame velocity |
 | L | Cycle manual, heading hold, prograde, retrograde, target lock and director |
 | M / Shift+M / Esc | Open map, change map size, return to flight. Compact screens use full map only. |
 | V / wheel or + and − | Cycle cockpit, elevated chase and orbit cameras. Adjust exterior distance. |
 | X | Hide the HUD for a cinematic view. X, Esc or double-tapping the sky restores it. |
-| I | Set maximum turn rate and configure Flight, Science and Minimal layouts. Changes are stored locally per layout. |
+| I | Set spacecraft and individual limits per hull. Configure the Flight, Science and Minimal layouts. |
 | P / R / ] / H | Pause, restart, change time scale, show guide |
 
 On the XY chart the solid lilac line is the flight plan. The dashed cyan line projects the current coast. The blue ring marks closest approach and the red ring marks where immediate braking would end. The amber dot marks the planned braking point. Close markers may coincide at system scale. The forward sector shows the viewing direction. Distances and guidance use all three spatial dimensions.
 
 ### Steering and maneuvering jets
 
-Drag in cockpit or chase view to move the cyan aim ring. The dashed line closes as the nose catches up. Dragging can lead the ship by up to 35° so a fast sweep cannot queue a long spin. Arrow keys command a turn only while held. T, attitude holds and Auto obey the same turn limit. The default is **90° per second of ship time**, adjustable from 30° to 180° with I. At γ = 2 and 1× playback a 90° turn takes two station seconds. Pausing freezes the hull while you can still set an aim point or orbit the camera.
+**Coupled** is the default in cockpit and chase. Move right to yaw right or up to pitch up. Q / E rolls the frame around the nose, so the cursor and thrust keys still follow the hull after a quarter turn or a loop. The horizon stays banked after release. The cyan ring shows the commanded direction, up to 35° ahead. Its dashed line closes as the ship catches up. Select **Drag sky** in I for reversed dragging. Arrow keys turn only while held. Pausing freezes the hull and still allows aim and orbit changes.
 
-Manual thrust follows the actual hull throughout a turn. Combining keys shares one drive budget. Director W and Auto distribute the planned force across the jets, and B can brake without waiting for a flip. The exterior model shows the active nozzles and opposing pairs for turns. These are visual cues for a rate-limited yaw and pitch controller with a level horizon. The model omits rotational inertia, individual jet dynamics and propellant use.
+**Pioneer** is a three-engine courier. **Argosy** carries modular freight. **Halo** has a ring habitat. **Vector** keeps the original spaceplane. Switching hulls preserves position, momentum, attitude and clocks. These are visual designs with the same initial performance. Jet plumes indicate translation and rotation commands. The controller omits rotational inertia, propellant consumption and individual jet dynamics.
+
+In **I → Individual limits**, pitch, yaw and roll each start at 90° per ship second and can be set to 30–180°/s. At γ = 2 and 1× playback, a default 90° turn takes two station seconds. T, attitude holds and Auto use the same limits. Forward, reverse, left, right, up and down each start at 100% and can be set to 50–200%. Tuning is saved locally for each hull. Reset this ship restores all nine defaults.
+
+The axes share one normalized budget for rotation and another for manual thrust. A diagonal input divides power between axes. Guided thrust uses the lowest directional limit so a scheduled burn stays feasible through any turn. B brakes against velocity at twice that rating. The planner updates the route and stop markers after a hardware change.
 
 ### Dynamics and scope
 
-Vector mounts [the shared cockpit](src/cockpit/README.md). The [flight model](src/previews/guidance.js) assumes fixed beacons in a flat station frame with c = 1. It integrates position and proper time exactly for each leg of constant station force per rest mass. The drive changes spatial four-velocity at 0.45 per second. The brake removes it at 0.9 per second, stopping after a distance of (γ − 1) / 0.9. The director solves for a burn direction that accounts for sideways travel during acceleration. It tries several cruise momenta, checks braking clearance, and can stop and depart again if necessary. This yields a feasible route without optimizing travel time. ETA is the planned duration in station seconds.
+Vector mounts [the shared cockpit](src/cockpit/README.md). The [flight model](src/previews/guidance.js) assumes fixed beacons in a flat station frame with c = 1. It integrates position and proper time exactly for each leg of constant station force per rest mass. At default settings the drive changes spatial four-velocity at 0.45 per second. The brake removes it at 0.9 per second, stopping after a distance of (γ − 1) / 0.9. The director solves for a burn direction that accounts for sideways travel during acceleration. It tries several cruise momenta, checks braking clearance, and can stop and depart again if necessary. This yields a feasible route without optimizing travel time. ETA is the planned duration in station seconds.
 
 The **Science** layout includes rapidity, proper acceleration, Doppler and the received beacon clock. For station time t, range r and unit direction n from pilot to beacon, the timestamp is t − r and the received tick rate relative to pilot time is γ(1 + v·n). Negative times are signals emitted before the flight began. The ship and station clocks compare elapsed times without signal delay.
 
 The exterior [spacecraft](src/previews/spacecraft.js) is a procedural rigid model rendered with [Three.js r128](src/previews/THREE-LICENSE.txt) in WebGL. The chase and orbit cameras are virtual viewpoints on the current frame. The illustrated sky and ship omit optical distortions. There is no black hole in this preview. A future GR camera would need its own observer frame and light paths, visibility across the horizon, and a physical model of tidal stresses for a finite ship. A rigid camera offset cannot establish what an external observer would see there.
 
-The baked WebP travels with the repo. To regenerate it, run `python3 src/previews/sky.py` with NumPy, SciPy and ffmpeg available.
+The [sky renderer](src/previews/sky.js) samples the panorama along viewing rays and fills the polar caps with procedural stars. The baked WebP travels with the repo. To regenerate it, run `python3 src/previews/sky.py` with NumPy, SciPy and ffmpeg available.
 
 To try a Pages build in a temporary folder, run the following from the repository root and open `http://127.0.0.1:8000/cockpit/`.
 

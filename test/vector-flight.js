@@ -9,49 +9,74 @@ const near = (a, b, tol = 1e-8) =>
 // Six body-relative directions, a shared drive budget, and proper-time
 // steering across north and on simultaneous pitch + yaw inputs.
 const rad = Math.PI / 180;
-const attitude = [1.2, -0.32];
+const attitude = F.basis(1.2, -0.32);
+const origin = F.basis(0, 0);
+const straight = { aim: attitude[2] };
+const tuned = F.configure({
+  right: 150,
+  left: 75,
+  up: 125,
+  down: 50,
+  forward: 200,
+  reverse: 100,
+  yaw: 120,
+  pitch: 30,
+  roll: 60,
+});
 for (const i of [0, 1, 2]) {
   for (const sign of [-1, 1]) {
     const keys = F.zero.slice();
     keys[i] = sign;
-    const burn = F.pilot(
-      state(F.zero),
-      attitude,
-      attitude,
-      keys,
-      90 * rad,
-      0.2,
-    );
-    near(F.dot(F.basis(...attitude)[i], burn.force), sign * F.drive);
+    const burn = F.pilot(state(F.zero), attitude, straight, keys, 0.2);
+    near(F.dot(attitude[i], burn.force), sign * F.drive);
     near(norm(burn.state.u), 0.2 * F.drive);
+    const gain = (sign < 0 ? [0.75, 0.5, 1] : [1.5, 1.25, 2])[i];
+    const manual = tuned.pilot(state(F.zero), attitude, straight, keys, 0.2);
+    near(F.dot(attitude[i], manual.force), sign * F.drive * gain);
   }
 }
-const diagonal = F.pilot(
-  state(F.zero),
-  attitude,
-  attitude,
-  [1, -1, 1],
-  90 * rad,
-  0.2,
-);
+near(tuned.drive, F.drive / 2);
+near(tuned.brake, F.brake / 2);
+const diagonal = F.pilot(state(F.zero), attitude, straight, [1, -1, 1], 0.2);
 near(norm(diagonal.force), F.drive);
 near(norm(diagonal.state.u), F.drive * 0.2);
-near(F.slew([179 * rad, 0], [-177 * rad, 0], 3 * rad)[0], -178 * rad);
-near(norm(F.slew([0, 0], [1, 1], 0.2)), 0.2);
-near(norm(F.slew([0, 0], [1, 1], 0)), 0);
+const north = F.slew(
+  F.basis(179 * rad, 0),
+  { aim: F.direction(-177 * rad, 0) },
+  3 / 90,
+);
+near(Math.atan2(north.axes[2][0], north.axes[2][1]), -178 * rad);
+const target = { aim: F.direction(1, 1) };
+const gap = (axes) => norm(F.offset(origin, axes[2]));
+near(gap(F.slew(origin, target, 0.2).axes), 18 * rad);
+near(gap(F.slew(origin, target, 0).axes), 0);
+const bank = F.slew(origin, { aim: origin[2], roll: 1 }, 1).axes;
+near(F.dot(bank[0], origin[1]), 1);
+near(F.dot(bank[2], origin[2]), 1);
+near(F.dot(F.slew(bank, { turnX: 1 }, 1).axes[2], origin[1]), 1);
+near(F.dot(F.slew(bank, { turnY: 1 }, 1).axes[2], origin[0]), -1);
+near(
+  F.dot(F.slew(origin, { turnY: 1 }, 1.25).axes[2], origin[2]),
+  Math.cos(112.5 * rad),
+);
+near(gap(tuned.slew(origin, { turnX: 1 }, 0.25).axes), 30 * rad);
+near(gap(tuned.slew(origin, { turnY: 1 }, 0.25).axes), 7.5 * rad);
+near(tuned.slew(origin, { roll: -1, aim: origin[2] }, 0.5).axes[0][2], -0.5);
+const mixed = tuned.slew(origin, { turnX: 1, turnY: 1, roll: 1 }, 0.08);
+near(norm(mixed.rotation), 1);
+for (const k of mixed.rotation) near(k, 1 / Math.sqrt(3));
 const moving = state([0, Math.sqrt(3), 0]);
-const turning = F.pilot(moving, [0, 0], [1, 1], [0, 0, 1], 90 * rad, 0.32);
-near(norm(turning.attitude), turning.state.tau * 90 * rad);
+const turning = F.pilot(moving, origin, target, [0, 0, 1], 0.32);
+near(gap(turning.axes), turning.state.tau * 90 * rad);
 assert.ok(turning.state.tau < 0.16);
 assert.ok(
   turning.state.u[0] > 0 && turning.state.u[0] < turning.force[0] * 0.32,
 );
-let fine = { state: moving, attitude: [0, 0] };
+let fine = { state: moving, axes: origin };
 for (let i = 0; i < 64; i++)
-  fine = F.pilot(fine.state, fine.attitude, [1, 1], [0, 0, 1], 90 * rad, 0.005);
+  fine = F.pilot(fine.state, fine.axes, target, [0, 0, 1], 0.005);
 near(norm(F.plus(fine.state.u, turning.state.u, -1)), 0, 1e-6);
 near(norm(F.plus(fine.state.p, turning.state.p, -1)), 0, 1e-6);
-
 const start = state([
   Math.sin(-0.061) * Math.cos(-0.032) * 0.84,
   Math.cos(-0.061) * Math.cos(-0.032) * 0.84,
@@ -59,6 +84,10 @@ const start = state([
 ]);
 const beacon = [-36, 152, 12];
 const opening = F.observe(start, beacon);
+near(tuned.observe(start, beacon).stopping, 2 * opening.stopping);
+const custom = tuned.plan(start, beacon);
+near(norm(F.plus(custom.at(-1).end.p, beacon, -1)), 0, 1e-6);
+near(norm(custom.at(-1).end.u), 0);
 near(opening.miss, 31.5807410436);
 near(opening.closestTime, 238.574451761);
 const trip = F.plan(start, beacon);

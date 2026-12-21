@@ -893,3 +893,38 @@ footer {
     padding-bottom: 2px;
   }
 }
+#hardware {
+  border-block: 1px solid var(--line);
+  margin: 12px 0;
+  padding: 10px 0;
+}
+#hardware summary {
+  color: var(--tint);
+  font: 500 14px system-ui;
+  cursor: pointer;
+}
+#rotations,
+#translations {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+#hardware label {
+  color: #d8e5ee;
+  font: 12px system-ui;
+  letter-spacing: normal;
+  text-transform: none;
+}
+#options #hardware select {
+  width: 100%;
+  max-width: none;
+  padding: 6px 3px;
+  margin-top: 4px;
+}
+#balance {
+  color: var(--tint);
+  background: #172435;
+  padding: 7px 10px;
+  border-radius: 7px;
+  font: 13px system-ui;
+}

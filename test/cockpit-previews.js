@@ -55,6 +55,28 @@ async function test() {
   try {
     const page = await browser.newPage();
     page.setDefaultTimeout(6000);
+    // Capture the exact eye passed to the sky renderer without changing the page.
+    const skySource = fs.readFileSync(
+      path.join(site, "cockpit-assets/sky.js"),
+      "utf8",
+    );
+    await page.route("**/sky.js?*", (route) =>
+      route.fulfill({
+        contentType: "application/javascript",
+        body:
+          skySource +
+          `
+      const buildActualSky=buildSky;
+      buildSky=canvas=>{
+        const render=buildActualSky(canvas);
+        return (eye,...args)=>{
+          window.lastEye=eye;
+          render(eye,...args);
+        };
+      };
+    `,
+      }),
+    );
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("response", (r) => {
@@ -236,16 +258,33 @@ async function test() {
     await page.locator("#craft").waitFor();
     await key("v");
     await page.locator('[data-camera="orbit"]').waitFor({ state: "attached" });
-    const before = await page.locator("#sky").getAttribute("style");
+    const before = await page.evaluate(() => JSON.stringify(window.lastEye));
     await page.mouse.move(600, 380);
     await page.mouse.down();
     await page.mouse.move(730, 434);
     await page.mouse.up();
     await page.waitForFunction(
-      (b) => document.querySelector("#sky").getAttribute("style") !== b,
+      (b) => JSON.stringify(window.lastEye) !== b,
       before,
     );
     assert.equal(await value("speed"), speedBefore);
+    for (const name of ["argosy", "halo", "vector", "pioneer"]) {
+      await key("j");
+      assert.equal(await page.locator("#model").inputValue(), name);
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+    }
+    await key("i");
+    await page.locator("#hardware summary").click();
+    await page.locator("#limit-yaw").selectOption("120");
+    await page.locator("#limit-reverse").selectOption("50");
+    assert.equal(await page.locator("#turnRate").inputValue(), "custom");
+    await page.locator("#model").selectOption("halo");
+    assert.equal(await page.locator("#limit-reverse").inputValue(), "100");
+    await page.locator("#model").selectOption("pioneer");
+    assert.equal(await page.locator("#limit-reverse").inputValue(), "50");
+    await page.locator("#balance").click();
+    assert.equal(await page.locator("#turnRate").inputValue(), "90");
+    await key("Escape");
     await key("x");
     assert.equal(await page.locator("header").isVisible(), false);
     await key("Escape");
@@ -288,22 +327,37 @@ async function test() {
     const advance = (n) =>
       page.evaluate((count) => window.framesForTest(count), n);
     await advance(3);
-    // Read actual heading from the panorama, independently of the aim ring.
     const heading = () =>
-      page.evaluate(() => {
-        const sky = document.querySelector("#sky").style;
-        const width = parseFloat(sky.backgroundSize);
-        return (
-          (((innerWidth - width) / 2 - parseFloat(sky.backgroundPositionX)) *
-            360) /
-          width
-        );
-      });
+      page.evaluate(
+        () =>
+          (Math.atan2(window.lastEye[2][0], window.lastEye[2][1]) * 180) /
+          Math.PI,
+      );
+    await key("r");
+    await page.keyboard.down("q");
+    await advance(16);
+    await page.keyboard.up("q");
+    assert.ok(await page.evaluate(() => lastEye[0][2] > 0.99));
+    await page.mouse.move(540, 370);
+    await page.mouse.down();
+    await page.mouse.move(840, 370);
+    await page.mouse.up();
+    await advance(6);
+    assert.ok(
+      await page.evaluate(
+        () => lastEye[2][2] > 0.3 && Math.abs(lastEye[2][0]) < 0.03,
+      ),
+    );
+    await key("r");
+    await page.keyboard.down("e");
+    await advance(16);
+    await page.keyboard.up("e");
+    assert.ok(await page.evaluate(() => lastEye[0][2] < -0.99));
     await key("r");
     await key("p");
-    await page.mouse.move(1040, 390);
+    await page.mouse.move(240, 390);
     await page.mouse.down();
-    await page.mouse.move(160, 390);
+    await page.mouse.move(1150, 390);
     await advance(1);
     assert.ok(Math.abs(await heading()) < 0.01);
     await key("p");
@@ -312,17 +366,31 @@ async function test() {
     assert.ok(Math.abs((await heading()) - 5.51) < 0.05);
     await advance(8);
     assert.ok(Math.abs((await heading()) - 35) < 0.01);
-    await page.mouse.move(950, 390);
+    await page.mouse.move(225, 390);
     await page.mouse.up();
     await advance(1);
     assert.ok(Math.abs((await heading()) - 29.49) < 0.05);
-    await page.locator("#turnRate").evaluate((el) => {
-      el.value = "30";
-      el.dispatchEvent(new Event("change"));
-    });
+    const setLimit = (id, value) =>
+      page.locator("#" + id).evaluate((el, v) => {
+        el.value = v;
+        el.dispatchEvent(new Event("change"));
+      }, value);
+    await setLimit("limit-down", "50");
+    await setLimit("steerMode", "pan");
+    await setLimit("turnRate", "30");
     await page.reload();
     assert.equal(await page.locator("#turnRate").inputValue(), "30");
+    assert.equal(await page.locator("#limit-down").inputValue(), "50");
     await advance(3);
+    assert.ok(parseFloat(await page.locator("#stopping").textContent()) > 0.67);
+    await page.mouse.move(510, 410);
+    await page.mouse.down();
+    await page.mouse.move(654, 410);
+    await page.mouse.up();
+    await advance(4);
+    assert.ok((await heading()) < -6);
+    await setLimit("steerMode", "coupled");
+    await setLimit("limit-down", "100");
     await key("r");
     await key("t");
     await advance(1);

@@ -33,11 +33,11 @@
     </style>
   </head>
   <body>
-    <div id="sky"></div>
+    <canvas id="sky" aria-hidden="true"></canvas>
     <canvas id="craft" hidden aria-label="Exterior view of spacecraft"></canvas>
     <canvas
       id="glass"
-      aria-label="Flight view. Drag or use the arrow keys to steer."
+      aria-label="Flight view. Click or drag to steer, Q and E to roll."
     ></canvas>
     <div id="flight">
       <template data-content="brand">
@@ -209,7 +209,7 @@
             <kbd>N</kbd> <b id="target"></b>
             <svg><path d="M4 8h16l-4-4m4 12H4l4 4" /></svg>
           </button>
-          <span>Drag to steer · WASD · Space / C</span>
+          <span>Click to steer · Q/E roll · J ship</span>
         </div>
       </template>
       <template data-content="settings">
@@ -220,6 +220,22 @@
             <option value="cockpit">Cockpit</option>
             <option value="chase">Chase</option>
             <option value="orbit">Orbit</option>
+          </select>
+        </div>
+        <div class="option">
+          <label for="model">Spacecraft · J</label>
+          <select id="model">
+            <option value="pioneer">Pioneer · Courier</option>
+            <option value="argosy">Argosy · Hauler</option>
+            <option value="halo">Halo · Explorer</option>
+            <option value="vector">Vector · Spaceplane</option>
+          </select>
+        </div>
+        <div class="option">
+          <label for="steerMode">Mouse &amp; touch</label>
+          <select id="steerMode">
+            <option value="coupled">Coupled</option>
+            <option value="pan">Drag sky</option>
           </select>
         </div>
         <div class="option">
@@ -235,8 +251,9 @@
           value="26"
         />
         <div class="option">
-          <label for="turnRate">Max turn · per ship second</label>
+          <label for="turnRate">All turn rates</label>
           <select id="turnRate">
+            <option value="custom" disabled>Custom</option>
             <option value="30">30°/s</option>
             <option value="60">60°/s</option>
             <option value="90" selected>90°/s</option>
@@ -244,6 +261,15 @@
             <option value="180">180°/s</option>
           </select>
         </div>
+        <details id="hardware">
+          <summary>Individual limits</summary>
+          <p>Turn rates per ship second</p>
+          <div id="rotations"></div>
+          <p>Thrust relative to standard power</p>
+          <div id="translations"></div>
+          <p id="available"></p>
+          <button id="balance">Reset this ship</button>
+        </details>
         <button id="cinema" data-action="cinema">Hide HUD · X</button>
         <p>
           Press X or Esc, or double-tap the sky to restore the HUD. Drag in
@@ -283,7 +309,7 @@
         <p>
           <b>Attitude</b> · L cycles heading hold, motion, reverse motion,
           target lock, director and manual. At rest, motion locks retain your
-          heading. Turn manually to release a lock.
+          heading. Manual pitch or yaw releases a lock. Rolling preserves it.
         </p>
         <p>
           <b>Camera</b> · V cycles cockpit, chase and independent orbit. Drag in
@@ -292,9 +318,17 @@
           saved layouts.
         </p>
         <p>
-          <b>Steer</b> · Drag the sky to move the cyan aim ring. The nose
-          follows at a limited rate. Change the limit in settings (I). Release
-          the arrows to stop turning. Turning alone preserves momentum.
+          <b>Steer</b> · Click the sky to capture the mouse, Esc to release, or
+          just drag. Move right to yaw right, up to pitch up. Q / E roll left
+          and right. The arrows and mouse follow the ship even upside down. The
+          nose follows the cyan ring at the turn rate set in I. Choose Drag sky
+          for the original reversed drag controls.
+        </p>
+        <p>
+          <b>Spacecraft</b> · Press J to cycle hulls or choose one in I. Switch
+          to chase or orbit with V to see the ship. All hulls start balanced.
+          Set individual turn and thrust limits under I. Guided burns use the
+          weakest direction, and B doubles that power for an emergency stop.
         </p>
         <p>
           <b>Thrust</b> · W / S forward and reverse, A / D left and right, Space
@@ -340,6 +374,7 @@
     <script src="../cockpit-assets/srkit-cockpit.js"></script>
     <script src="../cockpit-assets/guidance.js?v={{version}}"></script>
     <script src="../cockpit-assets/three-r128.min.js"></script>
+    <script src="../cockpit-assets/sky.js?v={{version}}"></script>
     <script src="../cockpit-assets/spacecraft.js?v={{version}}"></script>
     <script src="../cockpit-assets/preview.js?v={{version}}"></script>
   </body>

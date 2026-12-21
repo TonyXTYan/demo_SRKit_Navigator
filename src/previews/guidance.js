@@ -1,9 +1,17 @@
 // Station coordinates in light-seconds, seconds, c = 1. u = gamma * velocity.
 // Beacons are fixed in this frame. This model is deliberately separate from GR.
-const VectorFlight = (() => {
+function configureFlight(settings) {
   "use strict";
-  const drive = 0.45,
-    brake = 0.9,
+  // Each opposing pair has independent hardware. Guided burns must
+  // remain feasible for every attitude along a precomputed trajectory.
+  const rate = (name) => ((settings?.[name] ?? 90) * Math.PI) / 180;
+  const power = (name) => (settings?.[name] ?? 100) * 0.0045;
+  const rates = [rate("yaw"), rate("pitch"), rate("roll")];
+  const positive = [power("right"), power("up"), power("forward")];
+  const negative = [power("left"), power("down"), power("reverse")];
+  const capacity = (i, k) => (k < 0 ? negative[i] : positive[i]);
+  const drive = Math.min(...positive, ...negative),
+    brake = 2 * drive,
     cruise = 3,
     zero = [0, 0, 0];
   const norm = (a) => Math.hypot(...a);
@@ -54,7 +62,6 @@ const VectorFlight = (() => {
     return integrate(next, zero, dt - duration);
   }
 
-  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   const direction = (yaw, pitch) => [
     Math.sin(yaw) * Math.cos(pitch),
     Math.cos(yaw) * Math.cos(pitch),
@@ -65,33 +72,97 @@ const VectorFlight = (() => {
     direction(a, b + Math.PI / 2),
     direction(a, b),
   ];
-  // World-up yaw and local pitch are orthogonal angular velocities. Limit
-  // their combined magnitude, including when the nose is near a pole.
-  function slew([yaw, pitch], [az, el], budget) {
-    const dx = wrap(az - yaw);
-    const dy = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, el)) - pitch;
-    const k = Math.min(1, budget / (Math.hypot(dx, dy) || 1));
-    return [wrap(yaw + dx * k), pitch + dy * k];
+  // Frames are [right, up, forward] in station coordinates. Keep all three
+  // axes, including bank, through vertical flight and inverted maneuvers.
+  const cross = ([a, b, c], [x, y, z]) => [
+    b * z - c * y,
+    c * x - a * z,
+    a * y - b * x,
+  ];
+  function offset([r, u, f], target) {
+    const x = dot(r, target),
+      y = dot(u, target),
+      z = dot(f, target);
+    const d = Math.hypot(x, y);
+    if (d < 1e-12) return [z < 0 ? Math.PI : 0, 0];
+    const k = Math.atan2(d, z) / d;
+    return [x * k, y * k];
   }
-  function driveForce(attitude, keys) {
-    const axes = basis(...attitude);
-    return scale(
-      unit(keys).reduce((f, k, i) => plus(f, axes[i], k), zero),
-      drive,
+  // Swing along a great circle in the local tangent plane, then twist
+  // around the new nose. Re-orthogonalize to suppress accumulated drift.
+  function rotate(axes, yaw, pitch, roll = 0) {
+    const a = Math.hypot(yaw, pitch);
+    if (!a && !roll) return axes;
+    const [r, u, f] = axes;
+    const x = yaw / (a || 1),
+      y = pitch / (a || 1);
+    const tangent = plus(scale(r, x), u, y);
+    const nose = unit(plus(scale(f, Math.cos(a)), tangent, Math.sin(a)));
+    const delta = plus(scale(tangent, Math.cos(a) - 1), f, -Math.sin(a));
+    const right = plus(r, delta, x);
+    const banked = plus(
+      scale(right, Math.cos(roll)),
+      plus(u, delta, y),
+      Math.sin(roll),
+    );
+    const up = unit(cross(banked, nose));
+    return [cross(nose, up), up, nose];
+  }
+  function slew(axes, { aim, turnX = 0, turnY = 0, roll = 0 }, seconds) {
+    if (seconds <= 0) return { axes, rotation: zero };
+    // Held keys command a constant angular velocity in the hull frame.
+    // Use a single rotation so a combined turn is independent of frame rate.
+    if (turnX || turnY) {
+      const rotation = unit([turnX, turnY, roll]);
+      const [x, y, z] = rotation.map((v, i) => v * rates[i]);
+      const [r, u, f] = axes;
+      const axis = unit(plus(plus(scale(r, y), u, -x), f, z));
+      const angle = Math.hypot(x, y, z) * seconds;
+      const rotateAxis = (v) =>
+        plus(
+          plus(scale(v, Math.cos(angle)), cross(axis, v), Math.sin(angle)),
+          axis,
+          dot(axis, v) * (1 - Math.cos(angle)),
+        );
+      const nose = unit(rotateAxis(f));
+      const up = unit(cross(rotateAxis(r), nose));
+      return { axes: [cross(nose, up), up, nose], rotation };
+    }
+    // Normalize in units of actuator capacity. This preserves the pointer
+    // bearing even with different pitch and yaw limits.
+    const [x, y] = offset(axes, aim);
+    const travel = Math.hypot(x / rates[0], y / rates[1]);
+    const swing = Math.min(travel, seconds / Math.hypot(1, roll));
+    const twist =
+      roll *
+      rates[2] *
+      Math.sqrt(Math.max(0, seconds * seconds - swing * swing));
+    const k = swing / (travel || 1);
+    const step = [x * k, y * k, twist];
+    return {
+      axes: rotate(axes, ...step),
+      rotation: step.map((a, i) => a / (rates[i] * seconds)),
+    };
+  }
+  function driveForce(axes, keys) {
+    return unit(keys).reduce(
+      (f, k, i) => plus(f, axes[i], k * capacity(i, k)),
+      zero,
     );
   }
-  // Integrate a turning burn on the moving body axes. Sample at the
-  // midpoint of short intervals and charge the exact elapsed ship time.
-  function pilot(state, attitude, aim, keys, limit, dt) {
+  // Sample a turning burn at the midpoint of each short interval. The
+  // actual turn uses the elapsed proper time from the integrated burn.
+  function pilot(state, axes, command, keys, dt) {
     const count = Math.max(1, Math.ceil(dt * 120));
     const h = dt / count;
+    let rotation = zero;
     for (let i = 0; i < count; i++) {
-      const mid = slew(attitude, aim, (limit * h) / (2 * gamma(state.u)));
-      const next = advance(state, driveForce(mid, keys), h);
-      attitude = slew(attitude, aim, limit * (next.tau - state.tau));
+      const mid = slew(axes, command, h / (2 * gamma(state.u)));
+      const next = advance(state, driveForce(mid.axes, keys), h);
+      ({ axes, rotation } = slew(axes, command, next.tau - state.tau));
       state = next;
     }
-    return { state, attitude, force: driveForce(attitude, keys) };
+    return { state, axes, rotation, force: driveForce(axes, keys) };
   }
 
   function observe({ u, p, t }, target, force = zero) {
@@ -219,7 +290,11 @@ const VectorFlight = (() => {
   return {
     direction,
     basis,
+    rotate,
+    offset,
     slew,
+    configure: configureFlight,
+    capacity,
     pilot,
     drive,
     brake,
@@ -233,5 +308,6 @@ const VectorFlight = (() => {
     plan,
     sample,
   };
-})();
+}
+const VectorFlight = configureFlight();
 if (typeof module !== "undefined") module.exports = VectorFlight;

@@ -9,8 +9,8 @@ function buildSpacecraft(canvas) {
   });
   renderer.outputEncoding = T.sRGBEncoding;
   const scene = new T.Scene(),
-    ship = new T.Group(),
     camera = new T.PerspectiveCamera(38, 1, 0.1, 180);
+  let ship = new T.Group();
   scene.add(ship);
   const sun = new T.DirectionalLight(0xffe5c5, 1.1),
     rim = new T.DirectionalLight(0x8ecbff, 0.53);
@@ -176,7 +176,7 @@ function buildSpacecraft(canvas) {
   }
   // Each nozzle points along its exhaust, opposite the applied force.
   // The fore and aft pods provide translation together and torque in pairs.
-  const exhaust = [];
+  let exhaust = [];
   const flame = new T.MeshBasicMaterial({
     color: 0x50cdff,
     transparent: true,
@@ -412,6 +412,263 @@ function buildSpacecraft(canvas) {
         );
     }
   }
+  const yellow = material(0xffaf23),
+    copper = material(0xba5e2f);
+  const cyan = lit(0x66efff),
+    amber = lit(0xffc46b);
+  // Cylindrical parts run along the spine, nose to tail.
+  function drum(x, y, z, r, h, m) {
+    return cylinder(x, y, z, r, r, h, m);
+  }
+  function engine(x, y, z, r, accent) {
+    drum(x, y, z - 0.85, r, 1.18, ceramic);
+    drum(x, y, z - 1.18, r * 1.02, 0.22, accent);
+    for (let i = 0; i < 5; i++)
+      drum(x, y, z - 0.87 + 0.13 * i, r * 1.013, 0.06, steel);
+    cylinder(x, y, z - 0.16, r * 0.73, r, 0.23, black);
+    cylinder(x, y, z + 0.13, r * 0.91, r * 0.67, 0.36, steel);
+    drum(x, y, z + 0.3, r * 0.93, 0.075, gold);
+    drum(x, y, z + 0.37, r * 0.92, 0.1, black);
+    drum(x, y, z + 0.42, r * 0.76, 0.036, steel);
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6;
+      const rib = box(
+        x + r * 0.85 * Math.cos(a),
+        y + r * 0.85 * Math.sin(a),
+        z + 0.37,
+        0.125 * r,
+        0.106 * r,
+        0.24,
+        i % 3 === 0 ? gold : steel,
+      );
+      rib.rotation.z = a;
+    }
+    nozzle([x, y, z + 0.45], [0, 0, 1], r * 0.64, (d) => d[2], true);
+  }
+  // Four maneuvering blocks at opposite ends of the ship. A pair of
+  // forward-facing retro jets sits on the leading pair.
+  function pods(x, y, z, accent) {
+    for (const fore of [-1, 1])
+      for (const side of [-1, 1]) {
+        const a = x * side,
+          b = -z * fore;
+        box(a * 0.5, 0, b, x, 0.34, 0.44, steel);
+        box(a, 0, b, 0.52, 2 * y, 0.68, ceramic);
+        box(a, 0, b, 0.56, 2 * y + 0.02, 0.26, accent);
+        box(a, 0.1, b + 0.35, 0.32, 0.08, 0.025, side > 0 ? cyan : red);
+        flare(a, 0.1, b + 0.41, 0.78, side > 0 ? 0x22ddff : 0xff4229);
+        if (fore > 0) nozzle([a, 0, b - 0.4], [0, 0, -1], 0.18, (d) => -d[2]);
+        nozzle(
+          [a + 0.32 * side, 0, b],
+          [side, 0, 0],
+          0.13,
+          (d, yaw) => -side * (d[0] + fore * yaw),
+        );
+        for (const v of [-1, 1])
+          nozzle(
+            [a, v * (y + 0.06), b],
+            [0, v, 0],
+            0.127,
+            (d, yaw, pitch, roll) => -v * (d[1] + fore * pitch + side * roll),
+          );
+      }
+  }
+  function cabin(z, r, accent) {
+    // Pressurized command pod with recessed wrap-around observation band.
+    cylinder(0, 0, z, r, r * 0.7, 1.36, white);
+    cylinder(0, 0, z - 0.87, r * 0.715, r * 0.56, 0.4, blue);
+    drum(0, 0, z - 0.66, 0.73 * r, 0.08, black);
+    cylinder(0, 0, z - 1.25, r * 0.59, r * 0.39, 0.37, ceramic);
+    drum(0, 0, z - 1.44, 0.39 * r, 0.1, accent);
+    drum(0, 0, z - 1.52, 0.29 * r, 0.1, black);
+    drum(0, 0, z - 1.58, 0.18 * r, 0.04, steel);
+    drum(0, 0, z + 0.56, 1.02 * r, 0.18, accent);
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6;
+      const b = box(
+        r * 0.647 * Math.sin(a),
+        r * 0.647 * Math.cos(a),
+        z - 0.86,
+        0.048,
+        0.058,
+        0.44,
+        steel,
+      );
+      b.rotation.set(-0.34, 0, -a, "ZXY");
+    }
+  }
+  function pioneer() {
+    // Three independent propulsion pods around a compact pressure vessel.
+    cabin(-3.55, 1.31, orange);
+    drum(0, 0, -2.66, 1.28, 0.48, black);
+    drum(0, 0, -2.62, 1.32, 0.16, steel);
+    cylinder(0, 0, -1.28, 1.53, 1.29, 2.24, white);
+    drum(0, 0, -0.35, 1.56, 0.32, orange);
+    drum(0, 0, 0.6, 1.49, 1.63, steel);
+    drum(0, 0, 2.2, 1.14, 2.45, black);
+    drum(0, 0, 3.45, 1.03, 0.23, ceramic);
+    drum(0, 0, 3.6, 0.79, 0.15, steel);
+    drum(0, 0, 3.69, 0.55, 0.1, black);
+    for (let i = 0; i < 3; i++) {
+      const a = (i * 2 * Math.PI) / 3,
+        x = Math.sin(a),
+        y = Math.cos(a);
+      const panel = (d, z, w, h, l, m) => {
+        const b = box(d * x, d * y, z, w, h, l, m);
+        b.rotation.z = -a;
+      };
+      panel(1.6, 0.2, 1.22, 0.54, 3.32, steel);
+      panel(1.94, 1.1, 1.5, 0.72, 3.12, white);
+      panel(2.31, 0.94, 1.08, 0.06, 2.05, black);
+      for (let j = 0; j < 8; j++)
+        panel(2.36, 0.08 + j * 0.22, 0.86, 0.06, 0.12, j === 0 ? cyan : steel);
+      cylinder(1.99 * x, 1.99 * y, -0.26, 0.84, 0.38, 1.6, ceramic);
+      drum(1.99 * x, 1.99 * y, -1.08, 0.36, 0.09, black);
+      drum(1.99 * x, 1.99 * y, -1.14, 0.24, 0.05, cyan);
+      engine(2 * x, 2 * y, 4, 0.94, orange);
+      for (const side of [-1, 1])
+        drum(
+          1.68 * x + side * 0.84 * y,
+          1.68 * y - side * 0.84 * x,
+          1.1,
+          0.088,
+          3.5,
+          gold,
+        );
+    }
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      const latch = box(
+        0.67 * Math.cos(a),
+        0.67 * Math.sin(a),
+        3.71,
+        0.13,
+        0.23,
+        0.1,
+        i % 2 ? black : gold,
+      );
+      latch.rotation.z = a;
+    }
+    drum(0, 0, 3.75, 0.38, 0.08, steel);
+    drum(0, 0, 3.81, 0.31, 0.05, blue);
+    box(0, 0, 3.85, 0.32, 0.052, 0.04, cyan);
+    pods(2.86, 0.51, 2.18, orange);
+  }
+  function argosy() {
+    cabin(-3.95, 1.12, yellow);
+    box(0, 0, 0.12, 2.36, 2.3, 6.4, steel);
+    for (const x of [-1, 1]) {
+      box(0.55 * x, 1.25, 0, 0.34, 0.24, 6.73, black);
+      drum(0.55 * x, 1.4, 0, 0.09, 6.3, gold);
+      for (const v of [-1, 1]) {
+        const a = x * 2.09,
+          b = v * 0.95;
+        // Stacked, ribbed freight canisters with armored end plates.
+        const paint = x === v ? yellow : copper;
+        box(a, b, -0.18, 1.93, 1.81, 4.95, black);
+        box(a, b, -0.18, 1.99, 1.87, 4.55, paint);
+        for (let j = 0; j < 9; j++) {
+          const z = -2.14 + j * 0.49;
+          box(a, b, z, 2.04, 1.93, 0.095, j % 4 === 0 ? steel : paint);
+        }
+        for (const t of [-1, 1]) {
+          box(a, b, t * 2.21 - 0.18, 2.1, 1.98, 0.15, steel);
+          box(a + t * 0.86, b + v * 0.96, -0.18, 0.11, 0.095, 4.5, ceramic);
+        }
+        box(a, b, -2.68, 1.5, 1.41, 0.06, steel);
+        box(a, b, -2.72, 1.22, 1.17, 0.035, paint);
+        box(a, b, -2.75, 0.89, 0.11, 0.03, black);
+        box(a, b, 2.57, 1.79, 1.65, 0.78, steel);
+        engine(a, b, 4.19, 0.77, yellow);
+      }
+    }
+    for (const v of [-1, 1]) {
+      box(0, v * 1.16, 3.4, 2.68, 0.27, 0.59, yellow);
+      for (let j = -3; j <= 3; j++)
+        box(j * 0.33, v * 1.16, 3.72, 0.13, 0.27, 0.055, black).rotation.z =
+          0.43;
+    }
+    drum(0, 0, 3.45, 1, 0.97, black);
+    drum(0, 0, 3.98, 0.9, 0.16, steel);
+    drum(0, 0, 4.13, 0.68, 0.18, black);
+    for (let i = -2; i <= 2; i++)
+      box(0, 0.16 * i, 4.24, 0.74, 0.045, 0.07, amber);
+    pods(2.94, 0.54, 3.21, yellow);
+  }
+  function halo() {
+    cabin(-3.63, 1.05, teal);
+    drum(0, 0, -1.29, 0.69, 3.47, black);
+    for (let i = 0; i < 6; i++)
+      drum(0, 0, -2.61 + i * 0.35, 0.77, 0.11, i === 2 ? teal : ceramic);
+    drum(0, 0, 0.2, 1.24, 1.7, ceramic);
+    drum(0, 0, 1.97, 0.85, 2.2, steel);
+    // A segmented habitat with two illuminated rails and six paired spokes.
+    const ring = (r, t, z, m, arc = 2 * Math.PI, start = 0) => {
+      const o = mesh(
+        new T.TorusGeometry(
+          r,
+          t,
+          10,
+          Math.ceil((96 * arc) / (2 * Math.PI)),
+          arc,
+        ),
+        m,
+        0,
+        0,
+        z,
+      );
+      o.rotation.z = start;
+    };
+    ring(3.71, 0.39, 0, black);
+    for (const side of [-1, 1]) {
+      ring(3.68, 0.075, side * 0.54, steel);
+      ring(3.68, 0.034, side * 0.608, cyan);
+    }
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6;
+      ring(3.74, 0.55, 0, i % 3 === 0 ? teal : white, 0.46, a + 0.032);
+      ring(3.74, 0.565, 0, gold, 0.04, a + 0.09);
+      if (i % 2) continue;
+      for (const side of [-1, 1]) {
+        const bar = box(
+          2.17 * Math.cos(a),
+          2.17 * Math.sin(a),
+          0.35 * side,
+          2.73,
+          0.18,
+          0.21,
+          steel,
+        );
+        bar.rotation.z = a;
+      }
+      drum(3.72 * Math.cos(a), 3.72 * Math.sin(a), 0, 0.39, 1.34, ceramic);
+      drum(3.72 * Math.cos(a), 3.72 * Math.sin(a), 0.7, 0.26, 0.14, black);
+      drum(3.72 * Math.cos(a), 3.72 * Math.sin(a), 0.78, 0.16, 0.04, amber);
+    }
+    drum(0, 0, 2.67, 1.35, 0.48, teal);
+    engine(0, 0, 4.12, 1.26, teal);
+    for (const x of [-1, 1]) {
+      drum(1.46 * x, 0, 2.67, 0.42, 1.72, white);
+      engine(1.46 * x, 0, 3.74, 0.48, teal);
+    }
+    pods(2.04, 0.43, 2.07, teal);
+  }
+  // Build each model once and retain only the chosen one in the scene.
+  const fleet = new Map([["vector", { ship, exhaust }]]);
+  let current = "vector";
+  function select(model) {
+    if (current === model) return;
+    scene.remove(ship);
+    if (!fleet.has(model)) {
+      ship = new T.Group();
+      exhaust = [];
+      ({ pioneer, argosy, halo })[model]();
+      fleet.set(model, { ship, exhaust });
+    }
+    ({ ship, exhaust } = fleet.get(model));
+    current = model;
+    scene.add(ship);
+  }
   let lastW, lastH;
   return function draw({
     w,
@@ -422,9 +679,10 @@ function buildSpacecraft(canvas) {
     zoom,
     drive,
     rotation,
-    pitch,
+    model,
     clock,
   }) {
+    select(model);
     if (w !== lastW || h !== lastH || dpr !== renderer.getPixelRatio()) {
       renderer.setPixelRatio(dpr);
       renderer.setSize(w, h, false);
@@ -445,12 +703,11 @@ function buildSpacecraft(canvas) {
     camera.position.copy(world(eye[2])).multiplyScalar(-radius);
     camera.up.copy(world(eye[1]));
     camera.lookAt(0, 0, 0);
-    // Project world-up yaw onto body yaw and roll at high pitch.
     const mix = {
       drive,
-      yaw: rotation[0] * Math.cos(pitch),
+      yaw: rotation[0],
       pitch: rotation[1],
-      roll: rotation[0] * Math.sin(pitch),
+      roll: rotation[2],
     };
     const pulse = 1 + 0.045 * Math.cos(clock * 48);
     for (const update of exhaust) update(mix, pulse);
