@@ -99,50 +99,53 @@ async function test() {
       .locator("#speed")
       .filter({ hasText: "0.643" })
       .waitFor({ state: "attached" });
-    for (const [width, height] of [
-      [1280, 800],
-      [844, 390],
-      [390, 844],
-      [900, 700],
-      [320, 568],
-    ]) {
-      await page.setViewportSize({ width, height });
-      const collision = await page.evaluate(() => {
-        const scope = document.querySelector("#flight").shadowRoot;
-        const boxes = Array.from(
-          scope.querySelectorAll(
-            "#brand,nav,.utilities,#readings,#plot,#dials canvas,#compass,#scope,footer",
-          ),
-        )
-          .map((e) => [e.id || e.tagName, e.getBoundingClientRect()])
-          .filter(([, r]) => r.width && r.height);
-        for (const [k, r] of boxes) {
-          if (
-            r.x < 0 ||
-            r.right > innerWidth + 1 ||
-            r.y < 0 ||
-            r.bottom > innerHeight + 1
+    const checkLayout = async () => {
+      for (const [width, height] of [
+        [1280, 800],
+        [844, 390],
+        [390, 844],
+        [900, 700],
+        [320, 568],
+      ]) {
+        await page.setViewportSize({ width, height });
+        const collision = await page.evaluate(() => {
+          const scope = document.querySelector("#flight").shadowRoot;
+          const boxes = Array.from(
+            scope.querySelectorAll(
+              "#brand,nav,.utilities,#flightControls,#reticle,#plot,#panel canvas:not(#chart,#ball),#compass,#scope,footer",
+            ),
           )
-            return k + " clipped";
-          for (const [j, s] of boxes)
+            .map((e) => [e.id || e.tagName, e.getBoundingClientRect()])
+            .filter(([, r]) => r.width && r.height);
+          for (const [k, r] of boxes) {
             if (
-              s !== r &&
-              r.x < s.right &&
-              r.right > s.x &&
-              r.y < s.bottom &&
-              r.bottom > s.y
+              r.x < 0 ||
+              r.right > innerWidth + 1 ||
+              r.y < 0 ||
+              r.bottom > innerHeight + 1
             )
-              return k + " overlaps " + j;
-        }
-        return "";
-      });
-      assert.equal(
-        collision,
-        "",
-        "Vector at " + width + "×" + height + " " + collision,
-      );
-    }
-    await page.setViewportSize({ width: 1280, height: 800 });
+              return k + " clipped";
+            for (const [j, s] of boxes)
+              if (
+                s !== r &&
+                r.x < s.right &&
+                r.right > s.x &&
+                r.y < s.bottom &&
+                r.bottom > s.y
+              )
+                return k + " overlaps " + j;
+          }
+          return "";
+        });
+        assert.equal(
+          collision,
+          "",
+          "Vector at " + width + "×" + height + " " + collision,
+        );
+      }
+      await page.setViewportSize({ width: 1280, height: 800 });
+    };
+    await checkLayout();
     const key = (k) => page.keyboard.press(k);
     const value = async (id) =>
       Number(await page.locator("#" + id).textContent());
@@ -200,7 +203,13 @@ async function test() {
       });
     };
     await mode("mini");
-    for (const id of ["velocityDial", "clockDial", "ball", "openMap"])
+    for (const id of [
+      "timeDial",
+      "velocityDial",
+      "clockDial",
+      "ball",
+      "openMap",
+    ])
       await page.locator("#" + id).waitFor();
     await page.locator("#openMap").click();
     await mode("split");
@@ -244,7 +253,35 @@ async function test() {
     );
     // Verify persisted preferences and restoration from cinematic mode.
     await key("i");
+    // The same scene redraws behind the settings dialog, with no flight time
+    // passing. Check pixels as well as the camera and instrument controls.
+    const settingsTime = await value("station");
+    const clockDial = page.locator("#timeDial");
+    assert.match(
+      await clockDial.getAttribute("data-reading"),
+      /Ship .* · Station /,
+    );
+    assert.equal(await page.locator("#signalDial").isVisible(), false);
     await page.locator("#preset").selectOption("Science");
+    await page.locator("#signalDial[data-reading]").waitFor();
+    assert.match(
+      await page.locator("#accelDial").getAttribute("data-reading"),
+      /c\/s/,
+    );
+    await page.locator("#view").selectOption("chase");
+    const craft = page.locator("#craft");
+    const preview = await craft.boundingBox();
+    const optionsBox = await page.locator("#options").boundingBox();
+    assert.ok(preview.width > 400 && preview.x + preview.width < optionsBox.x);
+    const closeShot = await craft.screenshot();
+    await page.locator("#distance").press("End");
+    assert.ok(!closeShot.equals(await craft.screenshot()));
+    assert.equal(await value("station"), settingsTime);
+    assert.ok(await page.locator("#options").isVisible());
+    await page.locator("#view").selectOption("cockpit");
+    await key("Escape");
+    await checkLayout();
+    await key("i");
     await page.locator("#show-tapes").uncheck();
     await key("Escape");
     await page.reload();
@@ -268,10 +305,26 @@ async function test() {
       before,
     );
     assert.equal(await value("speed"), speedBefore);
-    for (const name of ["argosy", "halo", "vector", "pioneer"]) {
+    for (const [name, yaw, roll, forward, stop] of [
+      ["argosy", 30, 60, 125, 0.68],
+      ["halo", 60, 30, 100, 0.453],
+      ["vector", 60, 180, 150, 0.453],
+      ["pioneer", 90, 120, 150, 0.34],
+    ]) {
       await key("j");
       assert.equal(await page.locator("#model").inputValue(), name);
       await page.evaluate(() => new Promise(requestAnimationFrame));
+      for (const [axis, limit] of Object.entries({ yaw, roll, forward }))
+        assert.equal(
+          await page.locator("#limit-" + axis).inputValue(),
+          String(limit),
+        );
+      assert.ok(
+        Math.abs(
+          parseFloat(await page.locator("#stopping").textContent()) - stop,
+        ) < 0.002,
+      );
+      assert.equal(await value("speed"), speedBefore);
     }
     await key("i");
     await page.locator("#hardware summary").click();
@@ -283,7 +336,10 @@ async function test() {
     await page.locator("#model").selectOption("pioneer");
     assert.equal(await page.locator("#limit-reverse").inputValue(), "50");
     await page.locator("#balance").click();
-    assert.equal(await page.locator("#turnRate").inputValue(), "90");
+    assert.equal(await page.locator("#turnRate").inputValue(), "custom");
+    assert.equal(await page.locator("#limit-yaw").inputValue(), "90");
+    assert.equal(await page.locator("#limit-reverse").inputValue(), "100");
+    assert.equal(await page.locator("#limit-roll").inputValue(), "120");
     await key("Escape");
     await key("x");
     assert.equal(await page.locator("header").isVisible(), false);
@@ -311,6 +367,34 @@ async function test() {
       .waitFor({ state: "attached" });
     await page.keyboard.up("Space");
     assert.equal(await page.locator("#view").inputValue(), "chase");
+    // The old release saved equal limits on every visit, even on untouched
+    // hulls. Migrate stock entries once and preserve custom hulls intact.
+    await page.evaluate(() => {
+      const key = "vector.display.1";
+      const saved = JSON.parse(localStorage.getItem(key));
+      delete saved.hardwareVersion;
+      const balanced = {
+        pitch: 90,
+        yaw: 90,
+        roll: 90,
+        forward: 100,
+        reverse: 100,
+        left: 100,
+        right: 100,
+        up: 100,
+        down: 100,
+      };
+      saved.hardware.pioneer = balanced;
+      saved.hardware.argosy = { ...balanced, right: 200 };
+      localStorage.setItem(key, JSON.stringify(saved));
+    });
+    await page.reload();
+    const migrated = await page.evaluate(
+      () => JSON.parse(localStorage.getItem("vector.display.1")).hardware,
+    );
+    assert.equal(migrated.pioneer.roll, 120);
+    assert.equal(migrated.argosy.right, 200);
+    assert.equal(migrated.argosy.pitch, 90);
     // Step real animation callbacks in station-time increments without waiting
     // three minutes or assuming an exact rendering cadence in CI.
     await page.addInitScript(() => {
@@ -335,7 +419,7 @@ async function test() {
       );
     await key("r");
     await page.keyboard.down("q");
-    await advance(16);
+    await advance(12);
     await page.keyboard.up("q");
     assert.ok(await page.evaluate(() => lastEye[0][2] > 0.99));
     await page.mouse.move(540, 370);
@@ -350,7 +434,7 @@ async function test() {
     );
     await key("r");
     await page.keyboard.down("e");
-    await advance(16);
+    await advance(12);
     await page.keyboard.up("e");
     assert.ok(await page.evaluate(() => lastEye[0][2] < -0.99));
     await key("r");

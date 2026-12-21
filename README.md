@@ -158,7 +158,9 @@ Most rows record what was checked while the page was a mockup in the game's repo
 
 ## Vector cockpit
 
-The [preview index](https://tonyxtyan.github.io/previews/) lists [Vector](https://tonyxtyan.github.io/demo_SRKit_Navigator/cockpit/) as the single cockpit. Speed and clock rate flank the attitude ball. The former Vector, Relay and Atlas preview URLs redirect here.
+The [preview index](https://tonyxtyan.github.io/previews/) lists [Vector](https://tonyxtyan.github.io/demo_SRKit_Navigator/cockpit/) as the single cockpit. In **Flight**, speed and clock rate flank the attitude ball. The outer dials show elapsed ship and station time on the left and a north-up minimap on the right. The two clock arcs sweep once per minute on their own clocks. Click the map to expand it. **Science** adds proper acceleration and the selected beacon’s Doppler factor. Both needles use a compressed scale with 1 at the top. Blue means faster received ticks and red means slower ticks.
+
+Press **I** to preview changes while the flight clock is frozen. The scene updates as you change cameras, distance, hull, layout or individual instruments. Choosing a ship or moving the distance slider in cockpit view opens the chase camera. Press I again or Esc to return to flight. Layout and hardware preferences are saved on this device. The former Vector, Relay and Atlas preview URLs redirect here.
 
 ### First rendezvous
 
@@ -186,15 +188,24 @@ On the XY chart the solid lilac line is the flight plan. The dashed cyan line pr
 
 **Coupled** is the default in cockpit and chase. Move right to yaw right or up to pitch up. Q / E rolls the frame around the nose, so the cursor and thrust keys still follow the hull after a quarter turn or a loop. The horizon stays banked after release. The cyan ring shows the commanded direction, up to 35° ahead. Its dashed line closes as the ship catches up. Select **Drag sky** in I for reversed dragging. Arrow keys turn only while held. Pausing freezes the hull and still allows aim and orbit changes.
 
-**Pioneer** is a three-engine courier. **Argosy** carries modular freight. **Halo** has a ring habitat. **Vector** keeps the original spaceplane. Switching hulls preserves position, momentum, attitude and clocks. These are visual designs with the same initial performance. Jet plumes indicate translation and rotation commands. The controller omits rotational inertia, propellant consumption and individual jet dynamics.
+Each hull has its own demo tuning. Turn rates are degrees per ship second. Thrust ratings are percentages of standard power.
 
-In **I → Individual limits**, pitch, yaw and roll each start at 90° per ship second and can be set to 30–180°/s. At γ = 2 and 1× playback, a default 90° turn takes two station seconds. T, attitude holds and Auto use the same limits. Forward, reverse, left, right, up and down each start at 100% and can be set to 50–200%. Tuning is saved locally for each hull. Reset this ship restores all nine defaults.
+| Hull | Pitch / yaw / roll | Forward / reverse | Left / right | Up / down |
+|---|---|---|---|---|
+| Pioneer · courier | 90 / 90 / 120 | 150 / 100 | 125 / 125 | 100 / 100 |
+| Argosy · freighter | 30 / 30 / 60 | 125 / 75 | 50 / 50 | 50 / 50 |
+| Halo · explorer | 60 / 60 / 30 | 100 / 100 | 75 / 75 | 75 / 75 |
+| Vector · spaceplane | 120 / 60 / 180 | 150 / 75 | 75 / 75 | 125 / 100 |
+
+Switching hulls preserves position, momentum, attitude and clocks. Jet plumes indicate translation and rotation commands. The ratings are gameplay choices. The controller omits rotational inertia, propellant consumption and individual jet dynamics.
+
+In **I → Individual limits**, set each turn rate from 30 to 180°/s and each thrust limit from 50 to 200%. At γ = 2 and 1× playback, a 90° turn at 90°/s takes two station seconds. T, attitude holds and Auto use the same limits. The main rate selector sets all three rotation axes together. Restore defaults resets just the selected ship. On first load, the previous all-90°/s, all-100% profile is treated as stock. Other saved profiles retain their custom tuning.
 
 The axes share one normalized budget for rotation and another for manual thrust. A diagonal input divides power between axes. Guided thrust uses the lowest directional limit so a scheduled burn stays feasible through any turn. B brakes against velocity at twice that rating. The planner updates the route and stop markers after a hardware change.
 
 ### Dynamics and scope
 
-Vector mounts [the shared cockpit](src/cockpit/README.md). The [flight model](src/previews/guidance.js) assumes fixed beacons in a flat station frame with c = 1. It integrates position and proper time exactly for each leg of constant station force per rest mass. At default settings the drive changes spatial four-velocity at 0.45 per second. The brake removes it at 0.9 per second, stopping after a distance of (γ − 1) / 0.9. The director solves for a burn direction that accounts for sideways travel during acceleration. It tries several cruise momenta, checks braking clearance, and can stop and depart again if necessary. This yields a feasible route without optimizing travel time. ETA is the planned duration in station seconds.
+Vector mounts [the shared cockpit](src/cockpit/README.md). The [flight model](src/previews/guidance.js) assumes fixed beacons in a flat station frame with c = 1. It integrates position and proper time exactly for each leg of constant station force per rest mass. At 100% power the drive changes spatial four-velocity at 0.45 per second. Pioneer’s stock brake removes it at 0.9 per second, stopping after a distance of (γ − 1) / 0.9. Argosy needs twice that distance at the same speed. The director solves for a burn direction that accounts for sideways travel during acceleration. It tries several cruise momenta, checks braking clearance, and can stop and depart again if necessary. This yields a feasible route without optimizing travel time. ETA is the planned duration in station seconds.
 
 The **Science** layout includes rapidity, proper acceleration, Doppler and the received beacon clock. For station time t, range r and unit direction n from pilot to beacon, the timestamp is t − r and the received tick rate relative to pilot time is γ(1 + v·n). Negative times are signals emitted before the flight began. The ship and station clocks compare elapsed times without signal delay.
 

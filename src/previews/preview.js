@@ -62,13 +62,17 @@
     cinematic = false;
   const craft = document.getElementById("craft"),
     options = el("options");
+  const panel = el("panel");
+  panel.append(el("compass"), el("plot"));
+  el("flightControls").append(el("readings"));
   const layouts = {
-    Flight: ["relativity"],
+    Flight: ["relativity", "physics"],
     Science: [],
     Minimal: [
       "targetReadings",
       "relativity",
       "dials",
+      "physics",
       "plot",
       "tapes",
       "readings",
@@ -83,9 +87,10 @@
     trajectory: "Map predictions",
     tapes: "Heading and tapes",
     markers: "Flight markers",
-    dials: "Speed and clock dials",
+    dials: "Speed and clock rate",
+    physics: "Acceleration and Doppler dials",
     compass: "Attitude ball",
-    readings: "Elapsed clocks",
+    readings: "Ship and station clock",
     plot: "Minimap",
   };
   let saved = {};
@@ -114,23 +119,92 @@
   const turnRate = el("turnRate");
   const rotations = ["pitch", "yaw", "roll"];
   const translations = ["forward", "reverse", "left", "right", "up", "down"];
+  // Rates in degrees per ship second and six independent thrust percentages.
+  const defaults = {
+    pioneer: {
+      pitch: 90,
+      yaw: 90,
+      roll: 120,
+      forward: 150,
+      reverse: 100,
+      left: 125,
+      right: 125,
+      up: 100,
+      down: 100,
+    },
+    argosy: {
+      pitch: 30,
+      yaw: 30,
+      roll: 60,
+      forward: 125,
+      reverse: 75,
+      left: 50,
+      right: 50,
+      up: 50,
+      down: 50,
+    },
+    halo: {
+      pitch: 60,
+      yaw: 60,
+      roll: 30,
+      forward: 100,
+      reverse: 100,
+      left: 75,
+      right: 75,
+      up: 75,
+      down: 75,
+    },
+    vector: {
+      pitch: 120,
+      yaw: 60,
+      roll: 180,
+      forward: 150,
+      reverse: 75,
+      left: 75,
+      right: 75,
+      up: 125,
+      down: 100,
+    },
+  };
   const hardware = {};
   const rates = [30, 60, 90, 120, 180];
   const levels = [50, 75, 100, 125, 150, 200];
-  for (const option of model.options) {
-    const spec = (hardware[option.value] = {});
-    for (const key of [...rotations, ...translations]) {
+  for (const [id, stock] of Object.entries(defaults)) {
+    const spec = (hardware[id] = { ...stock });
+    const prior = saved.hardware?.[id];
+    // The previous version wrote a balanced preset on every visit. Migrate
+    // those stock entries once, preserving any customized hull as a whole.
+    if (
+      !saved.hardwareVersion &&
+      prior &&
+      rotations.every((k) => prior[k] === 90) &&
+      translations.every((k) => prior[k] === 100)
+    )
+      continue;
+    for (const key of Object.keys(stock)) {
       const angular = rotations.includes(key);
-      const values = angular ? rates : levels;
-      const old =
-        saved.hardware?.[option.value]?.[key] ??
-        (angular ? saved.turnRate : undefined);
-      spec[key] = values.includes(old) ? old : angular ? 90 : 100;
+      const old = prior?.[key] ?? (angular ? saved.turnRate : undefined);
+      if ((angular ? rates : levels).includes(old)) spec[key] = old;
     }
   }
   function tune() {
     const spec = hardware[model.value];
     F = VectorFlight.configure(spec);
+    const name = model.selectedOptions[0].text.split(" · ")[0];
+    const isStock = Object.keys(spec).every(
+      (k) => spec[k] === defaults[model.value][k],
+    );
+    el("balance").textContent = "Restore " + name + " defaults";
+    el("tuning").textContent =
+      (isStock ? "Stock" : "Custom") +
+      " · " +
+      spec.forward +
+      "% forward · " +
+      spec.reverse +
+      "% reverse";
+    el("shipName").textContent = name;
+    turnRate.options[0].text =
+      rotations.map((k) => spec[k]).join(" / ") + "°/s";
     turnRate.value = rotations.every((k) => spec[k] === spec.yaw)
       ? spec.yaw
       : "custom";
@@ -168,12 +242,13 @@
     tune();
   };
   el("balance").onclick = () => {
-    const spec = hardware[model.value];
-    for (const k of rotations) spec[k] = 90;
-    for (const k of translations) spec[k] = 100;
+    hardware[model.value] = { ...defaults[model.value] };
     tune();
   };
-  model.onchange = tune;
+  model.onchange = () => {
+    tune();
+    if (camera === "cockpit") setCamera("chase");
+  };
   tune();
   const prefs = () => profiles[el("preset").value];
   function persist() {
@@ -183,6 +258,7 @@
         JSON.stringify({
           profiles,
           hardware,
+          hardwareVersion: 2,
           model: model.value,
           steerMode: steerMode.value,
           preset: el("preset").value,
@@ -264,7 +340,10 @@
     d.value = Number(d.value) + change;
     el("zoomValue").textContent = (Number(d.value) / 10).toFixed(2) + " hulls";
   }
-  el("distance").oninput = () => zoom();
+  el("distance").oninput = () => {
+    zoom();
+    if (camera === "cockpit") setCamera("chase");
+  };
   zoom();
   glass.onwheel = (e) => {
     if (camera !== "cockpit") {
@@ -428,7 +507,28 @@
     targets.forEach((b, i) => b.setAttribute("aria-pressed", i === index));
   }
   const relative = () => diff(beacons[selected].pos, position);
+  const world = document.getElementById("world");
+  function previewSize() {
+    world.classList.toggle("preview", options.open);
+    if (!options.open) {
+      world.style.transform = "";
+      return;
+    }
+    const box = options.getBoundingClientRect();
+    const portrait = matchMedia(
+      "(max-width:720px) and (orientation:portrait)",
+    ).matches;
+    const factor = portrait
+      ? (box.top - 20) / innerHeight
+      : (box.left - 24) / innerWidth;
+    const dx = portrait ? ((1 - factor) * innerWidth) / 2 : 12;
+    const dy = portrait ? 10 : ((1 - factor) * innerHeight) / 2;
+    world.style.transform =
+      "translate(" + dx + "px," + dy + "px) scale(" + factor + ")";
+  }
+  options.addEventListener("close", previewSize);
   function resize() {
+    previewSize();
     if (mapMode === "split" && compactMap.matches) return setMap("full");
     width = mapMode === "split" ? innerWidth / 2 : innerWidth;
     sky.style.width = craft.style.width = glass.style.width = width + "px";
@@ -456,7 +556,9 @@
     switch (key) {
       case "settings":
         clearInput();
+        if (mapMode !== "mini") setMap("mini");
         options.showModal();
+        previewSize();
         break;
       case "auto":
         engage();
@@ -810,9 +912,37 @@
         thrust: length(force) ? force : null,
       },
     });
-    if (mapMode !== "full" && prefs().dials && !cinematic) {
-      dial("velocityDial", "SPEED", speed, speed.toFixed(3) + " c");
-      dial("clockDial", "CLOCK RATE", 1 / gamma, (1 / gamma).toFixed(3) + " ×");
+    if (mapMode !== "full" && !cinematic) {
+      if (prefs().dials) {
+        dial("velocityDial", "SPEED", speed, speed.toFixed(3) + " c");
+        dial(
+          "clockDial",
+          "CLOCK RATE",
+          1 / gamma,
+          (1 / gamma).toFixed(3) + " ×",
+        );
+      }
+      if (prefs().readings) timeDial();
+      if (prefs().physics) {
+        const a = obs.acceleration,
+          d = obs.doppler;
+        dial(
+          "accelDial",
+          "ACCEL",
+          a / (1 + a),
+          a.toFixed(2) + " c/s",
+          "#cba8ff",
+          true,
+        );
+        dial(
+          "signalDial",
+          "DOPPLER",
+          d / (1 + d),
+          d.toFixed(2) + " ×",
+          d >= 1 ? "#81cfff" : "#ff897d",
+          true,
+        );
+      }
     }
     if (mapMode !== "mini") {
       el("mapStatus").textContent =
@@ -881,15 +1011,48 @@
     const [x0, x1] = bounds(0),
       [y0, y1] = bounds(1);
     const mini = mapMode === "mini";
-    const pad = mini ? 13 : Math.min(55, w / 5, h / 5);
-    const z = Math.min((w - 2 * pad) / (x1 - x0), (h - 2 * pad) / (y1 - y0));
+    // Fit the beacons inside the circular face, centered on the pilot.
+    const radius = Math.min(w, h) / 2;
+    const range = Math.max(
+      ...points.map((p) => Math.hypot(p[0] - position[0], p[1] - position[1])),
+    );
+    const pad = Math.min(55, w / 5, h / 5);
+    const z = mini
+      ? (radius * 0.63) / range
+      : Math.min((w - 2 * pad) / (x1 - x0), (h - 2 * pad) / (y1 - y0));
+    const centerX = mini ? position[0] : (x1 + x0) / 2;
+    const centerY = mini ? position[1] : (y1 + y0) / 2;
     const xy = ([x, y]) => [
-      w / 2 + z * (x - (x1 + x0) / 2),
-      h / 2 - z * (y - (y1 + y0) / 2),
+      w / 2 + z * (x - centerX),
+      h / 2 - z * (y - centerY),
     ];
     const [cx, cy] = xy(position);
+    if (mini) {
+      for (let i = 0; i < 60; i++) {
+        const angle = (TAU * i) / 60;
+        const x = radius * Math.sin(angle),
+          y = -radius * Math.cos(angle);
+        const r = i % 5 === 0 ? 0.86 : 0.91;
+        line(
+          c,
+          cx + x * r,
+          cy + y * r,
+          cx + x * 0.955,
+          cy + y * 0.955,
+          i % 5 ? "#58788e" : "#badeef",
+          i % 5 ? 1 : 1.5,
+        );
+      }
+      ship(c, cx, cy - radius * 0.9, 0, radius * 0.056, "#86f1dc");
+      c.save();
+      c.beginPath();
+      c.arc(cx, cy, radius * 0.83, 0, TAU);
+      c.clip();
+      c.fillStyle = "#061422";
+      c.fillRect(0, 0, w, h);
+    }
     const grid = "#95c9ff28";
-    const spacing = mini ? 18 : 42;
+    const spacing = mini ? radius * 0.2 : 42;
     for (let x = cx % spacing; x < w; x += spacing) line(c, x, 0, x, h, grid);
     for (let y = cy % spacing; y < h; y += spacing) line(c, 0, y, w, y, grid);
     for (let r = spacing * 2; r < Math.hypot(w, h); r += spacing * 2)
@@ -952,8 +1115,9 @@
       const [x, y] = xy(b.pos),
         color = i === selected ? "#ffce81" : "#a6c5f2";
       markers[i] = [x, y];
-      circle(c, x, y, mini ? 3 : 4, color, true);
-      if (!mini || i === selected) circle(c, x, y, mini ? 6 : 9, color);
+      circle(c, x, y, mini ? Math.min(3, radius * 0.045) : 4, color, true);
+      if (!mini || i === selected)
+        circle(c, x, y, mini ? Math.min(6, radius * 0.09) : 9, color);
       if (mini) continue;
       c.font = "bold 13px monospace";
       c.textAlign = x > w - 62 ? "right" : x < 62 ? "left" : "center";
@@ -962,9 +1126,72 @@
       targets[i].querySelector("output").textContent =
         length(diff(b.pos, position)).toFixed(1) + " ls";
     }
-    ship(c, cx, cy, yaw, mini ? 7 : 11, "#83f4ff");
+    ship(c, cx, cy, yaw, mini ? Math.min(8, radius * 0.115) : 11, "#83f4ff");
+    if (mini) {
+      c.restore();
+      circle(c, cx, cy, radius * 0.83, "#628397aa");
+    }
   }
-  function dial(id, label, value, display) {
+  function elapsed(seconds) {
+    const ticks = Math.floor(seconds * 10);
+    const pair = (n) => String(n).padStart(2, "0");
+    const minutes = Math.floor(ticks / 600);
+    const s = pair(Math.floor(ticks / 10) % 60);
+    return minutes < 60
+      ? pair(minutes) + ":" + s + "." + (ticks % 10)
+      : Math.floor(minutes / 60) + ":" + pair(minutes % 60) + ":" + s;
+  }
+  function timeDial() {
+    const canvas = el("timeDial");
+    const shipTime = elapsed(proper),
+      stationTime = elapsed(station);
+    const display = "Ship " + shipTime + " · Station " + stationTime;
+    if (canvas.dataset.reading === display) return;
+    canvas.dataset.reading = display;
+    canvas.setAttribute("aria-label", display);
+    const c = canvas.getContext("2d");
+    c.setTransform(1, 0, 0, 1, 200, 200);
+    c.clearRect(-200, -200, 400, 400);
+    c.textAlign = "center";
+    c.textBaseline = "middle";
+    for (let i = 0; i < 60; i++) {
+      const a = (i * TAU) / 60,
+        x = Math.sin(a),
+        y = -Math.cos(a);
+      const major = i % 5 === 0;
+      const r = major ? 139 : 146;
+      line(
+        c,
+        154 * x,
+        154 * y,
+        r * x,
+        r * y,
+        major ? "#c3dded" : "#557187",
+        major ? 4 : 2,
+      );
+    }
+    line(c, -92, 0, 92, 0, "#5d7d91aa", 2);
+    for (const [label, time, text, r, color, y] of [
+      ["SHIP", proper, shipTime, 187, "#86f1dc", -52],
+      ["STATION", station, stationTime, 169, "#ffc384", 52],
+    ]) {
+      const a = (TAU * (time % 60)) / 60 - Math.PI / 2;
+      circle(c, 0, 0, r, color + "38");
+      c.beginPath();
+      c.arc(0, 0, r, -Math.PI / 2, a);
+      c.strokeStyle = color;
+      c.lineWidth = 6;
+      c.stroke();
+      circle(c, r * Math.cos(a), r * Math.sin(a), 9, color, true);
+      c.font = "bold 27px monospace";
+      c.fillStyle = color;
+      c.fillText(label, 0, y - 23);
+      c.font = "bold 48px monospace";
+      c.fillStyle = "#f4faff";
+      c.fillText(text, 0, y + 19, 236);
+    }
+  }
+  function dial(id, label, value, display, color, compressed = false) {
     const canvas = el(id);
     // The needle and readout only need repainting when the displayed value changes.
     if (canvas.dataset.reading === display) return;
@@ -974,8 +1201,8 @@
     c.clearRect(0, 0, 400, 400);
     c.save();
     c.translate(200, 200);
-    const color = id === "velocityDial" ? "#86f1dc" : "#ffc384",
-      sweep = TAU * 0.74;
+    color ??= id === "velocityDial" ? "#86f1dc" : "#ffc384";
+    const sweep = TAU * 0.74;
     c.textAlign = "center";
     c.textBaseline = "middle";
     c.font = "26px monospace";
@@ -993,10 +1220,13 @@
         i / 50 <= value ? color : "#537083",
         i % 5 ? 2 : 4,
       );
-      if (i % 10 === 0 && i > 0 && i < 50) {
-        c.fillStyle = "#d7e6f2";
-        c.fillText(String(i / 50), 131 * x, 131 * y);
-      }
+    }
+    // The extra gauges compress an unbounded scale, with 1 at twelve o'clock.
+    for (const n of compressed ? [0.25, 0.5, 1, 2, 4] : [0.2, 0.4, 0.6, 0.8]) {
+      const t = compressed ? n / (1 + n) : n;
+      const a = sweep * (t - 0.5);
+      c.fillStyle = "#d7e6f2";
+      c.fillText(String(n), 130 * Math.sin(a), -130 * Math.cos(a));
     }
     c.beginPath();
     c.arc(
@@ -1015,10 +1245,10 @@
     circle(c, 0, 0, 13, color, true);
     c.restore();
     c.fillStyle = "#081725";
-    c.fillRect(-91, 35, 182, 45);
+    c.fillRect(-102, 35, 204, 45);
     c.fillStyle = "#f4faff";
     c.font = "bold 40px monospace";
-    c.fillText(display, 0, 58);
+    c.fillText(display, 0, 58, 202);
     c.font = "bold 26px monospace";
     c.fillStyle = color;
     c.fillText(label, 0, 128);
@@ -1048,6 +1278,9 @@
     g.font = "12px monospace";
     g.shadowColor = "#020915";
     g.shadowBlur = 4;
+    // Keep the tape and off-screen cues above the row of instruments,
+    // including the second row on phones. Offsets stay in unscaled pixels.
+    const lowerEdge = Math.max(y, panel.offsetTop - 25);
     if (prefs().tapes && height > 560) {
       const span = Math.min(225, x - 36),
         spacing = span / 28;
@@ -1079,9 +1312,11 @@
     if (
       prefs().tapes &&
       width > 810 &&
-      height > 610 &&
-      (!prefs().relativity || height > 915)
+      height > 675 &&
+      (!prefs().relativity || height > 970)
     ) {
+      const tapeBottom =
+        mapMode === "mini" ? el("flightControls").offsetTop - 10 : lowerEdge;
       for (const [sign, value, label, readout] of [
         [-1, length(v) * 100, "SPEED  /  c", length(v).toFixed(3)],
         [1, pitch / rad, "PITCH", Math.round(pitch / rad) + "°"],
@@ -1093,7 +1328,7 @@
         for (let i = Math.floor(value) - 10; i <= value + 10; i++) {
           if (sign < 0 && (i < 0 || i > 100)) continue;
           const yy = y + (value - i) * 9;
-          if (Math.abs(y - yy) < 18) continue;
+          if (Math.abs(y - yy) < 18 || yy > tapeBottom) continue;
           line(
             g,
             xx - sign * 27,
@@ -1116,7 +1351,7 @@
     if (prefs().director && desired) {
       const [dx, dy] = project(desired);
       const u = clamp(dx, 32, width - 32),
-        w = clamp(dy, top + 36, Math.max(y, height - 184));
+        w = clamp(dy, top + 36, lowerEdge);
       const color = "#d4aeff";
       if (u !== dx || w !== dy)
         ship(g, u, w, Math.atan2(dx - u, w - dy), 12, color);
@@ -1134,7 +1369,7 @@
       const [nx, ny] = project(axes[2]);
       const [ax, ay] = project(aim);
       const u = clamp(ax, 28, width - 28);
-      const w = clamp(ay, top + 32, Math.max(y, height - 120));
+      const w = clamp(ay, top + 32, Math.max(y, lowerEdge - 16));
       const cyan = "#82ebff";
       g.save();
       g.setLineDash([4, 5]);
@@ -1156,10 +1391,9 @@
       g.restore();
     }
     const [a, b] = project(relative());
-    const bottom = height <= 560 ? 102 : 170;
     const left = 28;
     const tx = clamp(a, left, width - 28),
-      ty = clamp(b, top + 36, Math.max(y, height - bottom));
+      ty = clamp(b, top + 36, lowerEdge);
     const color = "#ffd493";
     g.save();
     g.translate(tx, ty);
@@ -1193,7 +1427,9 @@
   hud.playback({ paused, rate });
   let last = performance.now();
   function frame(now) {
-    if (!guide.open && !options.open) step(clamp((now - last) / 1000, 0, 0.08));
+    // Keep the scene live while tuning, without advancing the flight.
+    if (!guide.open)
+      step(options.open ? 0 : clamp((now - last) / 1000, 0, 0.08));
     last = now;
     requestAnimationFrame(frame);
   }

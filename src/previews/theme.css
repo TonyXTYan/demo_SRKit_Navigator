@@ -168,9 +168,6 @@ footer {
     min-width: 38px;
     padding: 4px;
   }
-  .instruments strong {
-    font-size: 20px;
-  }
 }
 @media (max-width: 380px) {
   .shortcuts button {
@@ -200,106 +197,124 @@ footer {
   }
 }
 
-/* Vector's three instruments float together, with clocks and the map at the edges. */
+/* All flight instruments share one rail. Opening the map detaches it
+   from the rail and frees the right half for station navigation. */
 #mapBar,
 #openMap,
 #mapInfo {
   display: none;
 }
 .vector {
-  --dial: clamp(106px, min(12vw, 19vh), 210px);
+  --dial: min(14.5vw, 20vh, 210px);
   --base: 94px;
+  --space: min(1.5vw, 24px);
 }
-.vector #dials {
+.vector:not(.hide-physics) {
+  --dial: min(11.9vw, 18.5vh, 194px);
+}
+#panel {
   display: flex;
   position: fixed;
+  left: 0;
+  right: 0;
   bottom: var(--base);
-  left: 50%;
-  transform: translateX(-50%);
-  gap: calc(var(--dial) * 1.2);
+  align-items: center;
+  justify-content: center;
+  gap: var(--space);
 }
-.vector #dials canvas {
+.vector #dials {
+  display: contents;
+}
+#timeDial {
+  order: 1;
+}
+#accelDial {
+  order: 2;
+}
+#velocityDial {
+  order: 3;
+}
+#compass {
+  order: 4;
+}
+#clockDial {
+  order: 5;
+}
+#signalDial {
+  order: 6;
+}
+#plot {
+  order: 7;
+}
+#panel
+  :is(#timeDial, #accelDial, #velocityDial, #clockDial, #signalDial, #ball),
+.vector[data-map="mini"] #panel #plot {
   width: var(--dial);
   height: var(--dial);
   border-radius: 50%;
-  background: radial-gradient(#0d2131dc, #06121ef0);
+  background: radial-gradient(circle at 45% 35%, #11283ee8, #06121af7 80%);
   box-shadow:
-    0 0 0 1px #b3eaff33,
-    0 3px 16px #01071099;
+    0 0 0 1px #b3eaff40,
+    inset 0 0 0 3px #020a1359,
+    0 3px 18px #01071099;
 }
 .deck.vector #compass {
   display: block;
-  left: 50%;
-  right: auto;
-  transform: translateX(-50%);
-  bottom: var(--base);
-}
-.vector #ball {
-  width: var(--dial);
+  position: static;
+  transform: none;
 }
 .vector #compass small,
-.vector .instruments div:first-child {
+.vector .instruments {
   display: none;
 }
-.deck.vector #compass + #readings {
-  left: var(--pad);
-  bottom: calc(var(--base) + var(--dial) * 0.5);
-  transform: translateY(50%);
+.vector #readings {
+  position: static;
+  margin-left: 9px;
 }
-.vector .instruments div {
-  padding: 0 1.4vw;
+.vector #readings .row {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 1px;
+  gap: 10px;
 }
-.vector .instruments div:nth-child(2) {
-  border: 0;
-  padding-left: 0;
+.vector #status {
+  white-space: nowrap;
 }
-.vector #ship {
-  color: var(--mint);
-}
-.vector #station {
-  color: var(--gold);
+.vector.hide-physics :is(#accelDial, #signalDial),
+.vector.hide-readings #timeDial {
+  display: none;
 }
 .deck.vector #plot {
   display: flex;
   flex-direction: column;
   position: fixed;
-  right: var(--pad);
-  background: linear-gradient(145deg, #10263de6, #04101dde);
-  border: 1px solid #abd8ed42;
-  box-shadow: 0 8px 24px #0004;
-  backdrop-filter: blur(15px);
 }
 .vector[data-map="mini"] #plot {
-  bottom: var(--base);
-  height: var(--dial);
-  width: calc(var(--dial) * 1.38);
-  border-radius: 13px;
-  padding: 27px 4px 3px;
+  position: relative;
+  flex: none;
+  overflow: hidden;
 }
 .vector[data-map="mini"] #openMap {
   display: flex;
   position: absolute;
   inset: 0;
-  align-items: flex-start;
-  padding: 8px 12px;
-  font: 11px var(--mono);
-  letter-spacing: 2px;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 3px;
+  padding: 0 0 calc(var(--dial) * 0.105);
+  font: 600 clamp(9px, calc(var(--dial) * 0.065), 13px) var(--mono);
+  letter-spacing: 1px;
   color: var(--mint);
   border-radius: inherit;
+  text-shadow: 0 1px 3px #020b13;
 }
-#openMap span {
-  margin-right: auto;
-  line-height: 16px;
+.vector[data-map="mini"] #openMap:is(:hover, :focus-visible) {
+  background: #80ffdf0c;
+  box-shadow: inset 0 0 0 2px var(--mint);
 }
 #openMap svg {
-  width: 16px;
-  height: 16px;
-}
-#openMap kbd {
-  padding: 1px 4px;
-  margin: 0;
-  font-size: 10px;
-  letter-spacing: 0;
+  width: 1em;
+  height: 1em;
 }
 .vector[data-map="mini"] #route {
   display: none;
@@ -307,6 +322,9 @@ footer {
 .vector[data-map="mini"] #chart {
   margin: 0;
   border: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 .vector:not([data-map="mini"]) #plot {
   inset: 0 0 0 auto;
@@ -349,7 +367,7 @@ footer {
 .vector:not([data-map="mini"]) #chart {
   cursor: crosshair;
 }
-.vector:not([data-map="mini"]) :is(#reticle, #dials, #compass) {
+.vector:not([data-map="mini"]) #reticle {
   left: 25%;
 }
 .vector:not([data-map="mini"]) :is(header, footer) {
@@ -358,8 +376,13 @@ footer {
 .vector:not([data-map="mini"]) :is(.shortcuts span, .shortcuts kbd, #readings) {
   display: none;
 }
-.vector[data-map="split"] {
-  --dial: min(11.5vw, 19vh, 190px);
+.vector[data-map="split"] #panel {
+  right: 50vw;
+  --dial: min(10.4vw, 18vh, 184px);
+  --space: 1vw;
+}
+.vector[data-map="split"]:not(.hide-physics) #panel {
+  --dial: min(7.2vw, 18vh, 156px);
 }
 .vector[data-map="split"] .shortcuts button {
   padding: 7px;
@@ -370,7 +393,7 @@ footer {
 .deck.vector[data-map="full"] #plot {
   width: 100vw;
 }
-.vector[data-map="full"] :is(header, footer) {
+.vector[data-map="full"] :is(header, footer, #panel > :not(#plot)) {
   display: none;
 }
 [data-map="full"] #route {
@@ -381,24 +404,6 @@ footer {
   background-color: #ffffff06;
 }
 @media (max-width: 1100px) {
-  .vector .instruments {
-    display: grid;
-    gap: 8px;
-  }
-  .vector .instruments div {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    padding: 0;
-    border: none;
-  }
-  .vector .instruments label {
-    margin: 0 auto 0 0;
-    font-size: 10px;
-  }
-  .vector .instruments strong {
-    font-size: 19px;
-  }
   [data-map="split"] .shortcuts {
     gap: 2px;
   }
@@ -432,35 +437,10 @@ footer {
   .vector #plot #route i {
     display: none;
   }
-  .vector #openMap kbd {
-    display: none;
-  }
 }
 @media (max-width: 810px) and (min-height: 561px) {
   .vector {
-    --dial: min(26vw, 14vh, 124px);
-    --base: 190px;
-  }
-  .deck.vector #compass + #readings {
-    bottom: 87px;
-    transform: none;
-  }
-  .vector .row {
-    margin-bottom: 6px;
-    gap: 9px;
-  }
-  .vector .instruments label {
-    letter-spacing: 0.7px;
-    font-size: 9px;
-  }
-  .vector[data-map="mini"] #plot {
-    height: 106px;
-    width: min(38vw, 165px);
-    bottom: 73px;
-  }
-  .vector .instruments {
-    gap: 4px;
-    font-size: 11px;
+    --base: 75px;
   }
 }
 @media (max-width: 640px) {
@@ -469,9 +449,12 @@ footer {
   }
 }
 @media (max-height: 560px) {
-  .vector {
+  .deck.vector {
+    --dial: min(16vw, 23vh);
+    --base: 58px;
+  }
+  .deck.vector:not(.hide-physics) {
     --dial: min(12vw, 23vh);
-    --base: 65px;
   }
   .vector #plot #route button {
     padding: 5px;
@@ -485,39 +468,6 @@ footer {
   }
   .vector #mapPause {
     padding: 5px;
-  }
-  .vector #openMap {
-    padding: 6px 8px;
-    font-size: 10px;
-  }
-  .vector .instruments label {
-    font-size: 9px;
-    letter-spacing: 0;
-  }
-  .vector .instruments strong {
-    font-size: 16px;
-  }
-}
-@media (max-height: 560px) and (max-width: 639px) {
-  .deck.vector #compass {
-    display: none;
-  }
-  .vector #dials {
-    gap: 5px;
-  }
-  .vector {
-    --dial: min(14vw, 83px);
-  }
-}
-@media (max-height: 560px) and (max-width: 445px) {
-  .vector #dials {
-    display: none;
-  }
-  .vector {
-    --dial: 83px;
-  }
-  .vector .instruments div:first-child {
-    display: flex;
   }
 }
 /* Guidance, view controls and instrument presets */
@@ -541,6 +491,7 @@ footer {
   bottom: calc(var(--base) + var(--dial) + 16px);
   z-index: 3;
 }
+#shipName,
 #hold,
 #camera,
 #auto,
@@ -560,6 +511,7 @@ footer {
 #hold {
   width: 110px;
 }
+#shipName:hover,
 #camera:hover,
 #auto:hover,
 #cinema:hover {
@@ -670,7 +622,6 @@ footer {
 .vector.hide-relativity #relativity,
 .vector.hide-dials #dials,
 .deck.vector.hide-compass #compass,
-.vector.hide-readings #readings,
 .deck.vector.hide-plot[data-map="mini"] #plot {
   display: none;
 }
@@ -743,6 +694,7 @@ footer {
     top: 65px;
     gap: 4px;
   }
+  #shipName,
   #hold,
   #camera {
     font-size: 11px;
@@ -783,7 +735,7 @@ footer {
 @media (max-width: 810px) and (min-height: 561px) {
   #flightControls {
     top: auto;
-    bottom: 149px;
+    bottom: calc(var(--base) + var(--dial) + 12px);
     left: var(--pad);
   }
   .instrument {
@@ -838,6 +790,9 @@ footer {
   }
 }
 @media (max-width: 380px) {
+  #relativity .data:last-child {
+    display: none;
+  }
   #brand svg {
     display: none;
   }
@@ -872,15 +827,6 @@ footer {
   margin: 9px 0;
 }
 @media (max-width: 810px) and (min-height: 561px) {
-  .deck.vector #compass + #readings {
-    bottom: 78px;
-  }
-  .vector .row {
-    margin-bottom: 4px;
-  }
-  #flightControls {
-    bottom: 151px;
-  }
   #telemetry .cap {
     letter-spacing: 0.3px;
   }
@@ -927,4 +873,108 @@ footer {
   padding: 7px 10px;
   border-radius: 7px;
   font: 13px system-ui;
+}
+
+#shipName {
+  color: var(--mint);
+}
+#options #previewHint {
+  color: var(--mint);
+  margin: 0 0 15px;
+}
+#options #tuning {
+  font: 12px var(--mono);
+  color: #bbd4ee;
+}
+#options::backdrop {
+  background: transparent;
+}
+@media (max-width: 950px) {
+  .vector #options {
+    width: min(360px, 46vw);
+    padding: 18px;
+    margin: auto 12px auto auto;
+  }
+  .vector #options .option {
+    gap: 4px;
+  }
+}
+@media (max-width: 720px) and (orientation: portrait) {
+  .vector #options {
+    width: calc(100vw - 16px);
+    max-height: 53dvh;
+    padding: 16px;
+    margin: auto auto 8px;
+  }
+}
+@media (max-width: 620px) and (orientation: landscape) {
+  .vector #options {
+    width: 57vw;
+    padding: 12px;
+  }
+  .vector #options .option label {
+    font-size: 11px;
+  }
+}
+@media (max-width: 620px) and (min-height: 561px) {
+  .deck.vector {
+    --base: clamp(72px, 12vh, 94px);
+    --dial: min(26vw, 12.5vh, 115px);
+    --space: 2.3vw;
+    --row-gap: clamp(4px, 1vh, 8px);
+  }
+  .vector #panel {
+    flex-wrap: wrap;
+    row-gap: var(--row-gap);
+  }
+  #panel::after {
+    content: "";
+    order: 6;
+    width: 100%;
+    height: 0;
+  }
+  #panel :is(#velocityDial, #compass, #clockDial) {
+    order: 2;
+  }
+  #panel #compass {
+    order: 3;
+  }
+  #panel #clockDial {
+    order: 4;
+  }
+  #panel #timeDial {
+    order: 7;
+  }
+  #panel #accelDial {
+    order: 8;
+  }
+  #panel #signalDial {
+    order: 9;
+  }
+  #panel #plot {
+    order: 10;
+  }
+  .vector:not(.hide-physics) #panel :is(#signalDial, #accelDial, #timeDial),
+  .vector:not(.hide-physics)[data-map="mini"] #panel #plot {
+    --dial: min(22vw, 12.5vh, 115px);
+  }
+  .vector #flightControls {
+    bottom: calc(var(--base) + 2 * var(--dial) + var(--row-gap) * 2 + 10px);
+  }
+  .vector #readings #extra {
+    display: none;
+  }
+  .vector #readings .row {
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+  .vector #status {
+    max-width: 23vw;
+    white-space: normal;
+  }
+}
+@media (max-width: 510px) and (max-height: 560px) {
+  .vector #shipName {
+    display: none;
+  }
 }

@@ -7,10 +7,21 @@
     <link rel="icon" href="data:," />
     <title>Vector · Navigator cockpit preview</title>
     <style>
+      html,
       body {
         margin: 0;
         overflow: hidden;
         background: #030915;
+      }
+      #world {
+        position: fixed;
+        inset: 0;
+        transform-origin: 0 0;
+      }
+      #world.preview {
+        overflow: hidden;
+        border-radius: 16px;
+        box-shadow: 0 0 0 1px #98ddff42;
       }
       #sky,
       #craft,
@@ -32,7 +43,7 @@
       }
     </style>
   </head>
-  <body>
+  <body id="world">
     <canvas id="sky" aria-hidden="true"></canvas>
     <canvas id="craft" hidden aria-label="Exterior view of spacecraft"></canvas>
     <canvas
@@ -122,6 +133,11 @@
           </div>
         </aside>
         <div id="flightControls">
+          <button
+            id="shipName"
+            data-action="model"
+            title="Cycle spacecraft (J)"
+          ></button>
           <select
             aria-label="Attitude hold"
             id="hold"
@@ -140,19 +156,39 @@
           </button>
         </div>
         <div id="notice" role="status"></div>
-        <div id="dials">
+        <div id="panel">
           <canvas
-            id="velocityDial"
-            aria-label="Speed in units of c"
+            id="timeDial"
             width="400"
             height="400"
-          ></canvas
-          ><canvas
-            id="clockDial"
-            aria-label="Ship clock rate relative to station"
-            width="400"
-            height="400"
+            aria-label="Elapsed ship and station time"
           ></canvas>
+          <canvas
+            id="accelDial"
+            width="400"
+            height="400"
+            aria-label="Proper acceleration"
+          ></canvas>
+          <canvas
+            id="signalDial"
+            width="400"
+            height="400"
+            aria-label="Received beacon frequency ratio"
+          ></canvas>
+          <div id="dials">
+            <canvas
+              id="velocityDial"
+              aria-label="Speed in units of c"
+              width="400"
+              height="400"
+            ></canvas
+            ><canvas
+              id="clockDial"
+              aria-label="Ship clock rate relative to station"
+              width="400"
+              height="400"
+            ></canvas>
+          </div>
         </div>
         <div id="plot">
           <button
@@ -161,7 +197,7 @@
             aria-label="Open navigation map"
             aria-keyshortcuts="M"
           >
-            <span>MAP</span><kbd>M</kbd>
+            <span>MAP</span>
             <svg><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6m0 6 7-7" /></svg>
           </button>
           <div id="mapBar">
@@ -214,6 +250,7 @@
       </template>
       <template data-content="settings">
         <h1 id="opt-title">Flight display</h1>
+        <p id="previewHint">Live preview · Flight time is frozen</p>
         <div class="option">
           <label for="view">Camera · V</label>
           <select id="view">
@@ -251,7 +288,7 @@
           value="26"
         />
         <div class="option">
-          <label for="turnRate">All turn rates</label>
+          <label for="turnRate">Pitch / yaw / roll</label>
           <select id="turnRate">
             <option value="custom" disabled>Custom</option>
             <option value="30">30°/s</option>
@@ -261,6 +298,7 @@
             <option value="180">180°/s</option>
           </select>
         </div>
+        <p id="tuning"></p>
         <details id="hardware">
           <summary>Individual limits</summary>
           <p>Turn rates per ship second</p>
@@ -326,9 +364,10 @@
         </p>
         <p>
           <b>Spacecraft</b> · Press J to cycle hulls or choose one in I. Switch
-          to chase or orbit with V to see the ship. All hulls start balanced.
-          Set individual turn and thrust limits under I. Guided burns use the
-          weakest direction, and B doubles that power for an emergency stop.
+          to chase or orbit with V to see the ship. Each hull has its own
+          starting limits. Set individual turn and thrust limits under I. Guided
+          burns use the weakest direction, and B doubles that power for an
+          emergency stop.
         </p>
         <p>
           <b>Thrust</b> · W / S forward and reverse, A / D left and right, Space
@@ -347,6 +386,12 @@
           the horizontal plane. The amber dot marks the planned start of
           braking. Red shows the endpoint of braking immediately. The blue ring
           marks closest approach while coasting. Distances are in light-seconds.
+        </p>
+        <p>
+          <b>Instruments</b> · Press I to preview changes while flight time is
+          frozen. The mint and amber arcs track the seconds on the ship and
+          station clocks. Science adds proper acceleration and beacon Doppler
+          dials. A blue needle means faster received ticks, red means slower.
         </p>
         <p>
           Compare the ship’s elapsed proper time with station time. At speed β
