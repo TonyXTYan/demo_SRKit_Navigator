@@ -10,6 +10,7 @@ step() { printf '\n== %s\n' "$*"; }
 cd "$root"
 [[ -f srkit/tools/build_js.py ]] || { echo 'srkit/ is empty: run git submodule update --init'; exit 1; }
 tmp="${TMPDIR:-/tmp}"
+step "stamp evidence";              python3 test/build-stamp.py
 step "build";                       python3 -I src/build_srkit.py
 python3 -I src/build_nav.py src/navigator.src.html src/stars.json "$tmp/navigator-check.html" --standalone
 step "the committed page is this build";  cmp "$tmp/navigator-check.html" relativistic-navigator.html

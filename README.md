@@ -54,7 +54,7 @@ node test/sky-smoke.js            # needs Playwright
 node test/views-smoke.js          # needs Playwright
 ```
 
-`tools/check.sh` runs all of these, and fails if the committed page or `srkit-views.js` is not exactly what the sources build; `SKIP_BROWSER=1 tools/check.sh` leaves out the browser checks (CI runs them). Options of `build_nav.py`: without `--standalone` it writes the page body alone, for a viewer that adds its own HTML skeleton; `--stamp VERSION` writes a build stamp for the Debug panel (version, source commit and branch, build time, source hash; commit the source first so that the stamp names the commit).
+`tools/check.sh` runs all of these, and fails if the committed page or `srkit-views.js` is not exactly what the sources build; `SKIP_BROWSER=1 tools/check.sh` leaves out the browser checks (CI runs them). Options of `build_nav.py`: without `--standalone` it writes the page body alone, for a viewer that adds its own HTML skeleton; `--stamp VERSION` writes a build stamp for the Debug panel (version, source commit and branch, build time, embedded content hash, and per-input byte hashes). It checks the template, core, star catalogue and packager against HEAD separately; the generated backend gets its own hash, not a claim of verified compilation from the pinned SRKit. Commit the source first so that the stamp names the commit. Run `python3 test/build-stamp.py` for the synthetic provenance regressions.
 
 To rebuild the star table from fresh downloads (about 4 MB; the second SIMBAD address is the mirror the script falls back to):
 

@@ -87,6 +87,13 @@ class StampTest(unittest.TestCase):
         self.assertTrue(result["inputs"]["backend"]["at_head"])
         self.assertFalse(result["backend_build_verified"])
 
+    def test_missing_git_blob_does_not_match_empty_generated_file(self):
+        (self.src / "srkit-backend.js").write_bytes(b"")
+        result = self.build()
+        self.assertTrue(result["tracked_clean"])
+        self.assertFalse(result["inputs"]["backend"]["at_head"])
+        self.assertFalse(result["clean"])
+
     def test_outside_catalogue_not_claimed_and_path_not_exposed(self):
         with tempfile.TemporaryDirectory() as outside:
             stars = Path(outside) / "external-stars.json"

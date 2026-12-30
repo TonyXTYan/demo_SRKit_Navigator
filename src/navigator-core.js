@@ -5491,7 +5491,10 @@
   { const el = document.getElementById('buildinfo'), B = BUILD;
     if (!B) el.innerHTML = '<b>Build:</b> unstamped (built without <code>--stamp</code>).';
     else { const c = B.commit ? (B.repo ? `<a href="https://github.com/${B.repo}/commit/${B.commit}" target="_blank" rel="noopener">${B.commit}</a>` : B.commit) : 'no git';
-      el.innerHTML = `<b>Build:</b> artifact version ${B.version} · source ${B.clean ? 'exactly at' : 'with changes after'} commit <code>${c}</code>${B.branch ? ` on <code>${B.branch}</code>` : ''} · built ${B.built} · source SHA-256 <code>${B.src}…</code>`; } }
+      const tracked = B.tracked_clean === true ? 'template/core/catalogue/packager bytes match' : B.tracked_clean === false ? 'tracked inputs differ or are untracked at' : 'legacy stamp; tracked-input status unknown at';
+      const provenance = B.commit ? `${tracked} commit <code>${c}</code>` : 'no Git commit; tracked-input status unknown';
+      const backendHash = B.inputs?.backend?.sha256;
+      el.innerHTML = `<b>Build:</b> artifact version ${B.version} · ${provenance}${B.branch ? ` on <code>${B.branch}</code>` : ''} · built ${B.built} · embedded SHA-256 <code>${B.src}…</code>${backendHash ? ` · backend SHA-256 <code>${backendHash.slice(0, 12)}…</code>` : ''} · backend build provenance unverified`; } }
   // the engine the physics runs on: SRKit's version and the first digits of its WebAssembly module's SHA-256
   document.getElementById('buildinfo').appendChild(document.createTextNode(` · Physics: SRKit ${N.info.version} (WebAssembly, module ${String(N.info.sha256).slice(0, 12)}…)`));
   const dbgtab = document.getElementById('dbgtab');
