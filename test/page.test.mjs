@@ -25,6 +25,10 @@ test("the page has every part that its scripts ask for, once", () => {
   for (const [, target] of markup.matchAll(/\s(?:for|aria-controls|aria-labelledby)="([^"]+)"/g)) assert.ok(has.includes(target), `nothing is called ${target}`);
 });
 
+test("the core never takes the root of the page, where the shared pages keep the style and the state of the bar, for a part of its own", () => {
+  for (const [, selector] of core.matchAll(/querySelector(?:All)?\(['`]([^'`]+)['`]/g)) for (const one of selector.split(", ")) assert.doesNotMatch(one, /^\[data-(?:look|panel|theme|kit|colours)\]/, one);
+});
+
 test("it has the bar with a way back to SRKit's labs, the looks and the row of kits", () => {
   for (const [name, part] of Object.entries(parts())) assert.ok(page.includes(part), name);
   assert.equal(markup.split('class="head labbar"').length, 2);
@@ -32,6 +36,10 @@ test("it has the bar with a way back to SRKit's labs, the looks and the row of k
   assert.equal(markup.split('<footer class="kits">').length, 2);
   for (const [kit, name] of RELATED) assert.ok(markup.includes(`https://tonyxtyan.github.io/${kit}/lab/${name}/`), name);
   assert.ok(!page.includes("<!--SHARED_"));
+});
+
+test("the page says how many stars its table has", () => {
+  assert.ok(markup.includes(`${JSON.parse(read("src/stars.json")).stars.length.toLocaleString("en-GB")} real stars`));
 });
 
 test("the credits are where they were", () => {

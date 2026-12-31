@@ -1858,7 +1858,7 @@
   const lend = () => { ldrag = null; };
   look.addEventListener('pointerup', lend); look.addEventListener('pointercancel', lend);
   look.addEventListener('wheel', (e) => { e.preventDefault(); S.autofit = false; S.fov = Math.max(1e-9, Math.min(170 * D2R, S.fov * Math.exp(e.deltaY * 0.0015))); queueLookFrame(); }, { passive: false });
-  document.querySelectorAll('[data-look]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('button[data-look]').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.look, st = seat(S.tau);
     S.autofit = k === 'fit';
     if (k === 'ahead') { S.yaw = 0; S.pitch = 0; }
@@ -5584,7 +5584,7 @@
     document.querySelectorAll('#dests button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k))); }
   const WIDE = matchMedia('(min-width: 1100px)');
   function placeCard() {   // the trip card sits in the right-hand column on a wide screen, beside the maps on a narrow one
-    const card = document.querySelector('.panel.card'), side = document.getElementById('side'), top = document.querySelector('.top');
+    const card = document.querySelector('.panel.card'), side = document.getElementById('side'), top = document.querySelector('.maprow');
     if (WIDE.matches) { if (card.parentNode !== side) side.insertBefore(card, document.getElementById('panels')); }
     else if (card.parentNode !== top) top.appendChild(card);
   }

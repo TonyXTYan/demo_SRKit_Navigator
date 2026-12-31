@@ -63,7 +63,7 @@ body {
   .cols { grid-template-columns: minmax(0, 1fr) clamp(350px, 26vw, 420px); align-items: start; }
   .side { grid-column: 2; grid-row: 1; position: sticky; top: 12px; max-height: calc(100vh - 100px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   .main { grid-column: 1; grid-row: 1; }
-  .top > .chart { flex: 1 1 100%; }
+  .maprow > .chart { flex: 1 1 100%; }
   #map { width: min(100%, calc(100vh - 150px)); margin-inline: auto; }
   .side .panels { padding: 10px 12px; }
 }
@@ -72,9 +72,9 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(30px, 
 .lede { margin: 0; max-width: 78ch; color: var(--muted); }
 h2 { font-family: var(--font-display); font-weight: 600; font-size: 20px; letter-spacing: 0.03em; margin: 0; text-transform: uppercase; }
 .panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; position: relative; }
-.top { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
-.top > .chart { flex: 1.55 1 520px; min-width: 0; }
-.top > .card { flex: 1 1 320px; min-width: 0; }
+.maprow { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.maprow > .chart { flex: 1.55 1 520px; min-width: 0; }
+.maprow > .card { flex: 1 1 320px; min-width: 0; }
 .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: start; }
 .skyrow { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
 .skyrow > [data-panel="pano"] { flex: 1.6 1 460px; }
@@ -85,7 +85,7 @@ h2 { font-family: var(--font-display); font-weight: 600; font-size: 20px; letter
 @media (max-width: 640px) { #s1c { aspect-ratio: 1 / 1.08; } }
 #s1c.off { aspect-ratio: 16 / 3; cursor: default; }
 #stc { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 4px; background: var(--space); cursor: grab; touch-action: none; }
-@media (max-width: 900px) { .top, .trio, .skyrow { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { .maprow, .trio, .skyrow { grid-template-columns: minmax(0, 1fr); } }
 .modebar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
 .controls { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
 .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; flex-wrap: wrap; }
@@ -229,7 +229,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     <p class="lede">Every star map is made of old light: each star is drawn where it was when the light now reaching you left it. Here you ride a rocket that accelerates steadily (1 g feels like home gravity) to any star or galaxy, and watch what changes as your speed approaches light's: how much time passes for you and for everyone else, how the sky crowds ahead of you, how fast other places' history plays, and why "now" far away has no single answer.</p>
     <details>
       <summary>What you can do here, and what the stars are</summary>
-      <p>Plan a ride (flip-and-burn: accelerate half way, turn round, brake) or fly a circular orbit at constant speed. Compare what a station at rest in the galaxy would measure with what you measure aboard, and look around the full 360° sky. Every number is computed live from the formulas of special relativity. 9,549 real stars, plus 20,000 to 600,000 points that fill the Milky Way and 20,000 for Andromeda at realistic density; any of them can be a destination.</p>
+      <p>Plan a ride (flip-and-burn: accelerate half way, turn round, brake) or fly a circular orbit at constant speed. Compare what a station at rest in the galaxy would measure with what you measure aboard, and look around the full 360° sky. Every number is computed live from the formulas of special relativity. 9,715 real stars, plus 20,000 to 600,000 points that fill the Milky Way and 20,000 for Andromeda at realistic density; any of them can be a destination.</p>
     </details>
   </header>
 
@@ -274,7 +274,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   </div>
   </aside>
   <main class="main" id="main">
-  <div class="top">
+  <div class="maprow">
     <section class="panel chart" data-panel="chart" aria-labelledby="chart-h">
       <div class="controls">
         <h2 id="chart-h">Maps</h2>
@@ -510,7 +510,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       <button class="btn" id="open360" type="button">Open 360° view</button>
       <button class="btn" id="openxr" type="button">Enter VR</button>
       <span class="note" id="xrnote"></span>
-      <span class="note">Full screen (or full window) sky sphere: drag to look, pinch or wheel to zoom. Phone gyro and VR headsets (WebXR) work when this page is opened as an ordinary web page over HTTPS; some embedded viewers block motion sensors and XR. "Enter VR" goes straight into a headset. A control panel floats below your view (drag its title bar to move it; Panel − and + resize it): move through ship time, play, keep playing, change speed or frame, and turn the sky so that dead ahead is in front of you. Pinch (or pull the trigger) on a star to see what you are seeing of it, and fly there. The spacetime diagram below has its own 3D view and VR model.</span>
+      <span class="note">Full screen (or full window) sky sphere: drag to look, pinch or wheel to zoom. Phone gyro and VR headsets (WebXR) work when this page is opened as an ordinary web page over HTTPS; some embedded viewers block motion sensors and XR. "Enter VR" goes straight into a headset. A control panel floats below your view (drag its title bar to move it; Panel − and + resize it): move through ship time, play, keep playing, change speed or frame, and turn the sky so that dead ahead is in front of you. Pinch (or pull the trigger) on a star to see what you are seeing of it, and fly there. The spacetime diagram above has its own 3D view and VR model.</span>
     </div>
     <div id="sky-view-options">
     <div id="vrview-options" class="vrview-options" role="group" aria-label="View options" hidden>
