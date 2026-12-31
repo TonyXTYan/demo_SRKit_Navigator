@@ -124,9 +124,17 @@ async function main() {
     assert.deepEqual(found, stood, link); checks++;
     await other.close();
     await page.locator('#mode button[data-m="loop"]').click();
-    await page.locator('#loopr').selectOption('1');
+    await page.locator('#loopr').selectOption('0');
+    await page.locator('#zoom').selectOption('120000');   // what the page opens with, but not what this orbit does
+    const frame = await page.evaluate(() => {   // the classic chart isn't shown, but its settings are there
+      const trav = document.getElementById('sttrav'), from = document.getElementById('stframe');
+      trav.checked = true; trav.dispatchEvent(new Event('change'));
+      from.value = [...from.options].find((o) => /Traveller B/.test(o.text)).value; from.dispatchEvent(new Event('change'));
+      return from.value;
+    });
     const orbit = await open(context, (await copy()).slice(base.length));
-    soft(await orbit.evaluate(() => window.__navigatorTest.S.mode === 'loop' && window.__navigatorTest.S.loopR === 1), 'a link opens an orbit');
+    soft(await orbit.evaluate(() => { const { S } = window.__navigatorTest; return S.mode === 'loop' && S.loopR === 0 && S.zoom === 120000; }), 'a link opens an orbit, at the zoom that was chosen');
+    soft(await orbit.evaluate(() => document.getElementById('stframe').value) === frame, 'and the frame of a test traveller');
     await orbit.close();
     const odd = await open(context, '?drive=7&to=Nowhere&radius=constructor&years=abc&s1stretch=99');
     soft(await odd.evaluate(() => { const { S } = window.__navigatorTest; return S.g === 1 && S.sel === 'gc' && S.radius === 'lin' && S.tau === 0; }), 'a link with nonsense in it opens the page as usual');
