@@ -141,7 +141,7 @@ async function main() {
     await chart.locator('#panels input[value="st"]').check();
     await chart.locator('#panels input[value="notes"]').uncheck();
     const vega = await chart.evaluate(() => {
-      const nav = window.__navigatorTest, star = nav.find('Vega');
+      const nav = window.__navigatorTest, star = [...nav.byKey.values()].find((o) => o.name === 'Vega');
       nav.s1SetAcross('axis'); nav.s1SetTarget(star.key); nav.STX.pick = star; nav.stSwitch('pick');
       return star.key;
     });

@@ -7706,7 +7706,7 @@ h3.sub { font: 500 15px/1.4 var(--sans); }
   if (opts.page) window.__navigatorTest = Object.freeze({ S, curTrip, trip, at, seat, loopP, observe, basis,
     s1Ship, s1TauU, s1TauV, s1Geom, s1GeomOrbit, s1OrbSt, s1Recv, s1Ping, boostFn,
     shipAt, ownPoint, mcifOf, reachState, reachAS, tauFB,
-    render, byKey, N, PANEL, S1, STX, drawDynamic, s1SetChart, s1SetAcross, stopPlay,
+    render, byKey, N, PANEL, S1, STX, drawDynamic, s1SetChart, s1SetAcross, s1SetTarget, stSwitch, stopPlay,
     skyMeter: () => ({ current: skySig(), settled: SKY.exposure.metered, busy: !!inlineMeterFrame || !!SKY.inlineScan }) });
   render();
   // what the page and a view need: set up a ride, move ship time, change the theme, stop. A view has its colours from here; the page has them from the kits' shared pages (page.js)
@@ -7770,7 +7770,7 @@ h3.sub { font: 500 15px/1.4 var(--sans); }
     return String(q);
   }
   function follow(q) {
-    if (![...q.keys()].some((k) => ['to', 'years', 's1axis', 'stpick', 'show'].includes(k) || k in opened)) return;
+    if (![...q.keys()].some((k) => ['to', 'years', 's1axis', 'stpick', 'show', 'panel'].includes(k) || k in opened)) return;
     nav.stopPlay();
     // for this visit alone: the visitor's own choice of panels stays as it was saved
     const show = (q.get('show') || usual).split(','), known = show.filter((k) => switches.some((i) => i.value === k)), there = known.length || q.get('show') === 'none' ? known : usual.split(',');

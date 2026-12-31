@@ -6251,7 +6251,7 @@
   if (opts.page) window.__navigatorTest = Object.freeze({ S, curTrip, trip, at, seat, loopP, observe, basis,
     s1Ship, s1TauU, s1TauV, s1Geom, s1GeomOrbit, s1OrbSt, s1Recv, s1Ping, boostFn,
     shipAt, ownPoint, mcifOf, reachState, reachAS, tauFB,
-    render, byKey, N, PANEL, S1, STX, drawDynamic, s1SetChart, s1SetAcross, stopPlay,
+    render, byKey, N, PANEL, S1, STX, drawDynamic, s1SetChart, s1SetAcross, s1SetTarget, stSwitch, stopPlay,
     skyMeter: () => ({ current: skySig(), settled: SKY.exposure.metered, busy: !!inlineMeterFrame || !!SKY.inlineScan }) });
   render();
   // what the page and a view need: set up a ride, move ship time, change the theme, stop. A view has its colours from here; the page has them from the kits' shared pages (page.js)

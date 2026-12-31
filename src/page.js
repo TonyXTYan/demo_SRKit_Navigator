@@ -51,7 +51,7 @@
     return String(q);
   }
   function follow(q) {
-    if (![...q.keys()].some((k) => ['to', 'years', 's1axis', 'stpick', 'show'].includes(k) || k in opened)) return;
+    if (![...q.keys()].some((k) => ['to', 'years', 's1axis', 'stpick', 'show', 'panel'].includes(k) || k in opened)) return;
     nav.stopPlay();
     // for this visit alone: the visitor's own choice of panels stays as it was saved
     const show = (q.get('show') || usual).split(','), known = show.filter((k) => switches.some((i) => i.value === k)), there = known.length || q.get('show') === 'none' ? known : usual.split(',');
