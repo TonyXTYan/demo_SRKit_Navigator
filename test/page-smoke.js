@@ -90,6 +90,21 @@ async function main() {
     await shot(page, 'wide-column-hidden');
     await page.locator('.labbar .side').click();
     soft(await page.locator('#side').isVisible() && Math.abs(await wide() - before) < 1, 'and shows it again');
+    await page.locator('#mode button[data-m="transit"]').focus();
+    await page.keyboard.press('s');
+    soft(!(await page.locator('#side').isVisible()) && await page.evaluate(() => document.activeElement.matches('.labbar .side')), 'S in the ride\'s column hides it, and the focus goes to the button that brings it back');
+    await page.locator('#sbtau').focus();
+    await page.keyboard.press('s');
+    soft(await page.locator('#side').isVisible(), 'S on the ship-time bar brings it back');
+    // inside another page the link is the Navigator's own, and a copy that is refused is said
+    const framed = await context.newPage();
+    framed.on('pageerror', (e) => errors.push(e.message));
+    await framed.setContent(`<iframe src="${base}" style="width:1200px;height:700px"></iframe>`);
+    const inner = framed.frameLocator('iframe');
+    await inner.locator('.labbar .link').click({ timeout: 60000 });
+    await inner.locator('.labbar .told', { hasText: /Link copied|doesn't let/ }).waitFor({ timeout: 5000 });
+    checks++;
+    await framed.close();
     // a link to the lab as it stands
     await page.locator('#dests button[data-k="m31"]').click();
     await page.locator('#drive button[data-a="100"]').click();

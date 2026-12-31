@@ -57,14 +57,36 @@
     if (on) root.dataset.panel = 'hidden'; else delete root.dataset.panel;
     window.dispatchEvent(new Event('resize'));
   }
+  // inside another page, as in Claude's viewer, the address is that page's business, so the link goes to the Navigator's own
+  function address() {
+    const q = query(), here = window.top === window ? `${location.origin === 'null' ? 'file://' : location.origin}${location.pathname}` : LIVE;
+    return q ? `${here}?${q}` : here;
+  }
+  const why = () => (!chosen() || nameOf(chosen()) ? '' : 'A link can\'t hold a seeded star: pick one with a name');
   let asked = new URLSearchParams();
   try { asked = new URLSearchParams(location.search); } catch (e) { /* no address here */ }
   follow(asked);
   if (asked.get('panel') === 'off') side(true);
   window.dispatchEvent(new CustomEvent('lab-ready', { detail: {
-    // inside another page, as in Claude's viewer, the address is that page's business, so the link goes to the Navigator's own
-    url: () => { const q = query(); return `${window.top === window ? `${location.origin === 'null' ? 'file://' : location.origin}${location.pathname}` : LIVE}${q ? `?${q}` : ''}`; },
-    why: () => (!chosen() || nameOf(chosen()) ? '' : 'A link can\'t hold a seeded star: pick one with a name'),
-    side: () => side(),
+    url: address, why, side: () => side(),
   } }));
+
+  // The bar puts the link in this page's own address where it can't copy. Inside another page that isn't possible, since the link leads to another site, so there the bar only says so.
+  if (window.top !== window) document.addEventListener('click', async (e) => {
+    if (!e.target.closest('.labbar .link') || why()) return;
+    e.stopPropagation();
+    const told = document.querySelector('.labbar .told');
+    try { await navigator.clipboard.writeText(address()); told.textContent = 'Link copied'; }
+    catch (err) { told.textContent = 'This viewer doesn\'t let the page copy'; }
+    setTimeout(() => { told.textContent = ''; }, 4000);
+  }, true);
+
+  // The bar hears S and F in the panels and in itself. The ride's column and the ship-time bar are parts of this lab too.
+  window.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.repeat || !e.target.closest || !e.target.closest('#side, #seatbar') || e.target.closest('select, input:not([type=range], [type=checkbox])')) return;
+    const button = { s: 'side', f: 'full' }[(e.key || '').toLowerCase()], tool = button && document.querySelector(`.labbar .${button}`);
+    if (!tool || tool.hidden) return;
+    if (button === 'side' && e.target.closest('#side')) tool.focus();   // the column goes, and the focus with it
+    tool.click();
+  });
 })();
