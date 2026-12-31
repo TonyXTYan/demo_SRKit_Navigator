@@ -7780,7 +7780,8 @@ h3.sub { font: 500 15px/1.4 var(--sans); }
     const o = q.has('to') && nav.find(q.get('to'));
     if (o) { if (S.mode === 'transit') { S.sel = o.key; S.tau = null; } else S.loopSel = o.key; nav.render(); }
     for (const id of REST) if (q.has(id)) set(id, q.get(id));
-    const along = q.has('s1axis') && nav.find(q.get('s1axis')), from = q.has('stpick') && nav.find(q.get('stpick'));
+    // the first links held a place's key, such as gc, in place of its name
+    const along = q.has('s1axis') && (byKey.get(q.get('s1axis')) || nav.find(q.get('s1axis'))), from = q.has('stpick') && nav.find(q.get('stpick'));
     if (along) nav.s1SetTarget(along.key);
     if (from) { STX.pick = from; nav.stSwitch('pick'); }
     const years = q.has('years') ? Number(q.get('years')) : 0;

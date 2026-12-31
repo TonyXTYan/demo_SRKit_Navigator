@@ -156,6 +156,9 @@ async function main() {
     assert.deepEqual(there, { panels: 'card,chart,debug,look,pano,plane,st,st1,strip', axis: vega, across: 'axis', frame: 'pick', pick: vega, saved }, sent); checks++;
     soft(await got.locator('#stc').isVisible() && await got.locator('#map').isVisible() && !(await got.locator('#frame-h').isVisible()), 'a link shows the panels that were there, whatever the visitor had');
     await visitor.close();
+    const early = await open(context, '?s1across=axis&s1axis=ori');
+    soft(await early.evaluate(() => window.__navigatorTest.S1.target) === 'ori', 'a link from before stars were held by name still sets the axis');
+    await early.close();
     const odd = await open(context, '?drive=7&to=Nowhere&radius=constructor&years=abc&s1stretch=99');
     soft(await odd.evaluate(() => { const { S } = window.__navigatorTest; return S.g === 1 && S.sel === 'gc' && S.radius === 'lin' && S.tau === 0; }), 'a link with nonsense in it opens the page as usual');
     await odd.close();
