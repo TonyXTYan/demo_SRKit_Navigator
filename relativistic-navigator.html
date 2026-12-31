@@ -1,8 +1,329 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>Relativistic Navigator</title>
+<!doctype html><html lang="en" data-kit="SRKit"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>Relativistic Navigator</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400;0,500;1,400&amp;display=swap">
+<meta name="theme-color" content="#000000">
+<style>
+:root[data-look="academic"][data-look], [data-look="academic"][data-look] [data-kit] { --prose: Arial, Helvetica, sans-serif; --serif: "Times New Roman", Times, serif; --sans: var(--prose); --heading: var(--prose); --ui-font: var(--prose); --preview-font: var(--prose); --academic-font: var(--prose); --corner: 0px; --kit: var(--ink); } 
+[data-kit][data-look="academic"][data-look], [data-look="academic"][data-look] [data-kit] { --accent: var(--ink); } 
+:root[data-look="academic"][data-look] { --chosen: #d0d0d0; --button: #f4f4f4; --rule: #9a9a9a; --link: #0033bb; --seen: #61308f; }
+:root[data-look="academic"][data-look][data-theme="dark"] { --chosen: #5a5a5a; --button: #262626; --rule: #6a6a6a; --link: #8fb6f2; --seen: #c0a6e2; }
+:root[data-look="academic"][data-look]:not([data-contrast="true"]) { --paper: #ffffff; --ink: #000000; --text: #000000; --strong: #000000; --soft: #444444; --line: #d8d8d8; --edge: #8a8a8a; --well: #ffffff; --panel: #ffffff; --code: #f2f2f2; }
+:root[data-look="academic"][data-look][data-theme="dark"]:not([data-contrast="true"]) { --paper: #000000; --ink: #dedede; --text: #dedede; --strong: #ffffff; --soft: #a8a8a8; --line: #333333; --edge: #757575; --well: #000000; --panel: #000000; --code: #242424; }
+[data-look="academic"][data-look] :is(body, .below, h1, h2, h3, button, input, select, textarea, .figure b, .slide b) { font-family: var(--prose); }
+[data-look="academic"][data-look] :is(h1, h2, h3) { font-weight: bold !important; letter-spacing: 0 !important; }
+[data-look="academic"][data-look] :is(fieldset, details, dialog, table, pre, code, video, img, iframe, canvas, .card, .picture, .filters, .view) { border-radius: 0 !important; }
+[data-look="academic"][data-look] a:not(.card):not(.skip):not([aria-current]):not(h2 > [href^="#"]):not(h3 > [href^="#"]), [data-look="academic"][data-look] .card h3 { color: var(--link) !important; text-decoration: underline; text-decoration-color: currentcolor; text-decoration-thickness: 1px; text-underline-offset: 0.14em; }
+[data-look="academic"][data-look] a:not(.card):not(.skip):not([aria-current]):not(h2 > [href^="#"]):not(h3 > [href^="#"]):visited, [data-look="academic"][data-look] .card:visited h3 { color: var(--seen) !important; }
+[data-look="academic"][data-look] :is(select, input:not([type="hidden"]):not([id="thermal-key"])) { appearance: auto; color: revert; background: revert; border: revert; border-radius: revert; box-shadow: none; accent-color: var(--link) !important; }
+[data-look="academic"][data-look] :is(select, input:is([type="search"], [type="text"], [type="number"], :not([type]))):not([id="thermal-key"]):not([hidden]) { color: var(--ink); background-color: var(--paper); border: 1px solid var(--edge); border-radius: 3px !important; }
+[data-look="academic"][data-look] input[type="range"]:not([id="thermal-key"])::-webkit-slider-runnable-track { all: revert; }
+[data-look="academic"][data-look] input[type="range"]:not([id="thermal-key"])::-webkit-slider-thumb { all: revert; }
+[data-look="academic"][data-look] input[type="range"]:not([id="thermal-key"])::-moz-range-track { all: revert; }
+[data-look="academic"][data-look] input[type="range"]:not([id="thermal-key"])::-moz-range-progress { all: revert; }
+[data-look="academic"][data-look] input[type="range"]:not([id="thermal-key"])::-moz-range-thumb { all: revert; }
+[data-look="academic"][data-look] :is(button:not(.tool):not(.look):not([role="link"]), .choice label span) { color: var(--ink) !important; font-weight: normal; background-image: none !important; background-color: var(--button) !important; border: 1px solid var(--edge) !important; border-radius: 3px !important; box-shadow: none !important; }
+[data-look="academic"][data-look] :is(button[aria-pressed="true"]:not(.tool):not(.look), button[aria-selected="true"]:not(.tool):not(.look), .choice :checked + span) { background-color: var(--chosen) !important; }
+[data-look="academic"][data-look] button#credits { padding: 0 12px; text-decoration: none; } 
+[data-look="academic"][data-look] button:disabled { color: var(--edge) !important; }
+[data-look="academic"][data-look] .labbar { background: var(--paper); border-bottom: 1px solid var(--rule); }
+[data-look="academic"][data-look] .labbar :is(.look, .tool) { background: none; }
+[data-look="academic"][data-look] .labbar .tool[aria-pressed="true"] { background: var(--chosen); }
+[data-look="academic"][data-look] :is(.filters, .view) { border: 1px solid var(--edge); box-shadow: none; }
+[data-look="academic"][data-look] :is(.filters, .view) .its { gap: 2px 16px; }
+[data-look="academic"][data-look] :is(.filters, .view) label { display: flex; align-items: center; gap: 5px; min-height: 26px; cursor: pointer; }
+[data-look="academic"][data-look] :is(.filters, .view) label input { position: static; width: auto; height: auto; opacity: 1; }
+[data-look="academic"][data-look] :is(.filters, .view) label span { min-height: 0; margin: 0; padding: 0; color: var(--ink); background: none; border: 0; outline: 0; }
+[data-look="academic"][data-look] :is(.filters, .view) .which { color: var(--ink); }
+@media (pointer: coarse) { [data-look="academic"][data-look] :is(.filters, .view) label { min-height: 40px; } }
+@media (max-width: 500px) { 
+  [data-look="academic"][data-look] .view.levels { padding: 14px 10px 4px; }
+  [data-look="academic"][data-look] .view.levels .its { gap: 2px 6px; }
+  [data-look="academic"][data-look] .view.levels label input { width: 13px; height: 13px; } 
+}
+@media (max-width: 350px) {
+  [data-look="academic"][data-look] .view.levels { padding: 14px 8px 4px; }
+  [data-look="academic"][data-look] .view.levels .its { gap: 2px 4px; }
+  [data-look="academic"][data-look] .view.levels label { gap: 3px; }
+}
+[data-look="academic"][data-look] .filters .clear { padding: 0 14px !important; text-decoration: none; }
+[data-look="academic"][data-look] body:not([data-demo]) { --gutter: 20px; font-size: 16px; line-height: 1.4; }
+@media (max-width: 640px) { [data-look="academic"][data-look] body:not([data-demo]) { --gutter: 12px; } }
+[data-look="academic"][data-look] :is(.top, .front):not(.labbar) { display: block; max-width: none; margin: 0; padding: 20px var(--gutter) 0 !important; }
+[data-look="academic"][data-look] :is(.top, .front):not(.labbar) h1 { margin: 0; font-size: 28px; line-height: 32px; color: var(--ink); }
+[data-look="academic"][data-look] :is(.top, .front) p { max-width: 46em; margin: 12px 0 0 !important; font-size: 16px; line-height: 1.4; color: var(--ink); }
+[data-look="academic"][data-look] .open svg { display: none; }
+[data-look="academic"][data-look] :is(.top > .motion, .front .all) { justify-self: start; min-height: 28px; margin: 12px 0 0 !important; padding: 0 10px; font-size: 14px; }
+[data-look="academic"][data-look] figure#intro { align-self: start; width: 100%; max-width: 320px; margin: 16px 0 0; padding: 8px; border: 1px solid var(--rule); }
+[data-look="academic"][data-look] figure#intro video { mask: none; }
+[data-look="academic"][data-look] figure#intro .over { justify-content: center; margin-top: 6px; font-size: 14px; line-height: 20px; }
+[data-look="academic"][data-look] figure#intro .over button { min-height: 24px; padding: 0 8px; font: 14px var(--prose); }
+[data-look="academic"][data-look] figure#intro .over a { min-height: 0; padding: 0; border: 0; font: inherit; text-decoration: underline; }
+@media (max-width: 699.98px) { [data-look="academic"][data-look] figure#intro { max-width: none; } }
+@media (min-width: 700px) {
+  [data-look="academic"][data-look] :is(.top, .front):has(figure#intro) { display: grid; max-width: none; margin-inline: 0; grid-template-columns: minmax(0, 1fr) min(320px, 38vw); grid-template-rows: auto auto auto auto 1fr; gap: 0 32px; }
+  [data-look="academic"][data-look] :is(.top, .front):has(figure#intro) > :not(figure) { grid-column: 1; grid-row: auto; }
+  [data-look="academic"][data-look] :is(.top, .front) > figure#intro { grid-column: 2; grid-row: 1 / -1; margin: 0; }
+}
+[data-look="academic"][data-look] .checks { display: block; max-width: none; margin: 12px 0 0 !important; padding: 0; }
+[data-look="academic"][data-look] .checks li { display: inline-block; margin-right: 24px; }
+[data-look="academic"][data-look] .checks :is(a, b, span) { display: inline; font: inherit; color: inherit; }
+[data-look="academic"][data-look] .checks a:hover span { text-decoration: inherit; }
+[data-look="academic"][data-look] :is(.top, .front, .moved) + .head { margin-top: 12px; }
+[data-look="academic"][data-look] .head:not(.labbar) { position: relative; align-items: center; max-width: none; min-height: 44px; background: none; border: 0; }
+[data-look="academic"][data-look] .head:not(.labbar) .look { background: none; }
+[data-look="academic"][data-look] .head:not(.labbar) .kinds a { font-size: 16px; }
+[data-look="academic"][data-look] .find { gap: 6px; }
+[data-look="academic"][data-look] .find :is(input[type="search"], .open) { min-height: 28px; font-size: 14px; }
+[data-look="academic"][data-look] .find input[type="search"] { padding: 0 8px; }
+[data-look="academic"][data-look] .find .open b { min-width: 0; padding: 0; color: inherit; background: none; font-size: inherit; }
+[data-look="academic"][data-look] .found:not([hidden]) { max-width: none; margin: 0; padding: 0 0 12px; }
+[data-look="academic"][data-look] .labs { margin: 4px var(--gutter) 0; }
+[data-look="academic"][data-look] .labs section:not([hidden]) { max-width: none; margin: -1px 0 0; padding: 0; border: 1px solid var(--rule); overflow: clip; }
+[data-look="academic"][data-look] :is(.labs section, .kit) :focus-visible { outline-offset: -3px; }
+[data-look="academic"][data-look] :is(.related h2, .more h2) { max-width: none; margin: 0; padding: 28px var(--gutter) 0; font-size: 18px; line-height: 24px; color: var(--ink); border: 0; }
+[data-look="academic"][data-look] .labs section > h2 { max-width: none; margin: 0; padding: 10px 12px 0; font-size: 18px; line-height: 22px; color: var(--ink); border: 0; }
+[data-look="academic"][data-look] .labs section > p { max-width: none; margin: 4px 0 0; padding: 0 12px 10px; font-size: 14px; line-height: 19px; color: var(--ink); }
+[data-look="academic"][data-look] :is(.grid, .labs[data-show] .grid) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(44%, 156px), 1fr)); gap: 0; max-width: none; margin: 12px var(--gutter) 0; padding: 0; }
+[data-look="academic"][data-look] .labs[data-show] .grid { margin: 0 -1px -1px 0; border-top: 1px solid var(--rule); }
+[data-look="academic"][data-look] .labs[data-show="small"] .grid { grid-template-columns: repeat(auto-fill, minmax(min(28%, 108px), 1fr)); }
+[data-look="academic"][data-look] .labs[data-show="large"] .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+@media (min-width: 860px) {
+  [data-look="academic"][data-look] .labs section:not([hidden]):has(> h2:not([hidden])):has(> .grid) { display: grid; grid-template-columns: 204px minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  [data-look="academic"][data-look] .labs section > :is(h2, p) { grid-column: 1; }
+  [data-look="academic"][data-look] .labs[data-show] section > .grid { grid-column: 2; grid-row: 1 / -1; align-content: stretch; border-top: 0; }
+  [data-look="academic"][data-look] .labs[data-show] section > h2:not([hidden]) ~ .grid { border-left: 1px solid var(--rule); }
+}
+[data-look="academic"][data-look] :is(.grid li, .kit li) { max-width: none; margin: -1px 0 0 -1px; padding: 8px; border: 1px solid var(--rule); }
+[data-look="academic"][data-look] :is(.grid, .labs[data-show] .grid) .card { display: block; margin: 0; padding: 0; border: 0; background: none; }
+[data-look="academic"][data-look] .picture { border: 0; }
+[data-look="academic"][data-look] .picture::after { display: none; }
+[data-look="academic"][data-look] .card h3 { font-weight: normal !important; }
+[data-look="academic"][data-look] :is(.grid, .labs[data-show] .grid, .kit) .card h3 { margin: 6px 0 0 !important; font-size: 14px !important; line-height: 18px !important; text-align: center; }
+[data-look="academic"][data-look] .labs[data-show="small"] .grid li { padding: 5px; }
+[data-look="academic"][data-look] .labs[data-show="small"] .grid .card h3 { font-size: 12px !important; line-height: 15px !important; }
+[data-look="academic"][data-look] :is(.grid, .labs[data-show] .grid) .card p { display: none; margin: 4px 0 0; font-size: 14px; line-height: 19px; color: var(--ink); }
+[data-look="academic"][data-look] .labs[data-show="large"] .grid .card p { display: block; }
+[data-look="academic"][data-look] .labs[data-show="large"] .grid .card h3 { font-size: 16px !important; line-height: 20px !important; }
+[data-look="academic"][data-look] .labs .when { margin: 3px 0 0; font-size: 12px; line-height: 16px; text-align: center; color: var(--soft); }
+[data-look="academic"][data-look] .labs[data-show="list"] .grid { --wide: 96px; grid-template-columns: minmax(0, 1fr); }
+[data-look="academic"][data-look] .labs[data-show="list"] .grid li { padding: 5px 8px; }
+[data-look="academic"][data-look] .labs[data-show="list"] .grid .card { position: relative; align-content: center; min-height: calc(var(--wide) * 0.625); padding-left: calc(var(--wide) + 14px); }
+[data-look="academic"][data-look] .labs[data-show="list"] .grid .card .picture { position: absolute; left: 0; top: 0; width: var(--wide); margin: 0; }
+[data-look="academic"][data-look] .labs[data-show="list"] .grid .card :is(h3, p) { display: inline; margin: 0 !important; font-size: 16px !important; line-height: 1.4 !important; text-align: left; }
+[data-look="academic"][data-look] .labs[data-show="list"] .grid .card h3::after { content: ""; display: inline-block; width: 0.7em; }
+[data-look="academic"][data-look] .labs[data-show="list"] .when { margin: 0 0 0 calc(var(--wide) + 14px); text-align: left; }
+[data-look="academic"][data-look] .kit { display: block; max-width: none; margin: -1px var(--gutter) 0; padding: 0; border: 1px solid var(--rule); overflow: clip; }
+[data-look="academic"][data-look] .kit:first-of-type { margin-top: 4px; border-top: 1px solid var(--rule); }
+[data-look="academic"][data-look] .kit .about { max-width: none; padding: 10px 12px; }
+[data-look="academic"][data-look] .kit h2 { margin: 0; padding: 0; font-size: 18px; line-height: 22px; }
+[data-look="academic"][data-look] .kit :is(p, .links) { max-width: 46em; margin: 6px 0 0; font-size: 14px; line-height: 19px; color: var(--ink); }
+[data-look="academic"][data-look] .kit .subject { margin: 0; }
+[data-look="academic"][data-look] .kit .checked, [data-look="academic"][data-look] .kit .checked a { font-size: 14px; color: var(--ink); }
+[data-look="academic"][data-look] .kit .links { gap: 0 16px; }
+[data-look="academic"][data-look] .kit ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0 -1px -1px 0; padding: 0; border-top: 1px solid var(--rule); }
+@media (min-width: 860px) { [data-look="academic"][data-look] .kit { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0; align-items: stretch; } [data-look="academic"][data-look] .kit ul { border-top: 0; border-left: 1px solid var(--rule); } }
+@media (max-width: 640px) { [data-look="academic"][data-look] .kit ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } [data-look="academic"][data-look] .kit li:nth-child(4) { display: block; } }
+[data-look="academic"][data-look] .finding .kit { display: none; } 
+[data-look="academic"][data-look] .kit .soon { margin: 10px 12px; padding: 0; border: 0; }
+[data-look="academic"][data-look] :is(.every, .more, .end) { max-width: none; margin-inline: 0; padding-inline: var(--gutter); }
+[data-look="academic"][data-look] .more :is(h2, p) { padding-inline: 0; }
+[data-look="academic"][data-look] .every summary { font: bold 18px/24px var(--prose); }
+[data-look="academic"][data-look] .moved { max-width: none; margin: 16px var(--gutter) 0; padding: 6px 12px; border: 1px solid var(--rule); font-size: 16px; }
+[data-look="academic"][data-look] .library { max-width: 1120px; margin: 0; padding: 0 var(--gutter) 20px; }
+[data-look="academic"][data-look] .library > section { padding-top: 28px; }
+[data-look="academic"][data-look] .library > section > :is(h2, p) { margin-inline: 0; padding-inline: 0; font-size: 16px; line-height: 1.4; color: var(--ink); }
+[data-look="academic"][data-look] .library > section > p { max-width: 46em; margin-top: 8px; }
+[data-look="academic"][data-look] :is(.library > section > h2, .films h2) { margin: 0; padding: 0; font-size: 18px; line-height: 24px; }
+[data-look="academic"][data-look] .films { max-width: 1120px; margin: 28px 0 0; padding: 0 var(--gutter) 20px; border: 0; }
+[data-look="academic"][data-look] .films h2:not(:first-child) { margin-top: 28px; }
+[data-look="academic"][data-look] .films figcaption :is(h2, h3) { margin: 0; font-size: 16px; }
+[data-look="academic"][data-look] .films figcaption { padding-top: 8px; font-size: 14px; line-height: 20px; color: var(--ink); }
+[data-look="academic"][data-look] .related { max-width: none; padding: 0 0 12px; }
+[data-look="academic"][data-look] .related .grid { grid-template-columns: repeat(auto-fill, 172px); padding: 1px 0 0 1px; }
+[data-look="academic"][data-look] .read-more { max-width: none; padding-inline: var(--gutter); }
+[data-look="academic"][data-look] .below .related h2 { font-size: 18px !important; }
+[data-look="academic"][data-look] .kits { max-width: none; margin: 28px var(--gutter) 0; padding: 12px 0 24px; font-size: 16px; background: none; border: 0; border-top: 1px solid var(--rule); }
+[data-look="academic"][data-look] .kits :is(nav, p) { max-width: none; }
+[data-look="academic"][data-look] .docbar { position: static; }
+[data-look="academic"][data-look] .page { gap: 0; max-width: none; margin: 0; padding: 0 var(--gutter) 0; }
+[data-look="academic"][data-look] .page main { max-width: 980px; padding: 20px 0 32px; font-size: 16px; line-height: 1.45; }
+[data-look="academic"][data-look] .page h1 { margin: 0 0 12px; font-size: 28px; line-height: 32px; color: var(--ink); }
+[data-look="academic"][data-look] .page main h2 { margin: 28px 0 8px; padding: 0; font-size: 18px; line-height: 24px; border: 0; }
+[data-look="academic"][data-look] .page main h3 { margin: 20px 0 6px; font-size: 16px; line-height: 22px; }
+[data-look="academic"][data-look] .page main .starts h3 { margin: 0; }
+[data-look="academic"][data-look] .page main .starts { gap: 0; padding: 1px 0 0 1px; }
+[data-look="academic"][data-look] .page main .starts section { margin: -1px 0 0 -1px; padding: 10px 12px; border-color: var(--rule); }
+[data-look="academic"][data-look] .page main :is(p, ul, ol, pre, .table) { margin-bottom: 14px; }
+[data-look="academic"][data-look] .page main > :is(p, ul, ol) { max-width: 46em; }
+[data-look="academic"][data-look] .page main > p:has(> img, > .drawn) { max-width: none; }
+[data-look="academic"][data-look] .page main :is(th, td) { padding: 4px 8px; border: 1px solid var(--rule); }
+[data-look="academic"][data-look] .menu { font-size: 14px; background: none; }
+[data-look="academic"][data-look] .menu h2 { margin: 0; padding: 0 0 2px; font-size: 14px; line-height: 19px; color: var(--ink); }
+[data-look="academic"][data-look] .menu ul { margin-bottom: 12px; padding: 0; }
+[data-look="academic"][data-look] .menu li { margin: 0; }
+[data-look="academic"][data-look] .menu li a { padding: 1px 0; border: 0; line-height: 19px; }
+[data-look="academic"][data-look] .menu li a[aria-current] { color: var(--ink); font-weight: bold; }
+@media (min-width: 860.02px) { [data-look="academic"][data-look] .menu { position: static; align-self: stretch; max-height: none; overflow: visible; border: 0; border-right: 1px solid var(--rule); } [data-look="academic"][data-look] .menu nav { padding: 24px 12px 24px 0; } [data-look="academic"][data-look] .page { grid-template-columns: 216px minmax(0, 1fr); } [data-look="academic"][data-look] .page main { padding-left: 28px; } }
+</style>
+<script>
+{
+  const [root, keys] = [document.documentElement, ["qmkit-theme"]];
+  const device = globalThis.matchMedia?.("(prefers-color-scheme: light)");
+  const LOOK = "physics-kits-look";
+  const chosen = {}; // here, for a browser that keeps nothing
+  const kept = (key) => {
+    try { return localStorage.getItem(key); } catch { return null; }
+  };
+  const keep = (names, value) => {
+    for (const key of names) {
+      chosen[key] = value;
+      try { localStorage.setItem(key, value); } catch { /* it lasts for this page */ }
+    }
+  };
+  const first = (known, ...all) => all.find((name) => known.includes(name));
+
+  // Dark or light: as the device says, or as the visitor chose.
+  const COLOURS = ["system", "dark", "light"];
+  const wear = () => {
+    const was = root.dataset.theme;
+    const choice = root.dataset.colours = first(COLOURS, kept(keys[0]), chosen[keys[0]], "system");
+    const now = choice !== "system" ? choice : device?.matches ? "light" : "dark";
+    if (was === now) return;
+    root.dataset.theme = now;
+    document.querySelector('meta[name="theme-color"]').content = now === "light" ? "#ffffff" : "#000000";
+    if (was) dispatchEvent(new CustomEvent("qmkit-theme", { detail: now }));
+  };
+  // Modern or Academic. An address may say which, as in ?look=academic, and that is for this page alone.
+  const LOOKS = ["modern", "academic"];
+  let asked = /[?&]look=([a-z]+)/.exec(globalThis.location?.search)?.[1];
+  const style = () => {
+    const was = root.dataset.look;
+    root.dataset.look = first(LOOKS, asked, kept(LOOK), chosen[LOOK], "modern");
+    if (was === root.dataset.look) return;
+    if (was) dispatchEvent(new CustomEvent("physics-kits-look", { detail: root.dataset.look }));
+  };
+  const pick = (name) => {
+    keep([LOOK], name);
+    if (asked) {
+      const url = new URL(location.href);
+      url.searchParams.delete("look");
+      history.replaceState(history.state, "", url);
+      asked = null;
+    }
+    style();
+  };
+  wear();
+  style();
+  document.addEventListener("change", ({ target }) => {
+    if (target.name === "look" && LOOKS.includes(target.value)) pick(target.value);
+    else if (target.name === "colours" && COLOURS.includes(target.value)) {
+      keep(keys, target.value);
+      wear();
+    }
+  });
+  // Either may change meanwhile: on the device, in another tab, or before the visitor comes back to this page.
+  const see = () => { wear(); style(); };
+  device?.addEventListener?.("change", wear);
+  addEventListener("storage", see);
+  addEventListener("pageshow", ({ persisted }) => persisted && see());
+}
+</script>
+<script>
+// The menu behind the circle, on every page: colours as the device has them, light or dark, and the style, Modern or Academic. dressed() in parts.mjs has the script that dresses the page,
+// and hears of a choice here by the event "change". A workbench with settings of its own for these gives `window.viewChoices`, with get(name) and set(name, value).
+// A lab whose graphics can be set gives `window.labGraphics`, and the menu then has a row for that too: `levels`, of which "auto" is one, get() for the one that was chosen, now() for
+// the one that it is drawn on, set(level), and on(f), which calls f when any of this changes. The lab keeps the choice. why(), if it has that, says in a sentence why no level would help
+// just now, or gives "". It is asked when the menu opens, which then has that sentence in place of the levels.
+{
+  const ROWS = [["colours", "Colours", [["system", "System"], ["light", "Light"], ["dark", "Dark"]]], ["look", "Style", [["modern", "Modern"], ["academic", "Academic"]]]];
+  const root = document.documentElement;
+  const says = () => (window.labGraphics ? "View: colours, style and graphics" : "View: colours and style");
+  let menu = null, button = null;
+  const GRAPHICS = { auto: "Automatic", lowest: "Lowest", low: "Low", medium: "Medium", high: "High" };
+  const now = (name) => name === "graphics" ? window.labGraphics.get() : window.viewChoices?.get(name) ?? (name === "look" ? root.dataset.look : root.dataset.colours);
+  // Under the circle, or over it where there is no room below. The menu is a child of the page itself, since a bar may cut off what stands out of it.
+  const place = () => {
+    const at = button.getBoundingClientRect(), high = menu.offsetHeight + 6;
+    menu.style.top = `${at.bottom + high > innerHeight && at.top > high ? at.top - high : at.bottom + 6}px`;
+    menu.style.right = `${Math.max(8, root.clientWidth - at.right)}px`;
+  };
+  const row = ([name, words, all]) => `<div class="row" data-row="${name}" role="radiogroup" aria-label="${words}"><span class="which">${words}</span><div class="its">${
+    all.map(([value, its]) => `<label><input type="radio" name="${name}" value="${value}"><span>${its}</span></label>`).join("")}</div></div>`;
+  // The lab comes after the page, so its row is made when the menu first opens with the lab there, never in an open one.
+  const graphics = () => {
+    const lab = window.labGraphics;
+    if (!lab || menu.querySelector(".level")) return;
+    menu.insertAdjacentHTML("beforeend", `${row(["graphics", "Graphics", lab.levels.map((it) => [it, GRAPHICS[it] ?? it])])}<p class="level" id="view-level" role="status"></p>`);
+    const its = menu.querySelector('[data-row="graphics"]');
+    its.setAttribute("aria-describedby", "view-level");
+    let why = "";
+    // Whether there are levels is settled when the menu opens. While it is open nothing in it comes, goes or moves, or a press could land beside what it was meant for.
+    const tell = (opens) => {
+      check(); // the choice may come from another tab while the menu is open
+      if (opens === true) {
+        its.hidden = Boolean(why = lab.why?.() ?? "");
+        menu.classList.toggle("levels", !its.hidden); // the widest row, which a phone needs its own layout for
+      }
+      menu.querySelector(".level").textContent = why || (lab.get() === "auto" ? `Drawn on ${(GRAPHICS[lab.now()] ?? lab.now()).toLowerCase()} now, by how fast this computer is.` : "For every lab, until you choose another.");
+    };
+    lab.on(() => tell());
+    menu.tell = tell;
+  };
+  const check = () => { for (const it of menu.querySelectorAll("input")) it.checked = it.value === now(it.name); };
+  const show = (on) => {
+    if (on) graphics();
+    menu.hidden = !on;
+    button.setAttribute("aria-expanded", String(on));
+    if (!on) return;
+    check();
+    menu.tell?.(true);
+    place();
+  };
+  const make = () => {
+    menu = Object.assign(document.createElement("div"), { className: "view", hidden: true });
+    menu.setAttribute("role", "group");
+    menu.setAttribute("aria-label", "View");
+    menu.innerHTML = ROWS.map(row).join("");
+    menu.addEventListener("change", ({ target: { name, value } }) => (name === "graphics" ? window.labGraphics.set(value) : window.viewChoices?.set(name, value)));
+    document.body.append(menu);
+    for (const type of ["scroll", "resize"]) addEventListener(type, () => { if (!menu.hidden) place(); }, { passive: true });
+  };
+  document.addEventListener("click", (e) => {
+    const its = e.target.closest?.(".look");
+    if (!its) {
+      if (menu && !menu.hidden && !menu.contains(e.target)) show(false);
+      return;
+    }
+    e.stopPropagation(); // a workbench has another use for its own circle
+    button = its;
+    if (!menu) make();
+    const open = menu.hidden;
+    show(open);
+    if (open && !e.detail) menu.querySelector(":checked")?.focus(); // opened from the keyboard
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !menu || menu.hidden) return;
+    e.preventDefault();
+    show(false);
+    button.focus();
+  });
+  document.addEventListener("focusin", ({ target }) => { if (menu && !menu.hidden && target !== button && !menu.contains(target)) show(false); });
+  const name = () => {
+    for (const it of document.querySelectorAll(".look")) {
+      it.title = says();
+      it.setAttribute("aria-label", says());
+      if (!it.hasAttribute("aria-expanded")) it.setAttribute("aria-expanded", "false");
+    }
+  };
+  // The lab may come only now, and a menu that is open then stays as it is: its row comes when the menu next opens.
+  addEventListener("lab-ready", name);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", name);
+  else name();
+}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Saira+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
 /* Layout: a night instrument console on black, so stars keep their real colours. The maps first, then the spacetime
    panels, the 360-degree sky sphere, and the ride or lap strip below it; the ride controls and trip card in a column of
@@ -62,19 +383,18 @@ body {
   .cols { grid-template-columns: minmax(0, 1fr) clamp(350px, 26vw, 420px); align-items: start; }
   .side { grid-column: 2; grid-row: 1; position: sticky; top: 12px; max-height: calc(100vh - 100px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   .main { grid-column: 1; grid-row: 1; }
-  .top > .chart { flex: 1 1 100%; }
+  .maprow > .chart { flex: 1 1 100%; }
   #map { width: min(100%, calc(100vh - 150px)); margin-inline: auto; }
   .side .panels { padding: 10px 12px; }
 }
 header { display: grid; gap: 6px; }
-.eyebrow { font-family: var(--font-data); font-size: 12px; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; }
 h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(30px, 5vw, 44px); line-height: 1.05; margin: 0; letter-spacing: 0.01em; text-wrap: balance; }
 .lede { margin: 0; max-width: 78ch; color: var(--muted); }
 h2 { font-family: var(--font-display); font-weight: 600; font-size: 20px; letter-spacing: 0.03em; margin: 0; text-transform: uppercase; }
 .panel { background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; position: relative; }
-.top { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
-.top > .chart { flex: 1.55 1 520px; min-width: 0; }
-.top > .card { flex: 1 1 320px; min-width: 0; }
+.maprow { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.maprow > .chart { flex: 1.55 1 520px; min-width: 0; }
+.maprow > .card { flex: 1 1 320px; min-width: 0; }
 .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: start; }
 .skyrow { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
 .skyrow > [data-panel="pano"] { flex: 1.6 1 460px; }
@@ -85,7 +405,7 @@ h2 { font-family: var(--font-display); font-weight: 600; font-size: 20px; letter
 @media (max-width: 640px) { #s1c { aspect-ratio: 1 / 1.08; } }
 #s1c.off { aspect-ratio: 16 / 3; cursor: default; }
 #stc { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 4px; background: var(--space); cursor: grab; touch-action: none; }
-@media (max-width: 900px) { .top, .trio, .skyrow { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 900px) { .maprow, .trio, .skyrow { grid-template-columns: minmax(0, 1fr); } }
 .modebar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
 .controls { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
 .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 4px; overflow: hidden; flex-wrap: wrap; }
@@ -220,12 +540,507 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   border-radius: 6px; padding: 14px 16px; font-size: 14px; line-height: 1.5; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .commit .fill { transition: none !important; } }
 </style>
+<style>
+:root { --serif: "STIX Two Text", "STIX Two Text Regular", "STIX Two Text Variable", "Times New Roman", serif; --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; --gutter: clamp(16px, 4vw, 48px); --corner: 6px; }
+:root[data-theme="dark"][data-theme] { color-scheme: dark; --ink: #f1eff6; --text: #cfccd9; --soft: #a9a6b6; --line: #34323f; --paper: #000000; --strong: #ffffff; --edge: #5d5a6b; --well: #0d0c11; }
+:root[data-theme="light"][data-theme] { color-scheme: light; --ink: #1b1a21; --text: #35333f; --soft: #5d5a6b; --line: #d4d2dc; --paper: #ffffff; --strong: #000000; --edge: #8b8798; --well: #f3f2f6; }
+[data-kit] { --accent: #b9a7ff; }
+[data-kit][data-theme="light"], [data-theme="light"] [data-kit] { --accent: #6247c7; }
+[data-kit="SRKit"] { --accent: #86b6ff; }
+[data-kit="SRKit"][data-theme="light"], [data-theme="light"] [data-kit="SRKit"] { --accent: #1c5fbf; }
+[data-kit="GRKit"] { --accent: #f0b85a; }
+[data-kit="GRKit"][data-theme="light"], [data-theme="light"] [data-kit="GRKit"] { --accent: #8a5a00; }
+[data-kit="EMKit"] { --accent: #5fd0be; }
+[data-kit="EMKit"][data-theme="light"], [data-theme="light"] [data-kit="EMKit"] { --accent: #0a7263; }
+[data-kit="ThermoKit"] { --accent: #ff9b80; }
+[data-kit="ThermoKit"][data-theme="light"], [data-theme="light"] [data-kit="ThermoKit"] { --accent: #b0401d; }
+[data-kit="CMKit"] { --accent: #a9cf6e; }
+[data-kit="CMKit"][data-theme="light"], [data-theme="light"] [data-kit="CMKit"] { --accent: #49690f; }
+[data-kit="MathKit"] { --accent: #f29ac4; }
+[data-kit="MathKit"][data-theme="light"], [data-theme="light"] [data-kit="MathKit"] { --accent: #a12a68; }
+[data-kit="PhysicsKits"], [data-kit="PhysicsKits"][data-theme="light"] { --accent: var(--ink); }
+/* The menu behind the circle: colours and style. */
+.view { position: fixed; z-index: 9; padding: 14px 16px 4px; font: 15px/1.4 var(--sans, sans-serif); color: var(--ink); background: var(--paper); border: 1px solid var(--edge); border-radius: var(--corner); box-shadow: 0 12px 32px rgb(0 0 0 / 0.35); }
+.view[hidden] { display: none; }
+.view .row { display: grid; grid-template-columns: 70px auto; margin: 0 0 12px; }
+.view .which { align-self: center; color: var(--soft); font-size: 14px; }
+.view .its { display: flex; }
+.view label { position: relative; }
+.view input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.view label span { display: flex; align-items: center; min-height: 34px; padding: 0 13px; font-size: 14px; white-space: nowrap; border: 1px solid var(--line); margin-left: -1px; }
+.view label:first-child span { border-radius: var(--corner) 0 0 var(--corner); }
+.view label:last-child span { border-radius: 0 var(--corner) var(--corner) 0; }
+.view :checked + span { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+.view :focus-visible + span { outline: 2px solid var(--strong, var(--ink)); outline-offset: 2px; }
+@media (pointer: coarse) { .view label span { min-height: 44px; } }
+.view .row[hidden] { display: none; }
+.view .level { contain: inline-size; margin: -4px 0 12px 70px; color: var(--soft); font-size: 13px; text-wrap: pretty; } /* as wide as the rows make the menu, whatever it says */
+.view .row[hidden] + .level { margin: 0 0 12px; }
+@media (max-width: 500px) { .view { max-width: calc(100vw - 16px); } }
+/* Five levels of graphics are the widest row: on a phone each row then has its name above it. A menu without them stays as it is anywhere. */
+@media (max-width: 500px) {
+  .view.levels .row { grid-template-columns: auto; gap: 4px; }
+  .view.levels .its { flex-wrap: wrap; }
+  .view.levels label span { padding: 0 9px; font-size: 13px; }
+  .view.levels .level { margin-left: 0; min-height: 2.8em; } /* two lines, so that the menu stays as high with a shorter sentence */
+}
+@media (max-width: 350px) { .view.levels label span { padding: 0 6px; font-size: 12px; } } /* so that the five still stand in one row */
 
+
+/* The bottom of a page that has a style sheet of its own, a workbench say, and its bar.
+   Nothing here depends on that sheet but for its colours, which have the same names in every kit. */
+/* The bar over such a lab: the same as over every other one, from pages.css. What stands here is what those pages have from the kit's sheet. */
+#lab-bar { display: contents; }
+#lab-bar .labbar, #lab-bar .own { --gutter: clamp(16px, 4vw, 48px); box-sizing: border-box; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; letter-spacing: normal; }
+[data-look="academic"] #lab-bar :is(.labbar, .own) { font-family: Arial, Helvetica, sans-serif; }
+#lab-bar .labbar { position: sticky; top: 0; z-index: 4; display: flex; flex-wrap: nowrap; justify-content: normal; min-height: 49px; margin: 0; padding: 0 calc(var(--gutter) - 12px) 0 0; background: var(--paper); border: 0; border-bottom: 1px solid var(--line); }
+#lab-bar :is(a, button):not(details *) { margin: 0; border: 0; border-radius: var(--corner); background: none; box-shadow: none; font: inherit; }
+#lab-bar .labbar .all { font-size: 16px; }
+#lab-bar .labbar a span { display: inline; }
+#lab-bar .tool { position: static; max-width: none; max-height: none; overflow: visible; box-shadow: none; }
+#lab-bar .look { display: grid; place-items: center; flex: none; min-width: 0; color: var(--soft); }
+#lab-bar .look:hover { color: var(--ink); }
+#lab-bar .look svg { width: 20px; height: 20px; stroke-width: 1.6; }
+#lab-bar .look path { fill: currentcolor; stroke: none; }
+[data-look="academic"] #lab-bar .labbar { border-bottom-color: var(--rule); }
+[data-look="academic"] #lab-bar .tool[aria-pressed="true"] { background: var(--chosen); }
+:is(.embed, [data-embedded="true"]) #lab-bar { display: none; }
+
+.below { clear: both; margin-top: 24px; border-top: 1px solid var(--line); color: var(--ink); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; --heading: "STIX Two Text", "STIX Two Text Regular", "STIX Two Text Variable", "Times New Roman", serif; }
+.below :is(dl, dt, dd, p, a, b, span, small) { font-family: inherit !important; } /* a lab may give numbers or names a typeface of their own */
+.below :is(h2, h3, p, ul, li, nav, footer, section) { margin: 0; padding: 0; border: 0; background: none; font-size: inherit; }
+.below a { color: inherit; }
+.below .related, .below .kits { display: block; color: var(--ink); max-width: 1500px; margin: 0 auto; padding: 28px clamp(16px, 4vw, 48px) 32px; }
+.below .read-more { padding: 24px clamp(16px, 4vw, 48px) 0; max-width: 1500px; margin: 0 auto; }
+.below .read-more dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 28px; margin: 0; padding: 0; max-width: 1404px; }
+.below .read-more dt { margin: 0; color: var(--soft); font-weight: 400; }
+.below .read-more dd { margin: 0; text-align: left; max-width: 78ch; }
+.below .read-more a { text-decoration: underline; text-underline-offset: 0.25em; }
+.below .read-more small { color: var(--soft); font-size: 14px; }
+.below h2 { font: 500 1.5rem/1.25 var(--heading) !important; }
+.below ul { list-style: none; }
+.below .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(44%, 210px), 1fr)); gap: 22px clamp(14px, 2vw, 28px); max-width: none; margin-top: 18px; padding: 0; }
+.below .grid li { max-width: 340px; }
+.below .card { display: block; padding: 0; background: none; border: 0; text-decoration: none; }
+.below .picture { display: block; aspect-ratio: 8 / 5; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; }
+.below .card:hover .picture { border-color: var(--soft); }
+.below .picture img { display: block; width: 100%; height: 100%; object-fit: cover; }
+[data-theme="dark"] .below .when-light, [data-theme="light"] .below .when-dark { display: none; }
+.below .card h3 { margin-top: 10px; font: 500 1.1rem/1.3 var(--heading) !important; }
+.below .card p { display: none; }
+.below .elsewhere { display: flex; flex-wrap: wrap; gap: 8px 32px; margin-top: 22px; }
+.below span { color: var(--soft); }
+.below .kits { border-top: 1px solid var(--line); max-width: none; font-size: 15px; }
+.below .kits nav, .below .kits p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 36px; max-width: 1404px; margin: 0 auto; }
+.below .kits ul { display: flex; flex-wrap: wrap; gap: 10px 28px; }
+.below .kits b { font-weight: 500; color: var(--accent); }
+.below .kits p { gap: 6px 24px; margin-top: 14px; color: var(--soft); }
+.below :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+@media (max-width: 640px) {
+  .below .read-more dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .below .read-more dd { margin-bottom: 12px; }
+  .below .kits ul { display: grid; width: 100%; gap: 0; }
+  .below .kits li { display: flex; justify-content: space-between; border-top: 1px solid var(--line); }
+  .below .kits li > * { padding: 10px 0; }
+}
+
+/* --- the bar over a lab --- */
+#lab-bar .labbar { align-items: center; gap: 2px; padding-right: calc(var(--gutter) - 12px); }
+#lab-bar .labbar .all { display: flex; align-items: center; gap: 6px; min-height: 48px; margin-right: auto; padding: 0 12px 0 calc(var(--gutter) - 6px); color: var(--ink); text-decoration: none; white-space: nowrap; }
+@media (hover: hover) { #lab-bar .labbar .all:hover { color: var(--accent); } }
+#lab-bar .labbar .all svg { width: 20px; height: 20px; }
+#lab-bar .labbar svg { flex: none; fill: none; stroke: currentcolor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#lab-bar .labbar .all i { font-style: normal; }
+#lab-bar .read { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 10px; color: var(--soft); font-size: 15px; text-decoration: none; white-space: nowrap; }
+#lab-bar .read:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 0.25em; }
+#lab-bar .read svg { display: none; width: 20px; height: 20px; }
+@media (max-width: 760px) {
+  /* All of the row has to fit a phone: the links to read more become small, and the way back says only the kit. */
+  #lab-bar .labbar .all i, #lab-bar .labbar .read:not(.lean) span { display: none; }
+  #lab-bar .labbar .read svg { display: block; }
+  #lab-bar .labbar .read { justify-content: center; min-width: 40px; padding: 0 6px; }
+}
+@media (max-width: 420px) {
+  #lab-bar .labbar .tool, #lab-bar .labbar .look { width: 40px; min-width: 40px; }
+  #lab-bar .labbar .all { padding-right: 4px; }
+}
+#lab-bar .labbar .told { overflow: hidden; color: var(--soft); font-size: 14px; white-space: nowrap; text-overflow: ellipsis; }
+#lab-bar .labbar .tool { display: grid; place-items: center; flex: none; width: 44px; min-height: 44px; padding: 0; color: var(--soft); background: none; border: 0; }
+#lab-bar .labbar .tool[hidden] { display: none; }
+#lab-bar .labbar .tool svg { width: 20px; height: 20px; }
+#lab-bar .labbar .tool:hover { color: var(--ink); }
+#lab-bar .labbar .tool[aria-pressed="true"] { color: var(--accent); background: none; }
+#lab-bar .labbar .look { padding: 0; width: 44px; min-height: 44px; }
+/* What only some labs have, in words: a guide, scenes, files to save. It stands in the bar, before the tools, and where there is no room for it lab.js puts it in a row under the bar. */
+#lab-bar .own { display: flex; flex: none; align-items: center; gap: 2px; }
+#lab-bar .own .word { display: flex; align-items: center; flex: none; width: auto; min-width: 0; min-height: 44px; margin: 0; padding: 0 10px; color: var(--soft); background: none; border: 0; border-radius: var(--corner); font: inherit; font-size: 15px; text-decoration: none; white-space: nowrap; cursor: pointer; }
+#lab-bar .own .word:hover { color: var(--ink); background: none; text-decoration: underline; text-underline-offset: 0.25em; }
+#lab-bar .labbar + .own { flex: 1 1 auto; flex-wrap: wrap; padding: 0 calc(var(--gutter) - 10px); border-bottom: 1px solid var(--line); }
+#lab-bar .labbar :focus-visible, #lab-bar .own :focus-visible, #lab-bar .find :focus-visible { outline-offset: -3px; }
+
+:root[data-look="academic"][data-look], [data-look="academic"][data-look] [data-kit] { --prose: Arial, Helvetica, sans-serif; --serif: "Times New Roman", Times, serif; --sans: var(--prose); --heading: var(--prose); --ui-font: var(--prose); --preview-font: var(--prose); --academic-font: var(--prose); --corner: 0px; --kit: var(--ink); } 
+[data-kit][data-look="academic"][data-look], [data-look="academic"][data-look] [data-kit] { --accent: var(--ink); } 
+:root[data-look="academic"][data-look] { --chosen: #d0d0d0; --button: #f4f4f4; --rule: #9a9a9a; --link: #0033bb; --seen: #61308f; }
+:root[data-look="academic"][data-look][data-theme="dark"] { --chosen: #5a5a5a; --button: #262626; --rule: #6a6a6a; --link: #8fb6f2; --seen: #c0a6e2; }
+:root[data-look="academic"][data-look]:not([data-contrast="true"]) { --paper: #ffffff; --ink: #000000; --text: #000000; --strong: #000000; --soft: #444444; --line: #d8d8d8; --edge: #8a8a8a; --well: #ffffff; --panel: #ffffff; --code: #f2f2f2; }
+:root[data-look="academic"][data-look][data-theme="dark"]:not([data-contrast="true"]) { --paper: #000000; --ink: #dedede; --text: #dedede; --strong: #ffffff; --soft: #a8a8a8; --line: #333333; --edge: #757575; --well: #000000; --panel: #000000; --code: #242424; }
+[data-look="academic"][data-look] :is(body, .below, h1, h2, h3, button, input, select, textarea, .figure b, .slide b) { font-family: var(--prose); }
+[data-look="academic"][data-look] :is(h1, h2, h3) { font-weight: bold !important; letter-spacing: 0 !important; }
+[data-look="academic"][data-look] :is(fieldset, details, dialog, table, pre, code, video, img, iframe, canvas, .card, .picture, .filters, .view) { border-radius: 0 !important; }
+[data-look="academic"][data-look] a:not(.card):not(.skip):not([aria-current]):not(h2 > [href^="#"]):not(h3 > [href^="#"]), [data-look="academic"][data-look] .card h3 { color: var(--link) !important; text-decoration: underline; text-decoration-color: currentcolor; text-decoration-thickness: 1px; text-underline-offset: 0.14em; }
+[data-look="academic"][data-look] a:not(.card):not(.skip):not([aria-current]):not(h2 > [href^="#"]):not(h3 > [href^="#"]):visited, [data-look="academic"][data-look] .card:visited h3 { color: var(--seen) !important; }
+[data-look="academic"][data-look] :is(select, input:not([type="hidden"]):not([id="thermal-key"])) { appearance: auto; color: revert; background: revert; border: revert; border-radius: revert; box-shadow: none; accent-color: var(--link) !important; }
+[data-look="academic"][data-look] :is(select, input:is([type="search"], [type="text"], [type="number"], :not([type]))):not([id="thermal-key"]):not([hidden]) { color: var(--ink); background-color: var(--paper); border: 1px solid var(--edge); border-radius: 3px !important; }
+[data-look="academic"][data-look] input[type="range"]:not([id="thermal-key"])::-webkit-slider-runnable-track { all: revert; }
+[data-look="academic"][data-look] input[type="range"]:not([id="thermal-key"])::-webkit-slider-thumb { all: revert; }
+[data-look="academic"][data-look] input[type="range"]:not([id="thermal-key"])::-moz-range-track { all: revert; }
+[data-look="academic"][data-look] input[type="range"]:not([id="thermal-key"])::-moz-range-progress { all: revert; }
+[data-look="academic"][data-look] input[type="range"]:not([id="thermal-key"])::-moz-range-thumb { all: revert; }
+[data-look="academic"][data-look] :is(button:not(.tool):not(.look):not([role="link"]), .choice label span) { color: var(--ink) !important; font-weight: normal; background-image: none !important; background-color: var(--button) !important; border: 1px solid var(--edge) !important; border-radius: 3px !important; box-shadow: none !important; }
+[data-look="academic"][data-look] :is(button[aria-pressed="true"]:not(.tool):not(.look), button[aria-selected="true"]:not(.tool):not(.look), .choice :checked + span) { background-color: var(--chosen) !important; }
+[data-look="academic"][data-look] button#credits { padding: 0 12px; text-decoration: none; } 
+[data-look="academic"][data-look] button:disabled { color: var(--edge) !important; }
+[data-look="academic"][data-look] .labbar { background: var(--paper); border-bottom: 1px solid var(--rule); }
+[data-look="academic"][data-look] .labbar :is(.look, .tool) { background: none; }
+[data-look="academic"][data-look] .labbar .tool[aria-pressed="true"] { background: var(--chosen); }
+[data-look="academic"][data-look] :is(.filters, .view) { border: 1px solid var(--edge); box-shadow: none; }
+[data-look="academic"][data-look] :is(.filters, .view) .its { gap: 2px 16px; }
+[data-look="academic"][data-look] :is(.filters, .view) label { display: flex; align-items: center; gap: 5px; min-height: 26px; cursor: pointer; }
+[data-look="academic"][data-look] :is(.filters, .view) label input { position: static; width: auto; height: auto; opacity: 1; }
+[data-look="academic"][data-look] :is(.filters, .view) label span { min-height: 0; margin: 0; padding: 0; color: var(--ink); background: none; border: 0; outline: 0; }
+[data-look="academic"][data-look] :is(.filters, .view) .which { color: var(--ink); }
+@media (pointer: coarse) { [data-look="academic"][data-look] :is(.filters, .view) label { min-height: 40px; } }
+@media (max-width: 500px) { 
+  [data-look="academic"][data-look] .view.levels { padding: 14px 10px 4px; }
+  [data-look="academic"][data-look] .view.levels .its { gap: 2px 6px; }
+  [data-look="academic"][data-look] .view.levels label input { width: 13px; height: 13px; } 
+}
+@media (max-width: 350px) {
+  [data-look="academic"][data-look] .view.levels { padding: 14px 8px 4px; }
+  [data-look="academic"][data-look] .view.levels .its { gap: 2px 4px; }
+  [data-look="academic"][data-look] .view.levels label { gap: 3px; }
+}
+[data-look="academic"][data-look] .filters .clear { padding: 0 14px !important; text-decoration: none; }
+[data-look="academic"][data-look] body:not([data-demo]) { --gutter: 20px; font-size: 16px; line-height: 1.4; }
+@media (max-width: 640px) { [data-look="academic"][data-look] body:not([data-demo]) { --gutter: 12px; } }
+[data-look="academic"][data-look] :is(.top, .front):not(.labbar) { display: block; max-width: none; margin: 0; padding: 20px var(--gutter) 0 !important; }
+[data-look="academic"][data-look] :is(.top, .front):not(.labbar) h1 { margin: 0; font-size: 28px; line-height: 32px; color: var(--ink); }
+[data-look="academic"][data-look] :is(.top, .front) p { max-width: 46em; margin: 12px 0 0 !important; font-size: 16px; line-height: 1.4; color: var(--ink); }
+[data-look="academic"][data-look] .open svg { display: none; }
+[data-look="academic"][data-look] :is(.top > .motion, .front .all) { justify-self: start; min-height: 28px; margin: 12px 0 0 !important; padding: 0 10px; font-size: 14px; }
+[data-look="academic"][data-look] figure#intro { align-self: start; width: 100%; max-width: 320px; margin: 16px 0 0; padding: 8px; border: 1px solid var(--rule); }
+[data-look="academic"][data-look] figure#intro video { mask: none; }
+[data-look="academic"][data-look] figure#intro .over { justify-content: center; margin-top: 6px; font-size: 14px; line-height: 20px; }
+[data-look="academic"][data-look] figure#intro .over button { min-height: 24px; padding: 0 8px; font: 14px var(--prose); }
+[data-look="academic"][data-look] figure#intro .over a { min-height: 0; padding: 0; border: 0; font: inherit; text-decoration: underline; }
+@media (max-width: 699.98px) { [data-look="academic"][data-look] figure#intro { max-width: none; } }
+@media (min-width: 700px) {
+  [data-look="academic"][data-look] :is(.top, .front):has(figure#intro) { display: grid; max-width: none; margin-inline: 0; grid-template-columns: minmax(0, 1fr) min(320px, 38vw); grid-template-rows: auto auto auto auto 1fr; gap: 0 32px; }
+  [data-look="academic"][data-look] :is(.top, .front):has(figure#intro) > :not(figure) { grid-column: 1; grid-row: auto; }
+  [data-look="academic"][data-look] :is(.top, .front) > figure#intro { grid-column: 2; grid-row: 1 / -1; margin: 0; }
+}
+[data-look="academic"][data-look] .checks { display: block; max-width: none; margin: 12px 0 0 !important; padding: 0; }
+[data-look="academic"][data-look] .checks li { display: inline-block; margin-right: 24px; }
+[data-look="academic"][data-look] .checks :is(a, b, span) { display: inline; font: inherit; color: inherit; }
+[data-look="academic"][data-look] .checks a:hover span { text-decoration: inherit; }
+[data-look="academic"][data-look] :is(.top, .front, .moved) + .head { margin-top: 12px; }
+[data-look="academic"][data-look] .head:not(.labbar) { position: relative; align-items: center; max-width: none; min-height: 44px; background: none; border: 0; }
+[data-look="academic"][data-look] .head:not(.labbar) .look { background: none; }
+[data-look="academic"][data-look] .head:not(.labbar) .kinds a { font-size: 16px; }
+[data-look="academic"][data-look] .find { gap: 6px; }
+[data-look="academic"][data-look] .find :is(input[type="search"], .open) { min-height: 28px; font-size: 14px; }
+[data-look="academic"][data-look] .find input[type="search"] { padding: 0 8px; }
+[data-look="academic"][data-look] .find .open b { min-width: 0; padding: 0; color: inherit; background: none; font-size: inherit; }
+[data-look="academic"][data-look] .found:not([hidden]) { max-width: none; margin: 0; padding: 0 0 12px; }
+[data-look="academic"][data-look] .labs { margin: 4px var(--gutter) 0; }
+[data-look="academic"][data-look] .labs section:not([hidden]) { max-width: none; margin: -1px 0 0; padding: 0; border: 1px solid var(--rule); overflow: clip; }
+[data-look="academic"][data-look] :is(.labs section, .kit) :focus-visible { outline-offset: -3px; }
+[data-look="academic"][data-look] :is(.related h2, .more h2) { max-width: none; margin: 0; padding: 28px var(--gutter) 0; font-size: 18px; line-height: 24px; color: var(--ink); border: 0; }
+[data-look="academic"][data-look] .labs section > h2 { max-width: none; margin: 0; padding: 10px 12px 0; font-size: 18px; line-height: 22px; color: var(--ink); border: 0; }
+[data-look="academic"][data-look] .labs section > p { max-width: none; margin: 4px 0 0; padding: 0 12px 10px; font-size: 14px; line-height: 19px; color: var(--ink); }
+[data-look="academic"][data-look] :is(.grid, .labs[data-show] .grid) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(44%, 156px), 1fr)); gap: 0; max-width: none; margin: 12px var(--gutter) 0; padding: 0; }
+[data-look="academic"][data-look] .labs[data-show] .grid { margin: 0 -1px -1px 0; border-top: 1px solid var(--rule); }
+[data-look="academic"][data-look] .labs[data-show="small"] .grid { grid-template-columns: repeat(auto-fill, minmax(min(28%, 108px), 1fr)); }
+[data-look="academic"][data-look] .labs[data-show="large"] .grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+@media (min-width: 860px) {
+  [data-look="academic"][data-look] .labs section:not([hidden]):has(> h2:not([hidden])):has(> .grid) { display: grid; grid-template-columns: 204px minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  [data-look="academic"][data-look] .labs section > :is(h2, p) { grid-column: 1; }
+  [data-look="academic"][data-look] .labs[data-show] section > .grid { grid-column: 2; grid-row: 1 / -1; align-content: stretch; border-top: 0; }
+  [data-look="academic"][data-look] .labs[data-show] section > h2:not([hidden]) ~ .grid { border-left: 1px solid var(--rule); }
+}
+[data-look="academic"][data-look] :is(.grid li, .kit li) { max-width: none; margin: -1px 0 0 -1px; padding: 8px; border: 1px solid var(--rule); }
+[data-look="academic"][data-look] :is(.grid, .labs[data-show] .grid) .card { display: block; margin: 0; padding: 0; border: 0; background: none; }
+[data-look="academic"][data-look] .picture { border: 0; }
+[data-look="academic"][data-look] .picture::after { display: none; }
+[data-look="academic"][data-look] .card h3 { font-weight: normal !important; }
+[data-look="academic"][data-look] :is(.grid, .labs[data-show] .grid, .kit) .card h3 { margin: 6px 0 0 !important; font-size: 14px !important; line-height: 18px !important; text-align: center; }
+[data-look="academic"][data-look] .labs[data-show="small"] .grid li { padding: 5px; }
+[data-look="academic"][data-look] .labs[data-show="small"] .grid .card h3 { font-size: 12px !important; line-height: 15px !important; }
+[data-look="academic"][data-look] :is(.grid, .labs[data-show] .grid) .card p { display: none; margin: 4px 0 0; font-size: 14px; line-height: 19px; color: var(--ink); }
+[data-look="academic"][data-look] .labs[data-show="large"] .grid .card p { display: block; }
+[data-look="academic"][data-look] .labs[data-show="large"] .grid .card h3 { font-size: 16px !important; line-height: 20px !important; }
+[data-look="academic"][data-look] .labs .when { margin: 3px 0 0; font-size: 12px; line-height: 16px; text-align: center; color: var(--soft); }
+[data-look="academic"][data-look] .labs[data-show="list"] .grid { --wide: 96px; grid-template-columns: minmax(0, 1fr); }
+[data-look="academic"][data-look] .labs[data-show="list"] .grid li { padding: 5px 8px; }
+[data-look="academic"][data-look] .labs[data-show="list"] .grid .card { position: relative; align-content: center; min-height: calc(var(--wide) * 0.625); padding-left: calc(var(--wide) + 14px); }
+[data-look="academic"][data-look] .labs[data-show="list"] .grid .card .picture { position: absolute; left: 0; top: 0; width: var(--wide); margin: 0; }
+[data-look="academic"][data-look] .labs[data-show="list"] .grid .card :is(h3, p) { display: inline; margin: 0 !important; font-size: 16px !important; line-height: 1.4 !important; text-align: left; }
+[data-look="academic"][data-look] .labs[data-show="list"] .grid .card h3::after { content: ""; display: inline-block; width: 0.7em; }
+[data-look="academic"][data-look] .labs[data-show="list"] .when { margin: 0 0 0 calc(var(--wide) + 14px); text-align: left; }
+[data-look="academic"][data-look] .kit { display: block; max-width: none; margin: -1px var(--gutter) 0; padding: 0; border: 1px solid var(--rule); overflow: clip; }
+[data-look="academic"][data-look] .kit:first-of-type { margin-top: 4px; border-top: 1px solid var(--rule); }
+[data-look="academic"][data-look] .kit .about { max-width: none; padding: 10px 12px; }
+[data-look="academic"][data-look] .kit h2 { margin: 0; padding: 0; font-size: 18px; line-height: 22px; }
+[data-look="academic"][data-look] .kit :is(p, .links) { max-width: 46em; margin: 6px 0 0; font-size: 14px; line-height: 19px; color: var(--ink); }
+[data-look="academic"][data-look] .kit .subject { margin: 0; }
+[data-look="academic"][data-look] .kit .checked, [data-look="academic"][data-look] .kit .checked a { font-size: 14px; color: var(--ink); }
+[data-look="academic"][data-look] .kit .links { gap: 0 16px; }
+[data-look="academic"][data-look] .kit ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0 -1px -1px 0; padding: 0; border-top: 1px solid var(--rule); }
+@media (min-width: 860px) { [data-look="academic"][data-look] .kit { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0; align-items: stretch; } [data-look="academic"][data-look] .kit ul { border-top: 0; border-left: 1px solid var(--rule); } }
+@media (max-width: 640px) { [data-look="academic"][data-look] .kit ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } [data-look="academic"][data-look] .kit li:nth-child(4) { display: block; } }
+[data-look="academic"][data-look] .finding .kit { display: none; } 
+[data-look="academic"][data-look] .kit .soon { margin: 10px 12px; padding: 0; border: 0; }
+[data-look="academic"][data-look] :is(.every, .more, .end) { max-width: none; margin-inline: 0; padding-inline: var(--gutter); }
+[data-look="academic"][data-look] .more :is(h2, p) { padding-inline: 0; }
+[data-look="academic"][data-look] .every summary { font: bold 18px/24px var(--prose); }
+[data-look="academic"][data-look] .moved { max-width: none; margin: 16px var(--gutter) 0; padding: 6px 12px; border: 1px solid var(--rule); font-size: 16px; }
+[data-look="academic"][data-look] .library { max-width: 1120px; margin: 0; padding: 0 var(--gutter) 20px; }
+[data-look="academic"][data-look] .library > section { padding-top: 28px; }
+[data-look="academic"][data-look] .library > section > :is(h2, p) { margin-inline: 0; padding-inline: 0; font-size: 16px; line-height: 1.4; color: var(--ink); }
+[data-look="academic"][data-look] .library > section > p { max-width: 46em; margin-top: 8px; }
+[data-look="academic"][data-look] :is(.library > section > h2, .films h2) { margin: 0; padding: 0; font-size: 18px; line-height: 24px; }
+[data-look="academic"][data-look] .films { max-width: 1120px; margin: 28px 0 0; padding: 0 var(--gutter) 20px; border: 0; }
+[data-look="academic"][data-look] .films h2:not(:first-child) { margin-top: 28px; }
+[data-look="academic"][data-look] .films figcaption :is(h2, h3) { margin: 0; font-size: 16px; }
+[data-look="academic"][data-look] .films figcaption { padding-top: 8px; font-size: 14px; line-height: 20px; color: var(--ink); }
+[data-look="academic"][data-look] .related { max-width: none; padding: 0 0 12px; }
+[data-look="academic"][data-look] .related .grid { grid-template-columns: repeat(auto-fill, 172px); padding: 1px 0 0 1px; }
+[data-look="academic"][data-look] .read-more { max-width: none; padding-inline: var(--gutter); }
+[data-look="academic"][data-look] .below .related h2 { font-size: 18px !important; }
+[data-look="academic"][data-look] .kits { max-width: none; margin: 28px var(--gutter) 0; padding: 12px 0 24px; font-size: 16px; background: none; border: 0; border-top: 1px solid var(--rule); }
+[data-look="academic"][data-look] .kits :is(nav, p) { max-width: none; }
+[data-look="academic"][data-look] .docbar { position: static; }
+[data-look="academic"][data-look] .page { gap: 0; max-width: none; margin: 0; padding: 0 var(--gutter) 0; }
+[data-look="academic"][data-look] .page main { max-width: 980px; padding: 20px 0 32px; font-size: 16px; line-height: 1.45; }
+[data-look="academic"][data-look] .page h1 { margin: 0 0 12px; font-size: 28px; line-height: 32px; color: var(--ink); }
+[data-look="academic"][data-look] .page main h2 { margin: 28px 0 8px; padding: 0; font-size: 18px; line-height: 24px; border: 0; }
+[data-look="academic"][data-look] .page main h3 { margin: 20px 0 6px; font-size: 16px; line-height: 22px; }
+[data-look="academic"][data-look] .page main .starts h3 { margin: 0; }
+[data-look="academic"][data-look] .page main .starts { gap: 0; padding: 1px 0 0 1px; }
+[data-look="academic"][data-look] .page main .starts section { margin: -1px 0 0 -1px; padding: 10px 12px; border-color: var(--rule); }
+[data-look="academic"][data-look] .page main :is(p, ul, ol, pre, .table) { margin-bottom: 14px; }
+[data-look="academic"][data-look] .page main > :is(p, ul, ol) { max-width: 46em; }
+[data-look="academic"][data-look] .page main > p:has(> img, > .drawn) { max-width: none; }
+[data-look="academic"][data-look] .page main :is(th, td) { padding: 4px 8px; border: 1px solid var(--rule); }
+[data-look="academic"][data-look] .menu { font-size: 14px; background: none; }
+[data-look="academic"][data-look] .menu h2 { margin: 0; padding: 0 0 2px; font-size: 14px; line-height: 19px; color: var(--ink); }
+[data-look="academic"][data-look] .menu ul { margin-bottom: 12px; padding: 0; }
+[data-look="academic"][data-look] .menu li { margin: 0; }
+[data-look="academic"][data-look] .menu li a { padding: 1px 0; border: 0; line-height: 19px; }
+[data-look="academic"][data-look] .menu li a[aria-current] { color: var(--ink); font-weight: bold; }
+@media (min-width: 860.02px) { [data-look="academic"][data-look] .menu { position: static; align-self: stretch; max-height: none; overflow: visible; border: 0; border-right: 1px solid var(--rule); } [data-look="academic"][data-look] .menu nav { padding: 24px 12px 24px 0; } [data-look="academic"][data-look] .page { grid-template-columns: 216px minmax(0, 1fr); } [data-look="academic"][data-look] .page main { padding-left: 28px; } }
+/* The Navigator's page in the kits' theme. Its own sheet, in navigator.src.html, also dresses the views that other pages show (views.js), so what stands here is for the page alone.
+   The colours and the bar come from tools/pages/, which tools/site.mjs puts in front of this. The colours of the ship, home and the destination mean something in the pictures and stay. */
+:root[data-theme][data-theme] {
+  --head: 49px; --foot: 62px;
+  --bg: var(--paper); --panel: var(--paper); --muted: var(--soft); --rule: var(--line); --grid: var(--line); --bar: var(--paper); --tip: var(--paper);
+  --font-display: var(--serif); --font-body: var(--sans);
+}
+:root[data-look="academic"][data-look][data-theme] { --font-display: var(--prose); }
+/* The same three, dark enough for words on white. Not on the root: the maps and charts take their colours from there, and they stand on black. */
+[data-theme="light"] .wrap { --seat: #b86a00; --home: #0b7ea3; --dest: #6d4fc4; }
+[hidden] { display: none !important; }
+/* What is drawn over the black of space keeps the dark colours in every style. */
+.mapnav, .vr { --well: #0d0c11; --paper: #000000; --soft: #a9a6b6; --line: #34323f; --edge: #5d5a6b; --strong: #ffffff; --button: #1c1c1f; --chosen: #5a5a5a; --link: #8fb6f2;
+  --ink: #f1eff6; --muted: #a9a6b6; --rule: #34323f; --panel: #0d0c11; --bg: #000000; --tip: #0d0c11; }
+
+/* --- the page --- */
+html { scroll-padding-top: calc(var(--head) + 12px); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; padding: 0 0 var(--foot); font: 15px/1.5 var(--sans); overflow-x: clip; }
+.wrap { --gutter: clamp(16px, 4vw, 48px); isolation: isolate; max-width: none; margin: 0; padding: 20px max(var(--gutter), env(safe-area-inset-right, 0px)) 0 max(var(--gutter), env(safe-area-inset-left, 0px)); }
+.wrap a { color: var(--ink); text-underline-offset: 0.25em; text-decoration-color: var(--soft); }
+.wrap > header { gap: 8px; }
+#lab-bar .side { align-content: center; } /* the page has a .side of its own */
+h1, h2 { font-family: var(--serif); font-weight: 500; letter-spacing: 0; text-transform: none; line-height: 1.1; }
+h1 { font-size: clamp(1.9rem, 4.5vw, 2.5rem); }
+h2 { font-size: 1.5rem; }
+h3.sub { font: 500 15px/1.4 var(--sans); }
+.lede, .lede + details { max-width: 78ch; color: var(--soft); }
+.lede + details summary { width: fit-content; color: var(--ink); cursor: pointer; }
+.lede + details p { margin: 6px 0 0; }
+:is(button, select, canvas, input, [tabindex], summary, a):focus-visible { outline: 2px solid var(--strong); outline-offset: 2px; }
+
+/* --- the panels: pictures on the page's own background, so nothing frames them --- */
+.cols, .main, .side { gap: 0; }
+.panel { padding: 24px 0; background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; gap: 12px; }
+.main > .maprow > .panel { border-top: 0; }
+.maprow { gap: 0 clamp(20px, 2.5vw, 36px); border-top: 1px solid var(--line); }
+.trio { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(20px, 2.5vw, 36px); }
+:is(#map, #s1c, #stc, #pano, #look, .look-stage canvas) { border-radius: var(--corner); }
+.cap { color: var(--soft); }
+.dbg .stale, .id { color: var(--ink); }
+.tip { border-color: var(--edge); border-radius: var(--corner); box-shadow: 0 12px 32px rgb(0 0 0 / 0.35); }
+.tip b, .route { font-weight: 500; letter-spacing: 0; }
+.badge { border-radius: var(--corner); background: none; }
+.tries li { border-radius: var(--corner); }
+
+/* --- the controls, as in the kits' labs --- */
+.ctl { font-size: 14px; }
+.seg { gap: 6px; border: 0; border-radius: 0; overflow: visible; }
+.seg button, .seg button + button, .btn { min-height: 34px; padding: 4px 12px; font: 14px/1.25 var(--sans); background: none; border: 1px solid var(--rule); border-radius: var(--corner); }
+.seg.big button { min-height: 38px; padding: 4px 16px; font-size: 15px; font-weight: 400; }
+:is(.seg button, .btn, .commit):hover:not(:disabled) { border-color: var(--strong); }
+.seg button[aria-pressed="true"], .dests .btn[aria-pressed="true"], #map3d[aria-pressed="true"] { color: var(--bg); background: var(--ink); border-color: var(--ink); }
+.dests .btn { padding: 4px 10px; }
+.tstep { gap: 6px; } .tstep .tgrid { gap: 4px; }
+.tstep .btn { padding: 4px 1px; font-size: 12.5px; }
+:is(.tstep #tplay, .loopbtn)[aria-pressed="true"] { color: #000; background: #f2a63e; border-color: #f2a63e; }
+.wrap select { min-height: 34px; padding: 0 8px; font: 14px var(--sans); background: var(--well); border-color: var(--line); border-radius: var(--corner); }
+.wrap input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--ink); }
+.wrap input[type="range"], .seatbar input[type="range"] { accent-color: var(--ink); }
+.commit { min-height: 44px; font: 500 15px/1.25 var(--sans); border: 1px solid var(--seat); border-radius: var(--corner); }
+.mapnav .btn, .vrbar .btn, .vrbar .seg button { min-height: 34px; background: rgb(13 12 17 / 0.85); }
+.vrbar .seg { background: none; }
+.vrbar :is(.btn, .seg button)[aria-pressed="true"] { color: #000; background: var(--ink); }
+.vrbar .loopbtn[aria-pressed="true"] { background: #f2a63e; }
+.side > .panels { gap: 8px 16px; padding: 18px 0; font-size: 14px; background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+.seatbar { border-top: 1px solid var(--line); box-shadow: none; }
+.seatbar .btn { padding: 4px 10px; }
+[data-look="academic"] :is(.tstep #tplay, .loopbtn)[aria-pressed="true"] { color: #000 !important; background-color: #f2a63e !important; }
+
+/* --- the ride's own column, which the bar can hide --- */
+@media (min-width: 1100px) {
+  .cols { grid-template-columns: minmax(0, 1fr) clamp(340px, 26vw, 420px); column-gap: clamp(20px, 2.5vw, 36px); }
+  .side { top: var(--head); max-height: calc(100vh - var(--head) - var(--foot)); max-height: calc(100svh - var(--head) - var(--foot)); padding-right: 4px; }
+  .side .panels { padding: 18px 0; }
+  .side > .panel { padding: 18px 0; }
+  .lede { max-width: 118ch; }
+  .mapbox:has(> #map) { width: min(100%, calc(100vh - 190px)); margin-inline: auto; }
+  #map { width: 100%; }
+  [data-panel="hidden"] .cols { grid-template-columns: minmax(0, 1fr); }
+}
+[data-panel="hidden"] .side { display: none; }
+@media (max-width: 900px) { .trio { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) { :root[data-theme][data-theme] { --foot: 96px; } }
+@media (max-width: 400px) { .seatbar .sbread { font-size: 10px; } }
+@media (pointer: coarse) { .seg button, .seg button + button, .btn, .wrap select { min-height: 40px; } }
+@media print { .seatbar, #lab-bar { display: none; } }
+</style>
+
+<header id="lab-bar" data-kit="SRKit">
+<div class="head labbar">
+<a class="all" id="all" href="https://tonyxtyan.github.io/SRKit/" aria-label="All SRKit labs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span><i>All </i>SRKit<i> labs</i></span></a>
+<span class="told" role="status"></span>
+<a class="read" href="https://github.com/TonyXTYan/demo_SRKit_Navigator#readme" title="Documentation: How the Navigator is built on SRKit, how it was checked, and what hasn't been tried"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></svg><span>Documentation</span></a>
+<div class="own" role="group" aria-label="More for this lab"><a class="word" href="#stage-h">Things to try</a></div>
+<button class="tool link" type="button" aria-label="Copy a link to the lab as it stands" title="Copy a link to the lab as it stands" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button>
+<button class="tool side" type="button" aria-label="Hide the settings (S)" title="Hide the settings (S)" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM15 5v14"/></svg></button>
+<button class="tool full" type="button" aria-label="Full screen (F)" title="Full screen (F)" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+<button class="look" type="button" aria-label="View: colours and style" title="View: colours and style" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></svg></button>
+</div>
+</header>
+<script>
+// What the bar over a lab does: copy a link to it as it stands, hide its settings, and full screen. The page's own script sends "lab-ready" once
+// the lab is there, with `link()`, which writes its settings as they stand in an address.
+// A workbench, which over() in parts.mjs gives this bar, keeps its own ways: it sends `url()`, the whole address, `side()`, which hides or shows its panel and
+// leaves data-panel="hidden" on the root of the page while it is hidden, and in `keys` those of S and F that it hears itself.
+{
+  const [link, side, full] = ["link", "side", "full"].map((name) => document.querySelector(`.labbar .${name}`));
+  const told = document.querySelector(".labbar .told");
+  const section = document.querySelector(".demo");
+  let settings = () => "";
+  let why = () => ""; // the words for a state that no link can hold, a drawing by hand say
+  let bench = null;
+  let quiet = 0;
+  const say = (words) => {
+    told.textContent = words;
+    clearTimeout(quiet);
+    quiet = setTimeout(() => (told.textContent = ""), 4000);
+  };
+  const label = (button, words) => { button.title = words; button.setAttribute("aria-label", words); };
+  const isBare = () => (bench ? document.documentElement.dataset.panel === "hidden" : section.classList.contains("bare"));
+  const tell = () => {
+    side.setAttribute("aria-pressed", String(isBare()));
+    label(side, isBare() ? "Show the settings (S)" : "Hide the settings (S)");
+  };
+  const bare = (on) => {
+    if (bench) return bench.side();
+    section.classList.toggle("bare", on);
+    tell();
+    dispatchEvent(new Event("resize"));
+  };
+  const isFull = () => Boolean(document.fullscreenElement);
+  const fill = async () => {
+    try {
+      if (isFull()) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch { say("This browser keeps its bars"); }
+  };
+  link.addEventListener("click", async () => {
+    if (why()) return say(why());
+    const query = [settings(), isBare() ? "panel=off" : ""].filter(Boolean).join("&");
+    const url = bench ? String(bench.url()) : `${location.origin}${location.pathname}${query ? `?${query}` : ""}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      say("Link copied");
+    } catch {
+      history.replaceState(history.state, "", url);
+      dispatchEvent(new Event("lab-linked")); // so that the page takes it away again once a setting changes
+      say("The link is in the address bar");
+    }
+  });
+  side.addEventListener("click", () => bare(!isBare()));
+  full.addEventListener("click", fill);
+  const heard = (key) => Boolean(bench?.keys?.includes(key));
+  const filled = () => {
+    full.setAttribute("aria-pressed", String(isFull()));
+    label(full, `${isFull() ? "Leave full screen" : "Full screen"}${heard("f") ? "" : " (F)"}`);
+  };
+  document.addEventListener("fullscreenchange", filled);
+  // S and F count only once the lab is there, and only while the focus is in the lab or in its bar: somebody who speaks to the computer types letters without meaning a key.
+  // No key is taken from a lab that uses it, or from somebody who is typing.
+  addEventListener("keydown", (e) => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.target.closest?.("input:not([type=range], [type=checkbox], [type=radio]), textarea, select, dialog, [contenteditable]")) return;
+    const here = Boolean(e.target.closest?.(bench ? "main, #lab-bar" : ".demo, .labbar"));
+    if ((e.key === "s" || e.key === "S") && here && !heard("s") && !side.hidden) bare(!isBare());
+    else if ((e.key === "f" || e.key === "F") && here && !heard("f") && !full.hidden) fill();
+    else if (e.key === "Escape" && !bench && isBare() && !isFull()) bare(false);
+  });
+  // What only this lab has stands in the bar, and under it where the bar is too narrow for it.
+  const bar = document.querySelector(".labbar");
+  const own = globalThis.ResizeObserver && document.querySelector(".labbar .own");
+  const fit = () => {
+    if (own.contains(document.activeElement) && own.parentElement !== bar) return; // not from under somebody's fingers
+    link.before(own);
+    if (bar.scrollWidth > bar.clientWidth) bar.after(own);
+  };
+  if (own) {
+    let wide = 0;
+    new ResizeObserver(() => { if (wide !== (wide = bar.clientWidth)) fit(); }).observe(bar);
+  }
+  addEventListener("lab-ready", ({ detail }) => {
+    if (detail.url) {
+      bench = detail;
+      new MutationObserver(tell).observe(document.documentElement, { attributes: true, attributeFilter: ["data-panel"] });
+      tell();
+      filled();
+    } else settings = detail.link;
+    why = detail.why ?? why;
+    link.hidden = side.hidden = false;
+    full.hidden = !document.fullscreenEnabled;
+    if (own) fit();
+    if (!bench && new URLSearchParams(location.search).get("panel") === "off") bare(true);
+  });
+}
+</script>
 <div class="wrap">
   <header>
-    <div class="eyebrow">An interactive explainer · special relativity · navigating at near light speed</div>
     <h1>Relativistic Navigator</h1>
-    <p class="lede">Every star map is made of old light: each star is drawn where it was when the light now reaching you left it. Here you ride a rocket that accelerates steadily (1 g feels like home gravity) to any star or galaxy, and watch what changes as your speed approaches light's: how much time passes for you and for everyone else, how the sky crowds ahead of you, how fast other places' history plays, and why "now" far away has no single answer. Plan a ride (flip-and-burn: accelerate half way, turn round, brake) or fly a circular orbit at constant speed. Compare what a station at rest in the galaxy would measure with what you measure aboard, and look around the full 360° sky. Every number is computed live from the formulas of special relativity. 9,549 real stars, plus 20,000 to 600,000 points that fill the Milky Way and 20,000 for Andromeda at realistic density; any of them can be a destination.</p>
+    <p class="lede">Every star map is made of old light: each star is drawn where it was when the light now reaching you left it. Here you ride a rocket that accelerates steadily (1 g feels like home gravity) to any star or galaxy, and watch what changes as your speed approaches light's: how much time passes for you and for everyone else, how the sky crowds ahead of you, how fast other places' history plays, and why "now" far away has no single answer.</p>
+    <details>
+      <summary>What you can do here, and what the stars are</summary>
+      <p>Plan a ride (flip-and-burn: accelerate half way, turn round, brake) or fly a circular orbit at constant speed. Compare what a station at rest in the galaxy would measure with what you measure aboard, and look around the full 360° sky. Every number is computed live from the formulas of special relativity. 9,715 real stars, plus 20,000 to 600,000 points that fill the Milky Way and 20,000 for Andromeda at realistic density; any of them can be a destination.</p>
+    </details>
   </header>
 
   <div class="cols">
@@ -253,7 +1068,6 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       <div class="tgrid" id="tstepfwd"></div>
       <span class="note" id="tstepnote"></span>
     </div>
-    <label class="ctl" for="theme">Theme <select id="theme"><option value="auto" selected>Auto (system)</option><option value="dark">Dark</option><option value="light">Light</option></select></label>
   </section>
   <div class="panels" id="panels" role="group" aria-label="Show or hide panels">
     <span>Panels (hidden ones are not drawn):</span>
@@ -270,7 +1084,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   </div>
   </aside>
   <main class="main" id="main">
-  <div class="top">
+  <div class="maprow">
     <section class="panel chart" data-panel="chart" aria-labelledby="chart-h">
       <div class="controls">
         <h2 id="chart-h">Maps</h2>
@@ -506,7 +1320,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
       <button class="btn" id="open360" type="button">Open 360° view</button>
       <button class="btn" id="openxr" type="button">Enter VR</button>
       <span class="note" id="xrnote"></span>
-      <span class="note">Full screen (or full window) sky sphere: drag to look, pinch or wheel to zoom. Phone gyro and VR headsets (WebXR) work when this page is opened as an ordinary web page over HTTPS; some embedded viewers block motion sensors and XR. "Enter VR" goes straight into a headset. A control panel floats below your view (drag its title bar to move it; Panel − and + resize it): move through ship time, play, keep playing, change speed or frame, and turn the sky so that dead ahead is in front of you. Pinch (or pull the trigger) on a star to see what you are seeing of it, and fly there. The spacetime diagram below has its own 3D view and VR model.</span>
+      <span class="note">Full screen (or full window) sky sphere: drag to look, pinch or wheel to zoom. Phone gyro and VR headsets (WebXR) work when this page is opened as an ordinary web page over HTTPS; some embedded viewers block motion sensors and XR. "Enter VR" goes straight into a headset. A control panel floats below your view (drag its title bar to move it; Panel − and + resize it): move through ship time, play, keep playing, change speed or frame, and turn the sky so that dead ahead is in front of you. Pinch (or pull the trigger) on a star to see what you are seeing of it, and fly there. The spacetime diagram above has its own 3D view and VR model.</span>
     </div>
     <div id="sky-view-options">
     <div id="vrview-options" class="vrview-options" role="group" aria-label="View options" hidden>
@@ -575,6 +1389,43 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   </section>
   </main>
   </div>
+</div>
+<div class="below" data-kit="SRKit">
+<section class="read-more" aria-label="Read more">
+<dl>
+<dt>Documentation</dt><dd><a href="https://github.com/TonyXTYan/demo_SRKit_Navigator#readme">How the Navigator is built on SRKit, how it was checked, and what hasn't been tried</a></dd>
+
+<dt>Use it</dt><dd><a href="https://github.com/TonyXTYan/demo_SRKit_Navigator">The page, its views for other pages, and their sources</a><br>
+<a href="https://github.com/TonyXTYan/SRKit">SRKit, the engine under it, for Rust, JavaScript and Python</a></dd>
+</dl>
+</section>
+<section class="related" aria-labelledby="related-labs">
+<h2 id="related-labs">Related labs</h2>
+<ul class="elsewhere">
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/twins/">Twin paradox</a> <span>SRKit</span></li>
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/sky/">The sky at nearly the speed of light</a> <span>SRKit</span></li>
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/diagram/">Whose now is it?</a> <span>SRKit</span></li>
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/horizon/">Out of light's reach</a> <span>SRKit</span></li>
+<li><a href="https://tonyxtyan.github.io/SRKit/lab/hail/">Hail a ship with light</a> <span>SRKit</span></li>
+</ul>
+</section>
+<footer class="kits">
+<nav aria-label="Physics Kits">
+<a class="hub" href="https://tonyxtyan.github.io/PhysicsKits/">Physics Kits</a>
+<ul>
+<li><a href="https://tonyxtyan.github.io/QMKit/">QMKit</a> <span>Quantum mechanics</span></li>
+<li><a href="https://tonyxtyan.github.io/SRKit/">SRKit</a> <span>Special relativity</span></li>
+<li><a href="https://tonyxtyan.github.io/GRKit/">GRKit</a> <span>General relativity</span></li>
+<li><a href="https://tonyxtyan.github.io/EMKit/">EMKit</a> <span>Electromagnetism</span></li>
+<li><a href="https://tonyxtyan.github.io/ThermoKit/">ThermoKit</a> <span>Heat and statistical mechanics</span></li>
+<li><a href="https://github.com/TonyXTYan/CMKit">CMKit</a> <span>Classical mechanics</span></li>
+<li><a href="https://github.com/TonyXTYan/MathKit">MathKit</a> <span>Mathematics</span></li>
+</ul>
+</nav>
+<p><a href="https://github.com/TonyXTYan/demo_SRKit_Navigator#readme">Documentation</a>
+<a href="https://github.com/TonyXTYan/demo_SRKit_Navigator">Code</a>
+<a href="https://github.com/TonyXTYan/demo_SRKit_Navigator/blob/main/STAR-DATA.md">Star data</a></p>
+</footer>
 </div>
 
 <div class="seatbar" id="seatbar" role="group" aria-label="Ship time: drives every panel">
@@ -1265,7 +2116,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   'use strict';
   function SRKitNavigatorCore(document, opts = {}) {
   const N = window.SRKitNavigator;
-  // a view (opts.persist === false) remembers nothing between visits; the page keeps its panels, theme and settings
+  // a view (opts.persist === false) remembers nothing between visits; the page keeps its panels and settings
   const localStorage = opts.persist === false ? { getItem: () => null, setItem() {} }
     : { getItem: (k) => window.localStorage.getItem(k), setItem: (k, v) => window.localStorage.setItem(k, v) };
   const SIG = opts.signal ? { signal: opts.signal } : undefined;   // removes the window listeners when a view is destroyed
@@ -1498,7 +2349,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   try { const saved = JSON.parse(localStorage.getItem('nav.panels') || 'null'); if (saved) for (const k in PANEL) if (k in saved) PANEL[k] = !!saved[k]; } catch (e) { /* storage unavailable */ }
   if (opts.panels) for (const k in PANEL) PANEL[k] = !!opts.panels[k];
   function applyPanels() {
-    document.querySelectorAll('[data-panel]').forEach(el2 => {
+    document.querySelectorAll('main [data-panel], aside [data-panel]').forEach(el2 => {   // not the root of the page, where the bar says under this name whether the side column is there
       const k = el2.dataset.panel;
       el2.hidden = !PANEL[k] || (el2.id === 'planepanel' && S.mode !== 'transit') || (el2.id === 'loopnotes' && S.mode !== 'loop');
     });
@@ -3113,7 +3964,7 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   const lend = () => { ldrag = null; };
   look.addEventListener('pointerup', lend); look.addEventListener('pointercancel', lend);
   look.addEventListener('wheel', (e) => { e.preventDefault(); S.autofit = false; S.fov = Math.max(1e-9, Math.min(170 * D2R, S.fov * Math.exp(e.deltaY * 0.0015))); queueLookFrame(); }, { passive: false });
-  document.querySelectorAll('[data-look]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('button[data-look]').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.look, st = seat(S.tau);
     S.autofit = k === 'fit';
     if (k === 'ahead') { S.yaw = 0; S.pitch = 0; }
@@ -6830,20 +7681,16 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   { const ul = document.getElementById('tries');
     PRESETS.forEach((P, i) => { const li = document.createElement('li'); li.innerHTML = `<b>${P.t}.</b><p>${P.d}</p>`;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = 'Try it'; b.dataset.preset = String(i); b.addEventListener('click', () => applyPreset(P)); li.appendChild(b); ul.appendChild(li); }); }
-  // ---- the right-hand column: common destinations, the theme, and the trip card beside the panels on a wide screen
+  // ---- the right-hand column: common destinations, and the trip card beside the panels on a wide screen
   const DESTS = ['Proxima Centauri', 'Sirius', 'Vega', 'Betelgeuse', 'Pleiades', 'Orion Nebula', 'Galactic centre', 'Far side', 'Andromeda'].map(nm => OBJ.find(q => q.name === nm)).filter(Boolean);
   { const box = document.getElementById('dests');
     for (const o of DESTS) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.dataset.k = o.key; b.textContent = o.name; b.setAttribute('aria-pressed', 'false'); box.appendChild(b);
       b.addEventListener('click', () => { if (S.mode === 'transit') { S.sel = o.key; S.tau = null; stopPlay(); } else S.loopSel = o.key; render(); }); } }
   function syncDests() { const k = S.mode === 'transit' ? S.sel : S.loopSel; document.querySelector('#dests .ctl').textContent = S.mode === 'transit' ? 'Go to' : 'Follow';
     document.querySelectorAll('#dests button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k))); }
-  { const sel = document.getElementById('theme'); let th = 'auto'; try { th = localStorage.getItem('nav.theme') || 'auto'; } catch (e) { /* storage unavailable */ }
-    const apply = (v) => { if (v === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = v; };
-    sel.value = th; apply(th);
-    sel.addEventListener('change', () => { apply(sel.value); try { localStorage.setItem('nav.theme', sel.value); } catch (e) { /* storage unavailable */ } drawDynamic(true); }); }
   const WIDE = matchMedia('(min-width: 1100px)');
   function placeCard() {   // the trip card sits in the right-hand column on a wide screen, beside the maps on a narrow one
-    const card = document.querySelector('.panel.card'), side = document.getElementById('side'), top = document.querySelector('.top');
+    const card = document.querySelector('.panel.card'), side = document.getElementById('side'), top = document.querySelector('.maprow');
     if (WIDE.matches) { if (card.parentNode !== side) side.insertBefore(card, document.getElementById('panels')); }
     else if (card.parentNode !== top) top.appendChild(card);
   }
@@ -6862,12 +7709,106 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
     render, byKey, N, PANEL, S1, STX, drawDynamic, s1SetChart, s1SetAcross, stopPlay,
     skyMeter: () => ({ current: skySig(), settled: SKY.exposure.metered, busy: !!inlineMeterFrame || !!SKY.inlineScan }) });
   render();
-  // what a view needs: set up a ride, move ship time, change the theme, stop
-  const theme = (v) => { const sel = document.getElementById('theme'); if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change')); } };
-  return Object.freeze({ S, PANEL, PRESETS, S1, STX, applyPreset, render, drawDynamic, stopPlay, tauMax, s1SetChart, s1SetAcross, s1SetScale, stSwitch, theme });
+  // what the page and a view need: set up a ride, move ship time, change the theme, stop. A view has its colours from here; the page has them from the kits' shared pages (page.js)
+  const theme = (v) => { if (document.documentElement.dataset.theme !== v) document.documentElement.dataset.theme = v; drawDynamic(true); };
+  const find = (n) => OBJ.find((q) => q.name === n) || OBJ.find((q) => q.id === n);   // a star or place by its name, or by its catalogue number
+  return Object.freeze({ S, byKey, find, PANEL, PRESETS, S1, STX, applyPreset, render, drawDynamic, stopPlay, tauMax, s1SetChart, s1SetAcross, s1SetScale, stSwitch, theme });
   }
   root.SRKitNavigatorCore = SRKitNavigatorCore;
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
-<script>SRKitNavigatorCore(document, { page: true });</script>
+<script>/* The Navigator as a page of its own: starts the core on the whole document, and joins in with the bar that every lab of the Physics Kits has over it (tools/pages/lab.js).
+   The views that other pages show don't have this. AI-generated code. */
+(function () {
+  'use strict';
+  const nav = SRKitNavigatorCore(document, { page: true });
+  const { S, byKey } = nav, root = document.documentElement, LIVE = 'https://tonyxtyan.github.io/demo_SRKit_Navigator/';
+  const get = (id) => document.getElementById(id);
+
+  // The colours and the style belong to all pages of the kits, and their own script sets them before this one runs. The diagrams that are drawn in the page's colours follow.
+  for (const name of ['qmkit-theme', 'physics-kits-look']) window.addEventListener(name, () => nav.drawDynamic(true));
+
+  // ---- a link to the lab as it stands: every control that is not as the page opens with it, by its id. The order is that in which a link sets them, since a choice of ride resets the later ones,
+  // and the frame of a test traveller is there only once the travellers are.
+  const FIRST = ['mode', 'drive', 'loopr'];
+  const REST = ['stops', 'cap', 'forever', 'view', 'up', 'radius', 'zoom', 'density', 'proc', 'mapgalaxy', 'nmw', 'reach', 'depth', 'futcone', 'rings', 'labels',
+    's1across', 's1axis', 's1fade', 's1chart', 's1stars', 's1grid', 's1now', 's1flash', 's1fh', 's1fd', 's1sx', 's1stm', 's1scale', 's1core', 's1lock', 's1stretch',
+    'sttrav', 'stframe', 'stcount', 'stnow', 'stres', 'sthi', 'aberr', 'bgstars', 'vrsplat'];
+  const value = (id) => {
+    const e = get(id);
+    if (e.classList.contains('seg')) { const b = e.querySelector('[aria-pressed="true"]'); return b ? Object.values(b.dataset)[0] : ''; }
+    return e.type === 'checkbox' ? (e.checked ? 'on' : 'off') : e.value;
+  };
+  const set = (id, v) => {
+    const e = get(id);
+    if (value(id) === v) return;
+    if (e.classList.contains('seg')) { const b = [...e.querySelectorAll('button')].find((it) => Object.values(it.dataset)[0] === v); if (b && !b.disabled) b.click(); return; }
+    if (e.type === 'checkbox') { if (v !== 'on' && v !== 'off') return; e.checked = v === 'on'; }
+    else if (e.type === 'range') { if (!(+v >= +e.min && +v <= +e.max)) return; e.value = v; }
+    else { if (![...e.options].some((o) => o.value === v && !o.disabled)) return; e.value = v; }
+    e.dispatchEvent(new Event(e.type === 'range' ? 'input' : 'change'));
+  };
+  const opened = Object.fromEntries([...FIRST, ...REST].map((id) => [id, value(id)]));
+  const chosen = () => byKey.get(S.mode === 'transit' ? S.sel : S.loopSel);
+  const nameOf = (o) => [o.name, o.id].find((n) => n && nav.find(n) === o);   // none for a seeded star, which another visit could not find again
+  function query() {
+    const q = new URLSearchParams(), o = chosen();
+    for (const id of FIRST) if (value(id) !== opened[id]) q.set(id, value(id));
+    if (o && nameOf(o) && (S.mode !== 'transit' || o.key !== 'gc')) q.set('to', nameOf(o));
+    for (const id of REST) if (value(id) !== opened[id] || (id === 'zoom' && S.mode === 'loop')) q.set(id, value(id));   // each orbit sets a zoom of its own
+    if (S.tau) q.set('years', String(+S.tau.toPrecision(12)));
+    if (root.dataset.panel === 'hidden') q.set('panel', 'off');
+    return String(q);
+  }
+  function follow(q) {
+    if (![...q.keys()].some((k) => k === 'to' || k === 'years' || k in opened)) return;
+    nav.stopPlay();
+    for (const id of FIRST) if (q.has(id)) set(id, q.get(id));
+    const o = q.has('to') && nav.find(q.get('to'));
+    if (o) { if (S.mode === 'transit') { S.sel = o.key; S.tau = null; } else S.loopSel = o.key; nav.render(); }
+    for (const id of REST) if (q.has(id)) set(id, q.get(id));
+    const years = q.has('years') ? Number(q.get('years')) : 0;
+    if (Number.isFinite(years) && Math.abs(years) <= 1e9) S.tau = years;
+    nav.stopPlay(); nav.drawDynamic(true);
+  }
+
+  // ---- the ride's own column goes and comes back
+  function side(on = root.dataset.panel !== 'hidden') {
+    if (on) root.dataset.panel = 'hidden'; else delete root.dataset.panel;
+    window.dispatchEvent(new Event('resize'));
+  }
+  // inside another page, as in Claude's viewer, the address is that page's business, so the link goes to the Navigator's own
+  function address() {
+    const q = query(), here = window.top === window ? `${location.origin === 'null' ? 'file://' : location.origin}${location.pathname}` : LIVE;
+    return q ? `${here}?${q}` : here;
+  }
+  const why = () => (!chosen() || nameOf(chosen()) ? '' : 'A link can\'t hold a seeded star: pick one with a name');
+  let asked = new URLSearchParams();
+  try { asked = new URLSearchParams(location.search); } catch (e) { /* no address here */ }
+  follow(asked);
+  if (asked.get('panel') === 'off') side(true);
+  window.dispatchEvent(new CustomEvent('lab-ready', { detail: {
+    url: address, why, side: () => side(),
+  } }));
+
+  // The bar puts the link in this page's own address where it can't copy. Inside another page that isn't possible, since the link leads to another site, so there the bar only says so.
+  if (window.top !== window) document.addEventListener('click', async (e) => {
+    if (!e.target.closest('.labbar .link') || why()) return;
+    e.stopPropagation();
+    const told = document.querySelector('.labbar .told');
+    try { await navigator.clipboard.writeText(address()); told.textContent = 'Link copied'; }
+    catch (err) { told.textContent = 'This viewer doesn\'t let the page copy'; }
+    setTimeout(() => { told.textContent = ''; }, 4000);
+  }, true);
+
+  // The bar hears S and F in the panels and in itself. The ride's column and the ship-time bar are parts of this lab too.
+  window.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.repeat || !e.target.closest || !e.target.closest('#side, #seatbar') || e.target.closest('select, input:not([type=range], [type=checkbox])')) return;
+    const button = { s: 'side', f: 'full' }[(e.key || '').toLowerCase()], tool = button && document.querySelector(`.labbar .${button}`);
+    if (!tool || tool.hidden) return;
+    if (button === 'side' && e.target.closest('#side')) tool.focus();   // the column goes, and the focus with it
+    tool.click();
+  });
+})();
+</script>
 </body></html>

@@ -1,17 +1,19 @@
 # Navigator checks
 
-Build the page first (the commands are in the Navigator's [README](../README.md#building-and-checking)), or run `tools/check.sh`, which builds and runs all of these (`SKIP_BROWSER=1` leaves out the three browser checks). By hand, from the repository root:
+Build the page first (the commands are in the Navigator's [README](../README.md#building-and-checking)), or run `tools/check.sh`, which builds and runs all of these (`SKIP_BROWSER=1` leaves out the browser checks). By hand, from the repository root:
 
 ```sh
+node --test test/page.test.mjs
 node test/backend-parity.js
 node test/reach-traveller.js
 node test/sky-physics.js
 node test/browser-smoke.js
+node test/page-smoke.js
 node test/sky-smoke.js
 node test/views-smoke.js
 ```
 
-The browser checks (`browser-smoke.js`, `sky-smoke.js`, `views-smoke.js`) need Playwright and use its own Chromium; set `SRG_CHROMIUM` to use another browser, and `NODE_PATH` if Playwright is installed outside the checkout.
+The browser checks (`browser-smoke.js`, `page-smoke.js`, `sky-smoke.js`, `views-smoke.js`) need Playwright and use its own Chromium; set `SRG_CHROMIUM` to use another browser, and `NODE_PATH` if Playwright is installed outside the checkout.
 
 `backend-parity.js`, `reach-traveller.js` and `browser-smoke.js` were written for the first port of the Navigator, which used a Navigator-only Rust module. The backend they load now is SRKit's general engine behind `src/srkit-navigator.js`, so they are the acceptance test for the port: 7,145 and 926 assertions against the original equations, and 61 browser checks.
 
@@ -38,6 +40,14 @@ file navigation is unavailable and instead boots the same standalone HTML with
 all HTTP requests blocked. Other navigation failures remain failures. It checks
 page errors and visible numerical readouts. Device sensors, headset hardware and the optional external three.js
 renderer are outside this backend-port smoke test.
+
+`page.test.mjs` checks what stands round the panels, in Node: the shared parts of the Physics Kits are
+as they were taken, the page has every part that its scripts ask for, the credits stand, words have the
+contrast to be read in every style, and the views have none of the page's theme.
+
+`page-smoke.js` checks the same in a browser: each style on a wide window and a phone's, the menu for
+colours and style, the button that hides the ride's column, and that a copied link opens the ride and
+the controls as they stood. With `PAGE_SHOTS=<dir>` it saves screenshots.
 
 `views-smoke.js` checks `srkit-views.js` in a browser: every panel mounts, draws, follows ship time and fits its box, with no page errors; for the sky, the map and the spacetime chart, a view draws the same pixels as the same panel of a freshly loaded Navigator page, given the same ride and size (under 1% may differ); `destroy()` removes a view. With `VIEWS_SHOTS=<dir>` it saves screenshots.
 
