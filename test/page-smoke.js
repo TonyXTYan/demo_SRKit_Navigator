@@ -6,7 +6,8 @@
 //  - the menu for colours and style changes both, and the bar hides and shows the ride's column;
 //  - a copied link opens the ride and the controls as they stood;
 //  - the way back, the ship-time bar and the row of kits can all be reached.
-// Needs Playwright, as browser-smoke.js does (SRG_CHROMIUM selects a browser executable). With PAGE_SHOTS=<dir> it saves screenshots.
+// Needs Playwright, as browser-smoke.js does (SRG_CHROMIUM selects a browser executable). With PAGE_SHOTS=<dir> it saves screenshots,
+// and with PAGE_SHOTS_LOG=1 it writes them into the log too, for runs whose artifacts can't be downloaded.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
@@ -40,8 +41,12 @@ async function main() {
   const shot = async (page, name, at) => {
     if (!shots) return;
     await page.evaluate((id) => (id ? document.querySelector(id).scrollIntoView({ block: 'start' }) : scrollTo(0, 0)), at);
-    await page.waitForTimeout(1200);
-    await page.screenshot({ path: path.join(shots, `${name}.png`) });
+    await page.waitForTimeout(700);
+    await save(page, name);
+  };
+  const save = async (page, name) => {
+    const picture = await page.screenshot({ path: path.join(shots, `${name}.jpg`), type: 'jpeg', quality: 60 });
+    if (process.env.PAGE_SHOTS_LOG) console.log(`SHOT ${name} ${picture.toString('base64')}`);
   };
   try {
     for (const [size, width, height] of [['wide', 1440, 900], ['phone', 390, 844]]) for (const [style, look, colours] of [['dark', 'modern', 'dark'], ['light', 'modern', 'light'], ['academic', 'academic', 'light'], ['academic-dark', 'academic', 'dark']]) {
@@ -59,13 +64,13 @@ async function main() {
         await shot(page, `${name}-tries`, '#stage-h');
       }
       const end = await page.evaluate(async () => {
-        scrollTo(0, document.documentElement.scrollHeight); await new Promise((r) => setTimeout(r, 600));
+        for (let i = 0; i < 3; i++) { scrollTo(0, document.documentElement.scrollHeight); await new Promise((r) => setTimeout(r, 300)); }   // panels are drawn, and grow, as they come into sight
         const kits = document.querySelector('.below .kits').getBoundingClientRect(), ship = document.getElementById('seatbar').getBoundingClientRect(), bar = document.querySelector('.labbar').getBoundingClientRect();
-        return { clear: kits.bottom <= ship.top + 1, bar: bar.top };
+        return { kits: kits.bottom, ship: ship.top, bar: bar.top };
       });
-      soft(end.clear, `${name}: the row of kits can be read above the ship-time bar`);
+      soft(end.kits <= end.ship + 1, `${name}: the row of kits can be read above the ship-time bar (${end.kits} and ${end.ship})`);
       soft(Math.abs(end.bar) < 1, `${name}: the bar stays at the top`);
-      if (shots) { await page.waitForTimeout(600); await page.screenshot({ path: path.join(shots, `${name}-end.png`) }); }
+      if (shots) await save(page, `${name}-end`);
       await context.close();
     }
 

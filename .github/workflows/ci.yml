@@ -33,7 +33,7 @@ jobs:
           npx playwright install --with-deps chromium
           node test/browser-smoke.js
       - name: The page round the panels in a browser
-        run: PAGE_SHOTS="$RUNNER_TEMP/page-shots" node test/page-smoke.js
+        run: PAGE_SHOTS="$RUNNER_TEMP/page-shots" PAGE_SHOTS_LOG=1 node test/page-smoke.js
       - name: Sky renderers in a browser
         run: node test/sky-smoke.js
       - name: Views in a browser
