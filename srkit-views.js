@@ -6257,7 +6257,7 @@
   // what the page and a view need: set up a ride, move ship time, change the theme, stop. A view has its colours from here; the page has them from the kits' shared pages (page.js)
   const theme = (v) => { if (document.documentElement.dataset.theme !== v) document.documentElement.dataset.theme = v; drawDynamic(true); };
   const find = (n) => OBJ.find((q) => q.name === n) || OBJ.find((q) => q.id === n);   // a star or place by its name, or by its catalogue number
-  return Object.freeze({ S, byKey, find, PANEL, PRESETS, S1, STX, applyPreset, render, drawDynamic, stopPlay, tauMax, s1SetChart, s1SetAcross, s1SetScale, stSwitch, theme });
+  return Object.freeze({ S, byKey, find, PANEL, PRESETS, S1, STX, applyPanels, applyPreset, render, drawDynamic, stopPlay, tauMax, s1SetChart, s1SetAcross, s1SetTarget, s1SetScale, stSwitch, theme });
   }
   root.SRKitNavigatorCore = SRKitNavigatorCore;
 })(typeof window !== 'undefined' ? window : globalThis);

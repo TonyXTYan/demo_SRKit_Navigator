@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const nav = SRKitNavigatorCore(document, { page: true });
-  const { S, byKey } = nav, root = document.documentElement, LIVE = 'https://tonyxtyan.github.io/demo_SRKit_Navigator/';
+  const { S, S1, STX, PANEL, byKey } = nav, root = document.documentElement, LIVE = 'https://tonyxtyan.github.io/demo_SRKit_Navigator/';
   const get = (id) => document.getElementById(id);
 
   // The colours and the style belong to all pages of the kits, and their own script sets them before this one runs. The diagrams that are drawn in the page's colours follow.
@@ -13,7 +13,7 @@
   // and the frame of a test traveller is there only once the travellers are.
   const FIRST = ['mode', 'drive', 'loopr'];
   const REST = ['stops', 'cap', 'forever', 'view', 'up', 'radius', 'zoom', 'density', 'proc', 'mapgalaxy', 'nmw', 'reach', 'depth', 'futcone', 'rings', 'labels',
-    's1across', 's1axis', 's1fade', 's1chart', 's1stars', 's1grid', 's1now', 's1flash', 's1fh', 's1fd', 's1sx', 's1stm', 's1scale', 's1core', 's1lock', 's1stretch',
+    's1across', 's1fade', 's1chart', 's1stars', 's1grid', 's1now', 's1flash', 's1fh', 's1fd', 's1sx', 's1stm', 's1scale', 's1core', 's1lock', 's1stretch',
     'sttrav', 'stframe', 'stcount', 'stnow', 'stres', 'sthi', 'aberr', 'bgstars', 'vrsplat'];
   const value = (id) => {
     const e = get(id);
@@ -32,25 +32,41 @@
   const opened = Object.fromEntries([...FIRST, ...REST].map((id) => [id, value(id)]));
   const chosen = () => byKey.get(S.mode === 'transit' ? S.sel : S.loopSel);
   const nameOf = (o) => [o.name, o.id].find((n) => n && nav.find(n) === o);   // none for a seeded star, which another visit could not find again
+  // Stars that were picked in the spacetime charts have no place in the lists of a page that opens afresh, so a link names them.
+  const axis = () => (S1.target && S1.target !== 'dest' ? byKey.get(S1.target) : null);
+  const picked = () => (STX.frame === 'pick' && STX.pick && !STX.pick.trav ? STX.pick : null);
+  // The panels that are there: a link says which, unless they are those of a first visit.
+  const switches = [...document.querySelectorAll('#panels input')], usual = switches.filter((i) => i.defaultChecked).map((i) => i.value).join(',');
+  const panels = () => switches.filter((i) => PANEL[i.value]).map((i) => i.value).join(',');
   function query() {
     const q = new URLSearchParams(), o = chosen();
     for (const id of FIRST) if (value(id) !== opened[id]) q.set(id, value(id));
     if (o && nameOf(o) && (S.mode !== 'transit' || o.key !== 'gc')) q.set('to', nameOf(o));
     for (const id of REST) if (value(id) !== opened[id] || (id === 'zoom' && S.mode === 'loop')) q.set(id, value(id));   // each orbit sets a zoom of its own
+    if (axis() && nameOf(axis())) q.set('s1axis', nameOf(axis()));
+    if (STX.frame === 'pick') { if (STX.pick.trav) q.set('stframe', STX.pick.key); else if (nameOf(picked())) q.set('stpick', nameOf(picked())); else q.delete('stframe'); }
+    if (panels() !== usual) q.set('show', panels() || 'none');
     if (S.tau) q.set('years', String(+S.tau.toPrecision(12)));
     if (root.dataset.panel === 'hidden') q.set('panel', 'off');
     return String(q);
   }
   function follow(q) {
-    if (![...q.keys()].some((k) => k === 'to' || k === 'years' || k in opened)) return;
+    if (![...q.keys()].some((k) => ['to', 'years', 's1axis', 'stpick', 'show'].includes(k) || k in opened)) return;
     nav.stopPlay();
+    // for this visit alone: the visitor's own choice of panels stays as it was saved
+    const show = (q.get('show') || usual).split(','), known = show.filter((k) => switches.some((i) => i.value === k)), there = known.length || q.get('show') === 'none' ? known : usual.split(',');
+    for (const i of switches) PANEL[i.value] = there.includes(i.value);
+    nav.applyPanels();
     for (const id of FIRST) if (q.has(id)) set(id, q.get(id));
     const o = q.has('to') && nav.find(q.get('to'));
     if (o) { if (S.mode === 'transit') { S.sel = o.key; S.tau = null; } else S.loopSel = o.key; nav.render(); }
     for (const id of REST) if (q.has(id)) set(id, q.get(id));
+    const along = q.has('s1axis') && nav.find(q.get('s1axis')), from = q.has('stpick') && nav.find(q.get('stpick'));
+    if (along) nav.s1SetTarget(along.key);
+    if (from) { STX.pick = from; nav.stSwitch('pick'); }
     const years = q.has('years') ? Number(q.get('years')) : 0;
     if (Number.isFinite(years) && Math.abs(years) <= 1e9) S.tau = years;
-    nav.stopPlay(); nav.drawDynamic(true);
+    nav.stopPlay(); nav.render();
   }
 
   // ---- the ride's own column goes and comes back
@@ -63,7 +79,8 @@
     const q = query(), here = window.top === window ? `${location.origin === 'null' ? 'file://' : location.origin}${location.pathname}` : LIVE;
     return q ? `${here}?${q}` : here;
   }
-  const why = () => (!chosen() || nameOf(chosen()) ? '' : 'A link can\'t hold a seeded star: pick one with a name');
+  const named = (o) => !o || !!nameOf(o);
+  const why = () => (named(chosen()) && (S1.across !== 'axis' || named(axis())) && (!PANEL.st || named(picked())) ? '' : 'A link can\'t hold a seeded star: pick one with a name');
   let asked = new URLSearchParams();
   try { asked = new URLSearchParams(location.search); } catch (e) { /* no address here */ }
   follow(asked);

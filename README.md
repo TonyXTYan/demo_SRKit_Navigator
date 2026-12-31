@@ -72,7 +72,7 @@ python3 -I src/build_stars.py build /path/to/empty/dir src/stars.json
 The bar at the top, the colours and styles, the type and the row of kits at the bottom are those of every lab of the Physics Kits. They come from `tools/pages/`, a copy of the shared pages at the commit that its `pin.json` names: change them there and take them again with `take.mjs`, never here.
 
 - **Colours and style.** The circle in the bar has light, dark or the device's colours, and Modern or Academic. The choice holds on the pages of all kits. The maps, the sky and the spacetime charts stay on black in every style, since they are star fields and their colours mean something.
-- **Links.** The bar copies a link to the lab as it stands: the ride, the ship time, and every control that isn't as the page opens with it. `src/page.js` lists them. Where a chart was dragged or zoomed to isn't in the link, and a seeded star can't be, since it has no name to find it by.
+- **Links.** The bar copies a link to the lab as it stands: the ride, the ship time, the panels that are shown, the star that a chart's axis or frame was set to, and every control that isn't as the page opens with it. `src/page.js` lists them. Where a chart was dragged or zoomed to isn't in the link, and a seeded star can't be, since it has no name to find it by.
 - **The ride's column.** The bar's button, or S, hides it and gives its room to the panels.
 - **The views** (below) have none of this. They keep the styles in `src/navigator.src.html`, so a page that shows one looks as before.
 

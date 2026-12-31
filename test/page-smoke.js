@@ -136,6 +136,26 @@ async function main() {
     soft(await orbit.evaluate(() => { const { S } = window.__navigatorTest; return S.mode === 'loop' && S.loopR === 0 && S.zoom === 120000; }), 'a link opens an orbit, at the zoom that was chosen');
     soft(await orbit.evaluate(() => document.getElementById('stframe').value) === frame, 'and the frame of a test traveller');
     await orbit.close();
+    // the panels, and stars that were picked in the spacetime charts, which a fresh page's lists don't have
+    const chart = await open(context);
+    await chart.locator('#panels input[value="st"]').check();
+    await chart.locator('#panels input[value="notes"]').uncheck();
+    const vega = await chart.evaluate(() => {
+      const nav = window.__navigatorTest, star = nav.find('Vega');
+      nav.s1SetAcross('axis'); nav.s1SetTarget(star.key); nav.STX.pick = star; nav.stSwitch('pick');
+      return star.key;
+    });
+    await chart.locator('.labbar .link').click(); await chart.waitForTimeout(100);
+    const sent = (await chart.evaluate(() => navigator.clipboard.readText())).slice(base.length);
+    await chart.close();
+    const saved = JSON.stringify({ chart: false, card: true, strip: true, st: false, st1: false, pano: true, look: true, plane: true, notes: true, debug: false });
+    const visitor = await browser.newContext({ viewport: { width: 1280, height: 860 }, reducedMotion: 'reduce', colorScheme: 'dark' });
+    await visitor.addInitScript((it) => { localStorage.setItem('nav.panels', it); }, saved);
+    const got = await open(visitor, sent);
+    const there = await got.evaluate(() => { const { S1, STX, PANEL } = window.__navigatorTest; return { panels: Object.keys(PANEL).filter((k) => PANEL[k]).sort().join(), axis: S1.target, across: S1.across, frame: STX.frame, pick: STX.pick && STX.pick.key, saved: localStorage.getItem('nav.panels') }; });
+    assert.deepEqual(there, { panels: 'card,chart,debug,look,pano,plane,st,st1,strip', axis: vega, across: 'axis', frame: 'pick', pick: vega, saved }, sent); checks++;
+    soft(await got.locator('#stc').isVisible() && await got.locator('#map').isVisible() && !(await got.locator('#frame-h').isVisible()), 'a link shows the panels that were there, whatever the visitor had');
+    await visitor.close();
     const odd = await open(context, '?drive=7&to=Nowhere&radius=constructor&years=abc&s1stretch=99');
     soft(await odd.evaluate(() => { const { S } = window.__navigatorTest; return S.g === 1 && S.sel === 'gc' && S.radius === 'lin' && S.tau === 0; }), 'a link with nonsense in it opens the page as usual');
     await odd.close();
