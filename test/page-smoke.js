@@ -66,8 +66,10 @@ async function main() {
       const end = await page.evaluate(async () => {
         for (let i = 0; i < 3; i++) { scrollTo(0, document.documentElement.scrollHeight); await new Promise((r) => setTimeout(r, 300)); }   // panels are drawn, and grow, as they come into sight
         const kits = document.querySelector('.below .kits').getBoundingClientRect(), ship = document.getElementById('seatbar').getBoundingClientRect(), bar = document.querySelector('.labbar').getBoundingClientRect();
-        return { kits: kits.bottom, ship: ship.top, bar: bar.top };
+        const head = document.getElementById('related-labs'), first = document.querySelector('.below .elsewhere li');
+        return { kits: kits.bottom, ship: ship.top, bar: bar.top, head: head.getBoundingClientRect().left + parseFloat(getComputedStyle(head).paddingLeft), first: first.getBoundingClientRect().left };
       });
+      soft(Math.abs(end.head - end.first) < 1 && end.first > 8, `${name}: the related labs line up with their heading (${end.first} and ${end.head})`);
       soft(end.kits <= end.ship + 1, `${name}: the row of kits can be read above the ship-time bar (${end.kits} and ${end.ship})`);
       soft(Math.abs(end.bar) < 1, `${name}: the bar stays at the top`);
       if (shots) await save(page, `${name}-end`);

@@ -83,4 +83,6 @@ h3.sub { font: 500 15px/1.4 var(--sans); }
 @media (max-width: 720px) { :root[data-theme][data-theme] { --foot: 96px; } }
 @media (max-width: 400px) { .seatbar .sbread { font-size: 10px; } }
 @media (pointer: coarse) { .seg button, .seg button + button, .btn, .wrap select { min-height: 40px; } }
+/* the shared sheet for pages with styles of their own leaves this list at the edge of the screen in the Academic style */
+[data-look="academic"] .below .elsewhere { padding-inline: var(--gutter); }
 @media print { .seatbar, #lab-bar { display: none; } }
