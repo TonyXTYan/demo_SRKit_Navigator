@@ -17,6 +17,8 @@ read = lambda name: open(os.path.join(here, name), encoding='utf-8').read()
 page = open(src, encoding='utf-8').read()
 style = re.search(r'<style>\n(.*?)</style>\n', page, re.S)
 markup = re.search(r'</style>\n(.*?)<script type="application/json" id="stars">', page, re.S)
+# the bar and the row of kits are for the page alone
+html = re.sub(r'<!--SHARED_\w+-->\n', '', markup.group(1)) if markup else ''
 assert style and markup, 'the page source has its styles, then its markup, then the star table'
 backend, core, views = read('srkit-backend.js'), read('navigator-core.js'), read('views.js')
 version = re.search(r'^version = "([^"]+)"', open(os.path.join(here, '..', 'srkit', 'Cargo.toml'), encoding='utf-8').read(), re.M).group(1)
@@ -30,7 +32,7 @@ head = ('/* srkit-views.js: the Relativistic Navigator\'s panels as components. 
         '   Contains information from the SIMBAD database, operated at CDS, Strasbourg, France, which is made available under\n'
         '   the ODbL. Proper names from the IAU Catalog of Star Names (IAU Working Group on Star Names). */\n')
 page_data = ('(function (root) {\n  root.SRKitViewsPage = Object.freeze({ version: ' + json.dumps(version)
-             + ',\n    css: ' + json.dumps(style.group(1)) + ',\n    html: ' + json.dumps(markup.group(1))
+             + ',\n    css: ' + json.dumps(style.group(1)) + ',\n    html: ' + json.dumps(html)
              + ',\n    stars: ' + json.dumps(stars) + ' });\n})(typeof window !== \'undefined\' ? window : globalThis);\n')
 js = head + backend + '\n' + page_data + core + views
 open(out, 'w', encoding='utf-8').write(js)

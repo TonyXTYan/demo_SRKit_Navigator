@@ -1,0 +1,86 @@
+/* The Navigator's page in the kits' theme. Its own sheet, in navigator.src.html, also dresses the views that other pages show (views.js), so what stands here is for the page alone.
+   The colours and the bar come from tools/pages/, which tools/site.mjs puts in front of this. The colours of the ship, home and the destination mean something in the pictures and stay. */
+:root[data-theme][data-theme] {
+  --head: 49px; --foot: 62px;
+  --bg: var(--paper); --panel: var(--paper); --muted: var(--soft); --rule: var(--line); --grid: var(--line); --bar: var(--paper); --tip: var(--paper);
+  --font-display: var(--serif); --font-body: var(--sans);
+}
+:root[data-look="academic"][data-look][data-theme] { --font-display: var(--prose); }
+/* The same three, dark enough for words on white. Not on the root: the maps and charts take their colours from there, and they stand on black. */
+[data-theme="light"] .wrap { --seat: #b86a00; --home: #0b7ea3; --dest: #6d4fc4; }
+[hidden] { display: none !important; }
+/* What is drawn over the black of space keeps the dark colours in every style. */
+.mapnav, .vr { --well: #0d0c11; --paper: #000000; --soft: #a9a6b6; --line: #34323f; --edge: #5d5a6b; --strong: #ffffff; --button: #1c1c1f; --chosen: #5a5a5a; --link: #8fb6f2;
+  --ink: #f1eff6; --muted: #a9a6b6; --rule: #34323f; --panel: #0d0c11; --bg: #000000; --tip: #0d0c11; }
+
+/* --- the page --- */
+html { scroll-padding-top: calc(var(--head) + 12px); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; padding: 0 0 var(--foot); font: 15px/1.5 var(--sans); overflow-x: clip; }
+.wrap { --gutter: clamp(16px, 4vw, 48px); isolation: isolate; max-width: none; margin: 0; padding: 20px max(var(--gutter), env(safe-area-inset-right, 0px)) 0 max(var(--gutter), env(safe-area-inset-left, 0px)); }
+.wrap a { color: var(--ink); text-underline-offset: 0.25em; text-decoration-color: var(--soft); }
+.wrap > header { gap: 8px; }
+#lab-bar .side { align-content: center; } /* the page has a .side of its own */
+h1, h2 { font-family: var(--serif); font-weight: 500; letter-spacing: 0; text-transform: none; line-height: 1.1; }
+h1 { font-size: clamp(1.9rem, 4.5vw, 2.5rem); }
+h2 { font-size: 1.5rem; }
+h3.sub { font: 500 15px/1.4 var(--sans); }
+.lede, .lede + details { max-width: 78ch; color: var(--soft); }
+.lede + details summary { width: fit-content; color: var(--ink); cursor: pointer; }
+.lede + details p { margin: 6px 0 0; }
+:is(button, select, canvas, input, [tabindex], summary, a):focus-visible { outline: 2px solid var(--strong); outline-offset: 2px; }
+
+/* --- the panels: pictures on the page's own background, so nothing frames them --- */
+.cols, .main, .side { gap: 0; }
+.panel { padding: 24px 0; background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; gap: 12px; }
+.main > .maprow > .panel { border-top: 0; }
+.maprow { gap: 0 clamp(20px, 2.5vw, 36px); border-top: 1px solid var(--line); }
+.trio { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 clamp(20px, 2.5vw, 36px); }
+:is(#map, #s1c, #stc, #pano, #look, .look-stage canvas) { border-radius: var(--corner); }
+.cap { color: var(--soft); }
+.dbg .stale, .id { color: var(--ink); }
+.tip { border-color: var(--edge); border-radius: var(--corner); box-shadow: 0 12px 32px rgb(0 0 0 / 0.35); }
+.tip b, .route { font-weight: 500; letter-spacing: 0; }
+.badge { border-radius: var(--corner); background: none; }
+.tries li { border-radius: var(--corner); }
+
+/* --- the controls, as in the kits' labs --- */
+.ctl { font-size: 14px; }
+.seg { gap: 6px; border: 0; border-radius: 0; overflow: visible; }
+.seg button, .seg button + button, .btn { min-height: 34px; padding: 4px 12px; font: 14px/1.25 var(--sans); background: none; border: 1px solid var(--rule); border-radius: var(--corner); }
+.seg.big button { min-height: 38px; padding: 4px 16px; font-size: 15px; font-weight: 400; }
+:is(.seg button, .btn, .commit):hover:not(:disabled) { border-color: var(--strong); }
+.seg button[aria-pressed="true"], .dests .btn[aria-pressed="true"], #map3d[aria-pressed="true"] { color: var(--bg); background: var(--ink); border-color: var(--ink); }
+.dests .btn { padding: 4px 10px; }
+.tstep { gap: 6px; } .tstep .tgrid { gap: 4px; }
+.tstep .btn { padding: 4px 1px; font-size: 12.5px; }
+:is(.tstep #tplay, .loopbtn)[aria-pressed="true"] { color: #000; background: #f2a63e; border-color: #f2a63e; }
+.wrap select { min-height: 34px; padding: 0 8px; font: 14px var(--sans); background: var(--well); border-color: var(--line); border-radius: var(--corner); }
+.wrap input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--ink); }
+.wrap input[type="range"], .seatbar input[type="range"] { accent-color: var(--ink); }
+.commit { min-height: 44px; font: 500 15px/1.25 var(--sans); border: 1px solid var(--seat); border-radius: var(--corner); }
+.mapnav .btn, .vrbar .btn, .vrbar .seg button { min-height: 34px; background: rgb(13 12 17 / 0.85); }
+.vrbar .seg { background: none; }
+.vrbar :is(.btn, .seg button)[aria-pressed="true"] { color: #000; background: var(--ink); }
+.vrbar .loopbtn[aria-pressed="true"] { background: #f2a63e; }
+.side > .panels { gap: 8px 16px; padding: 18px 0; font-size: 14px; background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+.seatbar { border-top: 1px solid var(--line); box-shadow: none; }
+.seatbar .btn { padding: 4px 10px; }
+[data-look="academic"] :is(.tstep #tplay, .loopbtn)[aria-pressed="true"] { color: #000 !important; background-color: #f2a63e !important; }
+
+/* --- the ride's own column, which the bar can hide --- */
+@media (min-width: 1100px) {
+  .cols { grid-template-columns: minmax(0, 1fr) clamp(340px, 26vw, 420px); column-gap: clamp(20px, 2.5vw, 36px); }
+  .side { top: var(--head); max-height: calc(100vh - var(--head) - var(--foot)); max-height: calc(100svh - var(--head) - var(--foot)); padding-right: 4px; }
+  .side .panels { padding: 18px 0; }
+  .side > .panel { padding: 18px 0; }
+  .lede { max-width: 118ch; }
+  .mapbox:has(> #map) { width: min(100%, calc(100vh - 190px)); margin-inline: auto; }
+  #map { width: 100%; }
+  [data-panel="hidden"] .cols { grid-template-columns: minmax(0, 1fr); }
+}
+[data-panel="hidden"] .side { display: none; }
+@media (max-width: 900px) { .trio { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) { :root[data-theme][data-theme] { --foot: 96px; } }
+@media (max-width: 400px) { .seatbar .sbread { font-size: 10px; } }
+@media (pointer: coarse) { .seg button, .seg button + button, .btn, .wrap select { min-height: 40px; } }
+@media print { .seatbar, #lab-bar { display: none; } }

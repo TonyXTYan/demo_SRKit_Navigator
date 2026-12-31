@@ -24,11 +24,13 @@ The page began as a design mockup for *The Special Relativity Game* (`docs/desig
 | `srkit-views.js` | The Navigator's panels as components for other pages: one script, built from the same sources ([Views](#views)). Committed, checked like the page |
 | `src/navigator.src.html` | The page's source: styles and markup, with placeholders for the star list, the engine and the page logic |
 | `src/navigator-core.js` | The page logic: controls, charts, sampling and drawing, as one function that the page calls with its document and a view calls with its own |
+| `src/page.js`, `src/page.css` | What is for the page alone: the link to the lab as it stands, the button that hides the ride's column, and the kits' theme over the source's own styles |
+| `tools/pages/`, `tools/site.mjs` | The [shared pages](#the-page-round-the-panels) of the Physics Kits, copied, and what the Navigator takes from them |
 | `src/views.js` | `SRKitViews`: mounts one panel of the core in a shadow root |
 | `src/build_views.py` | Builds `srkit-views.js` from the engine, the star list, the page's styles and markup, the core and `views.js` |
 | `src/srkit-navigator.js` | The adapter: the Navigator's calls mapped onto SRKit's general API |
 | `src/build_srkit.py` | Builds SRKit and joins it with the adapter into the generated `src/srkit-backend.js` (not tracked) |
-| `src/build_nav.py` | Injects the star list and the backend; `--standalone` adds the HTML skeleton |
+| `src/build_nav.py` | Injects the star list, the backend and the shared parts; `--standalone` adds the HTML skeleton |
 | `src/build_stars.py` | Builds `src/stars.json` from SIMBAD and the IAU Catalog of Star Names |
 | `src/stars.json` | 9,715 stars (V ≤ 6.5, plus everything SIMBAD has within 50 ly) in galactic coordinates. Its licence is not the code's: [`STAR-DATA.md`](STAR-DATA.md) |
 | `test/` | Comparisons with the original equations, and browser checks: [`test/README.md`](test/README.md) |
@@ -38,7 +40,7 @@ The page began as a design mockup for *The Special Relativity Game* (`docs/desig
 
 ## Building and checking
 
-From the repository root, with Python 3, Node and SRKit's pinned Rust toolchain (`srkit/rust-toolchain.toml`):
+From the repository root, with Python 3, Node 22 and SRKit's pinned Rust toolchain (`srkit/rust-toolchain.toml`):
 
 ```sh
 python3 -I src/build_srkit.py
@@ -46,10 +48,12 @@ python3 -I src/build_nav.py src/navigator.src.html src/stars.json \
   relativistic-navigator.html --standalone
 python3 -I src/build_views.py src/navigator.src.html src/stars.json \
   srkit-views.js
+node --test test/page.test.mjs
 node test/backend-parity.js
 node test/reach-traveller.js
 node test/sky-physics.js
 node test/browser-smoke.js        # needs Playwright
+node test/page-smoke.js           # needs Playwright
 node test/sky-smoke.js            # needs Playwright
 node test/views-smoke.js          # needs Playwright
 ```
@@ -62,6 +66,15 @@ To rebuild the star table from fresh downloads (about 4 MB; the second SIMBAD ad
 python3 -I src/build_stars.py fetch /path/to/empty/dir
 python3 -I src/build_stars.py build /path/to/empty/dir src/stars.json
 ```
+
+## The page round the panels
+
+The bar at the top, the colours and styles, the type and the row of kits at the bottom are those of every lab of the Physics Kits. They come from `tools/pages/`, a copy of the shared pages at the commit that its `pin.json` names: change them there and take them again with `take.mjs`, never here.
+
+- **Colours and style.** The circle in the bar has light, dark or the device's colours, and Modern or Academic. The choice holds on the pages of all kits. The maps, the sky and the spacetime charts stay on black in every style, since they are star fields and their colours mean something.
+- **Links.** The bar copies a link to the lab as it stands: the ride, the ship time, and every control that isn't as the page opens with it. `src/page.js` lists them. Where a chart was dragged or zoomed to isn't in the link, and a seeded star can't be, since it has no name to find it by.
+- **The ride's column.** The bar's button, or S, hides it and gives its room to the panels.
+- **The views** (below) have none of this. They keep the styles in `src/navigator.src.html`, so a page that shows one looks as before.
 
 ## Views
 
@@ -128,7 +141,7 @@ Most rows record what was checked while the page was a mockup in the game's repo
 | Separate scales, orbit lines, flash densities, Things to try | Every scale and every pairing of separate space and time functions (21), in all four charts and three ways across, on the Proxima ride and the 100 ly orbit: 504 draws, no errors. In each, you are on the plot, the hover's inverse lands within 0.05 px, and every seen body sits on the drawn past cone. On orbits under a scale, redrawing with 25 times the budget changes at most 0.3 % of pixels (the orbit radar chart along the axis: 53 pixels, before 35,387). Flash densities per source up to 10 per grid step: about 25 ms settled and 15 ms playing. All 15 "Try it" presets apply their ride, time and panel settings and scroll to their panel, with no errors and no horizontal scroll at 390 px |
 | Ship time steps and beyond the ride | Steps of 0.1 yr to 1 Myr either way, Play/Pause, Launch, Flip and Arrival in the right-hand column. Ship time before launch (waiting at home) and after arrival (at rest there), from −1 Myr to +1 Myr, on a one-way ride, a round trip and an orbit: every panel draws, with no errors and no NaN in the read-outs. Leaving the 2D plane lands exactly on the 1D chart (0.0 px after panning and zooming) |
 | Animated changes of the way across, build stamp | Filmed frame by frame in headless Chromium (frozen at 0, ¼, ½, ¾ and 1): distance ↔ axis morph point by point; axis, distance → 2D plane in stages (the lines the 1D chart has move into the plane, then it tilts, then the 3D-only lines fade in; the start frame puts every body on the 1D chart's pixels, 0.00 px); 2D plane → axis or distance the same backwards (lands on the 1D chart to 0.00 px, also after panning and zooming); on a transit and an orbit. Each ends in the mode asked for, also in real time and when the choice changes mid-tilt; no errors. The Debug panel shows the stamp (or "unstamped" for local builds) |
-| Layout and theme | The ride strip sits below the sky sphere. Two columns at 1,100 px and up, with the ride, drive, common destinations, theme, trip card and panel switches in a sticky right-hand column (stays at the top while the page scrolls); one column below, with no horizontal scroll at 390 px or 1,000 px. Auto, Dark and Light themes; the maps, sky and spacetime canvases stay on black, and so do the map's zoom buttons and the 360° view's controls |
+| Layout and theme | The ride strip sits below the sky sphere. Two columns at 1,100 px and up, with the ride, drive, common destinations, trip card and panel switches in a sticky right-hand column (stays at the top while the page scrolls); one column below, with no horizontal scroll at 390 px or 1,000 px. The colours and the style are the [kits' own](#the-page-round-the-panels); the maps, sky and spacetime canvases stay on black, and so do the map's zoom buttons and the 360° view's controls |
 | Chart zoom and pan, seat-time bar | Checked in headless Chromium: wheel zoom about the cursor, drag pan (a drag never picks a star), a synthetic two-finger pinch, the + and − buttons, "Reset view"; the bar drives every panel in transit and loop mode; no horizontal scroll at 390 px |
 | Maps: ship frame, now | Four frames on the Maps panel (renamed from Chart). The "now" positions match an independent Lorentz boost: t′ = 0 on the slice, relative position error ≤ 2 × 10⁻⁸ at γ = 13,421; at rest the view equals the galactic frame. Mid-ride with heading up the galaxy squashes to a line through you; the four frame buttons wrap cleanly at 390 px |
 | Maps: ring labels | Light-years on every map except the galactic frame centred on you, which keeps "seen N yr ago". Ship frame, as seen: rings and labels read "looks N ly away" (Galactic centre at 4% of the ride: relay 26,000 yr ago, looks 58,786 ly away = 26,000 × D 2.26); the hover card adds the same line |
