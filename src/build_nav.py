@@ -1,8 +1,9 @@
-"""Build the Relativistic Navigator mockup.
+"""Build the Relativistic Navigator's page.
 
 Usage: python3 -I build_nav.py <navigator.src.html> <stars.json> <out.html> [--standalone] [--stamp VERSION]
 
-Injects the star list, the engine (srkit-backend.js) and the page logic (navigator-core.js) into the template. With --standalone, wraps the page in its own HTML skeleton so it runs as an
+Injects the star list, the engine (srkit-backend.js), the page logic (navigator-core.js, and page.js, which is for the page
+alone) and what every page of the Physics Kits has round a lab (tools/site.mjs, which needs Node) into the template. With --standalone, wraps the page in its own HTML skeleton so it runs as an
 ordinary web page (needed for phone gyro and WebXR, which the claude.ai artifact viewer blocks).
 
 With --stamp VERSION, writes a build stamp that the page's Debug panel shows: the artifact version it is published as,
@@ -30,6 +31,15 @@ core = open(os.path.join(os.path.dirname(os.path.abspath(src)), 'navigator-core.
 assert '</script' not in core.lower()
 assert s.count('/*SRKIT_BACKEND*/') == 1 and s.count('/*NAVIGATOR_CORE*/') == 1
 s = s.replace('/*SRKIT_BACKEND*/', backend.replace('</', '<\\/')).replace('/*NAVIGATOR_CORE*/', core)
+page_js = open(os.path.join(os.path.dirname(os.path.abspath(src)), 'page.js'), encoding='utf-8').read()
+assert '</script' not in page_js.lower() and s.count('/*NAVIGATOR_PAGE*/') == 1
+s = s.replace('/*NAVIGATOR_PAGE*/', page_js)
+site = os.path.join(os.path.dirname(os.path.abspath(src)), '..', 'tools', 'site.mjs')
+shared = subprocess.run(['node', site], capture_output=True, text=True, encoding='utf-8', check=True).stdout
+for name, part in json.loads(shared).items():
+    assert s.count(f'<!--SHARED_{name}-->') == 1, name
+    s = s.replace(f'<!--SHARED_{name}-->', part)
+assert '<!--SHARED_' not in s
 j = open(data, encoding='utf-8').read().replace('</', '<\\/')
 assert s.count('/*STARS_JSON*/') == 1 and s.count('/*BUILD_INFO*/') == 1
 info = None
@@ -42,11 +52,11 @@ if version is not None:
     remote = git('config', '--get', 'remote.origin.url')
     info = {'version': version, 'commit': commit or None, 'branch': branch or None, 'clean': at_head,
             'built': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC'),
-            'src': hashlib.sha256(raw + core.encode('utf-8') + backend.encode('utf-8') + j.encode('utf-8')).hexdigest()[:12], 'path': rel,
+            'src': hashlib.sha256(raw + core.encode('utf-8') + page_js.encode('utf-8') + shared.encode('utf-8') + backend.encode('utf-8') + j.encode('utf-8')).hexdigest()[:12], 'path': rel,
             'repo': remote.split('@')[-1].replace(':', '/').removesuffix('.git').split('github.com/')[-1] if 'github.com' in remote else None}
 page = s.replace('/*STARS_JSON*/', j).replace('/*BUILD_INFO*/null', json.dumps(info).replace('</', '<\\/'))
 if standalone:
-    page = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
+    page = ('<!doctype html><html lang="en" data-kit="SRKit"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
             '<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}'
             'body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style></head><body>'

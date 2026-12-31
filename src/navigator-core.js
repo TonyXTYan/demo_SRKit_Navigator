@@ -10,7 +10,7 @@
   'use strict';
   function SRKitNavigatorCore(document, opts = {}) {
   const N = window.SRKitNavigator;
-  // a view (opts.persist === false) remembers nothing between visits; the page keeps its panels, theme and settings
+  // a view (opts.persist === false) remembers nothing between visits; the page keeps its panels and settings
   const localStorage = opts.persist === false ? { getItem: () => null, setItem() {} }
     : { getItem: (k) => window.localStorage.getItem(k), setItem: (k, v) => window.localStorage.setItem(k, v) };
   const SIG = opts.signal ? { signal: opts.signal } : undefined;   // removes the window listeners when a view is destroyed
@@ -243,7 +243,7 @@
   try { const saved = JSON.parse(localStorage.getItem('nav.panels') || 'null'); if (saved) for (const k in PANEL) if (k in saved) PANEL[k] = !!saved[k]; } catch (e) { /* storage unavailable */ }
   if (opts.panels) for (const k in PANEL) PANEL[k] = !!opts.panels[k];
   function applyPanels() {
-    document.querySelectorAll('[data-panel]').forEach(el2 => {
+    document.querySelectorAll('main [data-panel], aside [data-panel]').forEach(el2 => {   // not the root of the page, where the bar says under this name whether the side column is there
       const k = el2.dataset.panel;
       el2.hidden = !PANEL[k] || (el2.id === 'planepanel' && S.mode !== 'transit') || (el2.id === 'loopnotes' && S.mode !== 'loop');
     });
@@ -5575,17 +5575,13 @@
   { const ul = document.getElementById('tries');
     PRESETS.forEach((P, i) => { const li = document.createElement('li'); li.innerHTML = `<b>${P.t}.</b><p>${P.d}</p>`;
       const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = 'Try it'; b.dataset.preset = String(i); b.addEventListener('click', () => applyPreset(P)); li.appendChild(b); ul.appendChild(li); }); }
-  // ---- the right-hand column: common destinations, the theme, and the trip card beside the panels on a wide screen
+  // ---- the right-hand column: common destinations, and the trip card beside the panels on a wide screen
   const DESTS = ['Proxima Centauri', 'Sirius', 'Vega', 'Betelgeuse', 'Pleiades', 'Orion Nebula', 'Galactic centre', 'Far side', 'Andromeda'].map(nm => OBJ.find(q => q.name === nm)).filter(Boolean);
   { const box = document.getElementById('dests');
     for (const o of DESTS) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.dataset.k = o.key; b.textContent = o.name; b.setAttribute('aria-pressed', 'false'); box.appendChild(b);
       b.addEventListener('click', () => { if (S.mode === 'transit') { S.sel = o.key; S.tau = null; stopPlay(); } else S.loopSel = o.key; render(); }); } }
   function syncDests() { const k = S.mode === 'transit' ? S.sel : S.loopSel; document.querySelector('#dests .ctl').textContent = S.mode === 'transit' ? 'Go to' : 'Follow';
     document.querySelectorAll('#dests button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.k === k))); }
-  { const sel = document.getElementById('theme'); let th = 'auto'; try { th = localStorage.getItem('nav.theme') || 'auto'; } catch (e) { /* storage unavailable */ }
-    const apply = (v) => { if (v === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = v; };
-    sel.value = th; apply(th);
-    sel.addEventListener('change', () => { apply(sel.value); try { localStorage.setItem('nav.theme', sel.value); } catch (e) { /* storage unavailable */ } drawDynamic(true); }); }
   const WIDE = matchMedia('(min-width: 1100px)');
   function placeCard() {   // the trip card sits in the right-hand column on a wide screen, beside the maps on a narrow one
     const card = document.querySelector('.panel.card'), side = document.getElementById('side'), top = document.querySelector('.top');
@@ -5607,9 +5603,10 @@
     render, byKey, N, PANEL, S1, STX, drawDynamic, s1SetChart, s1SetAcross, stopPlay,
     skyMeter: () => ({ current: skySig(), settled: SKY.exposure.metered, busy: !!inlineMeterFrame || !!SKY.inlineScan }) });
   render();
-  // what a view needs: set up a ride, move ship time, change the theme, stop
-  const theme = (v) => { const sel = document.getElementById('theme'); if (sel.value !== v) { sel.value = v; sel.dispatchEvent(new Event('change')); } };
-  return Object.freeze({ S, PANEL, PRESETS, S1, STX, applyPreset, render, drawDynamic, stopPlay, tauMax, s1SetChart, s1SetAcross, s1SetScale, stSwitch, theme });
+  // what the page and a view need: set up a ride, move ship time, change the theme, stop. A view has its colours from here; the page has them from the kits' shared pages (page.js)
+  const theme = (v) => { if (document.documentElement.dataset.theme !== v) document.documentElement.dataset.theme = v; drawDynamic(true); };
+  const find = (n) => OBJ.find((q) => q.name === n) || OBJ.find((q) => q.id === n);   // a star or place by its name, or by its catalogue number
+  return Object.freeze({ S, byKey, find, PANEL, PRESETS, S1, STX, applyPreset, render, drawDynamic, stopPlay, tauMax, s1SetChart, s1SetAcross, s1SetScale, stSwitch, theme });
   }
   root.SRKitNavigatorCore = SRKitNavigatorCore;
 })(typeof window !== 'undefined' ? window : globalThis);
