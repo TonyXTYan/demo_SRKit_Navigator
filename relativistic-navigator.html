@@ -847,7 +847,8 @@ h3.sub { margin: 4px 0 0; font: 600 13px var(--font-body); color: var(--ink); }
   --font-display: var(--serif); --font-body: var(--sans);
 }
 :root[data-look="academic"][data-look][data-theme] { --font-display: var(--prose); }
-:root[data-theme="light"][data-theme] { --seat: #b86a00; --home: #0b7ea3; --dest: #6d4fc4; } /* the same three, dark enough for words on white; the maps and charts have their own on black */
+/* The same three, dark enough for words on white. Not on the root: the maps and charts take their colours from there, and they stand on black. */
+[data-theme="light"] .wrap { --seat: #b86a00; --home: #0b7ea3; --dest: #6d4fc4; }
 [hidden] { display: none !important; }
 /* What is drawn over the black of space keeps the dark colours in every style. */
 .mapnav, .vr { --well: #0d0c11; --paper: #000000; --soft: #a9a6b6; --line: #34323f; --edge: #5d5a6b; --strong: #ffffff; --button: #1c1c1f; --chosen: #5a5a5a; --link: #8fb6f2;

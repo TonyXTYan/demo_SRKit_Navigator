@@ -62,11 +62,14 @@ test("words can be read in every style, on the page and over the black of space"
   const ratio = (a, b) => { const [low, high] = [light(a), light(b)].sort((x, y) => x - y); return (high + 0.05) / (low + 0.05); };
   const find = (text, from, name) => { assert.ok(text.includes(from), from); return new RegExp(`--${name}: (#[0-9a-f]{6})`).exec(text.slice(text.indexOf(from)))[1]; };
   const shared = colours(), theme = read("src/page.css");
+  // What the core draws on black it reads from the root, where only colours that it doesn't ask for may change.
+  const root = [...`${shared}\n${theme}`.matchAll(/^:root[^{]*\{([^}]*)\}/gm)].flatMap(([, rules]) => [...rules.matchAll(/(--[\w-]+):/g)].map(([, name]) => name));
+  for (const [, name] of core.matchAll(/css\('(--[\w-]+)'\)/g)) assert.ok(!root.includes(name), `${name} changes under the maps`);
   for (const name of ["dark", "light"]) {
-    const from = `:root[data-theme="${name}"][data-theme] {`, paper = find(shared, from, "paper");
+    const from = `:root[data-theme="${name}"][data-theme] {`, own = `[data-theme="${name}"] .wrap {`, paper = find(shared, from, "paper");
     for (const it of ["ink", "soft"]) assert.ok(ratio(find(shared, from, it), paper) > 4.5, `${it}, ${name}`);
-    for (const it of ["home", "dest"]) assert.ok(ratio(name === "light" ? find(theme, from, it) : find(source, ":root {", it), paper) > 4.5, `${it}, ${name}`);
-    assert.ok(ratio(name === "light" ? find(theme, from, "seat") : find(source, ":root {", "seat"), paper) > 3, `the ship's lines, ${name}`);
+    for (const it of ["home", "dest"]) assert.ok(ratio(name === "light" ? find(theme, own, it) : find(source, ":root {", it), paper) > 4.5, `${it}, ${name}`);
+    assert.ok(ratio(name === "light" ? find(theme, own, "seat") : find(source, ":root {", "seat"), paper) > 3, `the ship's lines, ${name}`);
   }
   const over = ".mapnav, .vr {";
   for (const paper of ["bg", "button", "chosen"]) assert.ok(ratio(find(theme, over, "ink"), find(theme, over, paper)) > 4.5, paper);
