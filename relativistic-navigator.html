@@ -923,10 +923,11 @@ h3.sub { font: 500 15px/1.4 var(--sans); }
 @media (max-width: 900px) { .trio { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 720px) { :root[data-theme][data-theme] { --foot: 96px; } }
 @media (max-width: 400px) { .seatbar .sbread { font-size: 10px; } }
-@media (pointer: coarse) { .seg button, .seg button + button, .btn, .wrap select { min-height: 40px; } }
+@media (pointer: coarse) { .seg button, .seg button + button, .btn, .mapnav .btn, .vrbar .btn, .vrbar .seg button, .wrap select { min-height: 40px; } }
 /* The Academic style has low rows, as high as in the kits' labs, so that more is in view. Fingers keep the large ones. */
 @media (pointer: fine) {
-  [data-look="academic"] .wrap { padding-top: 12px; line-height: 1.35; }
+  [data-look="academic"] .wrap { padding-top: 12px; }
+  [data-look="academic"] .wrap :is(.lede, .lede + details) { line-height: 1.35; }
   [data-look="academic"] .wrap > header { gap: 6px; }
   [data-look="academic"] .wrap h1 { font-size: 28px; line-height: 32px; }
   [data-look="academic"] .wrap h2 { font-size: 18px; line-height: 22px; }
@@ -948,6 +949,9 @@ h3.sub { font: 500 15px/1.4 var(--sans); }
   [data-look="academic"] .tries { gap: 8px 12px; }
   [data-look="academic"] .tries li { gap: 4px; padding: 8px 10px; }
 }
+/* one edge for the bar, the page and what stands below it, where the Academic style has it */
+[data-look="academic"] :is(#lab-bar, #lab-bar .labbar, .wrap, .below) { --gutter: 20px; }
+@media (max-width: 640px) { [data-look="academic"] :is(#lab-bar, #lab-bar .labbar, .wrap, .below) { --gutter: 12px; } }
 /* the shared sheet for pages with styles of their own leaves this list at the edge of the screen in the Academic style */
 [data-look="academic"] .below .elsewhere { padding-inline: var(--gutter); }
 @media print { .seatbar, #lab-bar { display: none; } }
