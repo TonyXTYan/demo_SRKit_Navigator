@@ -56,6 +56,8 @@ async function main() {
       const root = await page.evaluate(() => ({ ...document.documentElement.dataset, bar: document.querySelector('.labbar').getBoundingClientRect().top }));
       soft(root.look === look && root.theme === colours && root.bar === 0, `${name}: it opens in the style that was chosen on another page`);
       soft(await fits(page), `${name}: nothing stands out at the side`);
+      const low = await page.evaluate(() => [...document.querySelectorAll('.side .seg button, .side .btn, [data-panel="chart"] select')].map((e) => e.getBoundingClientRect().height).filter(Boolean));
+      soft(low.length > 30 && (look === 'academic' ? Math.max(...low) <= 30 : Math.min(...low) >= 34), `${name}: the rows of buttons are low in the Academic style alone (${Math.min(...low)} to ${Math.max(...low)} px)`);
       await shot(page, `${name}-top`);
       if (size === 'wide' || style === 'dark' || style === 'light') {
         await shot(page, `${name}-spacetime`, '[data-panel="st1"]');
@@ -66,13 +68,24 @@ async function main() {
       const end = await page.evaluate(async () => {
         for (let i = 0; i < 3; i++) { scrollTo(0, document.documentElement.scrollHeight); await new Promise((r) => setTimeout(r, 300)); }   // panels are drawn, and grow, as they come into sight
         const kits = document.querySelector('.below .kits').getBoundingClientRect(), ship = document.getElementById('seatbar').getBoundingClientRect(), bar = document.querySelector('.labbar').getBoundingClientRect();
-        return { kits: kits.bottom, ship: ship.top, bar: bar.top };
+        const head = document.getElementById('related-labs'), first = document.querySelector('.below .elsewhere li');
+        return { kits: kits.bottom, ship: ship.top, bar: bar.top, head: head.getBoundingClientRect().left + parseFloat(getComputedStyle(head).paddingLeft), first: first.getBoundingClientRect().left, page: document.querySelector('.wrap h1').getBoundingClientRect().left };
       });
+      soft(Math.abs(end.head - end.first) < 1 && end.first > 8, `${name}: the related labs line up with their heading (${end.first} and ${end.head})`);
+      if (look === 'academic') soft(Math.abs(end.page - end.first) < 1, `${name}: the page and what stands below it have one edge (${end.page} and ${end.first})`);
       soft(end.kits <= end.ship + 1, `${name}: the row of kits can be read above the ship-time bar (${end.kits} and ${end.ship})`);
       soft(Math.abs(end.bar) < 1, `${name}: the bar stays at the top`);
       if (shots) await save(page, `${name}-end`);
       await context.close();
     }
+
+    // a finger keeps large buttons, in the Academic style too
+    const finger = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    const held = await open(finger, '?look=academic');
+    const large = await held.evaluate(() => ({ coarse: matchMedia('(pointer: coarse)').matches, look: document.documentElement.dataset.look,
+      least: Math.min(...[...document.querySelectorAll('.wrap .seg button, .wrap .btn, .wrap select')].map((e) => e.getBoundingClientRect().height).filter(Boolean)) }));
+    soft(large.coarse && large.look === 'academic' && large.least >= 40, `under a finger the buttons stay large (${JSON.stringify(large)})`);
+    await finger.close();
 
     const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, reducedMotion: 'reduce', colorScheme: 'dark', permissions: ['clipboard-read', 'clipboard-write'] });
     const page = await open(context);
