@@ -56,6 +56,8 @@ async function main() {
       const root = await page.evaluate(() => ({ ...document.documentElement.dataset, bar: document.querySelector('.labbar').getBoundingClientRect().top }));
       soft(root.look === look && root.theme === colours && root.bar === 0, `${name}: it opens in the style that was chosen on another page`);
       soft(await fits(page), `${name}: nothing stands out at the side`);
+      const low = await page.evaluate(() => [...document.querySelectorAll('.side .seg button, .side .btn, [data-panel="chart"] select')].map((e) => e.getBoundingClientRect().height).filter(Boolean));
+      soft(low.length > 30 && (look === 'academic' ? Math.max(...low) <= 30 : Math.min(...low) >= 34), `${name}: the rows of buttons are low in the Academic style alone (${Math.min(...low)} to ${Math.max(...low)} px)`);
       await shot(page, `${name}-top`);
       if (size === 'wide' || style === 'dark' || style === 'light') {
         await shot(page, `${name}-spacetime`, '[data-panel="st1"]');
@@ -75,6 +77,14 @@ async function main() {
       if (shots) await save(page, `${name}-end`);
       await context.close();
     }
+
+    // a finger keeps large buttons, in the Academic style too
+    const finger = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    const held = await open(finger, '?look=academic');
+    const large = await held.evaluate(() => ({ coarse: matchMedia('(pointer: coarse)').matches, look: document.documentElement.dataset.look,
+      least: Math.min(...[...document.querySelectorAll('.wrap .seg button, .wrap .btn, .wrap select')].map((e) => e.getBoundingClientRect().height).filter(Boolean)) }));
+    soft(large.coarse && large.look === 'academic' && large.least >= 40, `under a finger the buttons stay large (${JSON.stringify(large)})`);
+    await finger.close();
 
     const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, reducedMotion: 'reduce', colorScheme: 'dark', permissions: ['clipboard-read', 'clipboard-write'] });
     const page = await open(context);
